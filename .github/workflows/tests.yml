@@ -27,6 +27,15 @@ jobs:
       - run: npm install --no-save playwright@1.49.1
       - run: npx playwright install --with-deps chromium
       - run: E2E_OUT=e2e-out node tests/e2e/smoke.cjs .
+      # El paquete generado EN EL NAVEGADOR debe reproducirse en CPython local (reevaluación y Monte Carlo
+      # exactos; NSGA-II equivalente dentro de la tolerancia del algoritmo estocástico)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pandas matplotlib python-docx
+      - run: |
+          mkdir -p e2e-out/repro && cd e2e-out/repro && unzip -q ../paquete.zip
+          python -I reproduce_analysis.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
