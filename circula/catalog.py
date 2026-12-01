@@ -30,7 +30,7 @@ CATEGORY_INFO = {
     "SMOG": {"label": "Formación de smog", "label_en": "Smog formation", "unit": "kg O3-eq"},
     "PM": {"label": "Material particulado (efectos respiratorios)", "label_en": "Respiratory effects (PM2.5)",
            "unit": "kg PM2.5-eq"},
-    "ECOTOX": {"label": "Ecotoxicidad (proxy)", "label_en": "Ecotoxicity (proxy)", "unit": "CTUe"},
+    "ECOTOX": {"label": "Ecotoxicidad de agua dulce", "label_en": "Freshwater ecotoxicity", "unit": "CTUe"},
     "ODP": {"label": "Agotamiento del ozono", "label_en": "Ozone depletion", "unit": "kg CFC-11-eq"},
 }
 STAGES = ["transport", "htc", "drying", "gasification", "effluent_treatment", "effluent_emissions",
@@ -69,10 +69,12 @@ def _p(value, unit, label, label_en, source, pm=None, verified=False):
 
 _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del residuo. {PENDING}"
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
+_S_SPEC = ("Especiación supuesta por CIRCULA; sustituir por la medida del agua de proceso (suma de fracciones = 1). "
+           f"{PENDING}")
 _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
-            f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198 [verificar]. {PENDING}")
+            f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
 _S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
-          f"CGE máx. ≈ 80 % con hidrochar) [verificar; referencia completa PENDIENTE]. {PENDING}")
+          f"CGE máx. ≈ 80 % con hidrochar), doi:10.1021/ef402342e. {PENDING}")
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -157,7 +159,7 @@ PARAMS = {
     "c_ED_CGE": _p(0.5, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
                    _S_GUN, 0.10),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
-    "CGE_max": _p(0.82, "-", "CGE máxima", "Maximum CGE", f"{MODELO} §5 (Gunarathne et al., 2014) [verificar]"),
+    "CGE_max": _p(0.82, "-", "CGE máxima", "Maximum CGE", f"{MODELO} §5 (Gunarathne et al., 2014)"),
     "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
                         "Overall air ratio (gasifier + burner)", f"{MODELO} (supuesto de CIRCULA v0.1). {PENDING}"),
@@ -189,10 +191,12 @@ PARAMS = {
                      "Reference treatment efficiency for cost/energy", f"{MODELO} §6", verified=True),
     "e_tr_kWh_kgCOD": _p(1.2, "kWh/kg DQO", "Electricidad del tratamiento a η = 0.8 (por kg de DQO eliminada)",
                          "Treatment electricity", f"{MODELO} §6. {PENDING}", 0.10),
-    "CF_ecotox_DOC": _p(25.0, "CTUe/kg", "Factor de ecotoxicidad de orgánicos residuales (PROXY)",
-                        "Ecotoxicity factor of residual organics (PROXY)",
-                        f"Proxy sin respaldo; sustituir por USEtox de fenoles, furanos y ácidos orgánicos "
-                        f"({MODELO} §6). {PENDING}", 0.50),
+    "f_acids": _p(0.70, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
+                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC),
+    "f_furans": _p(0.20, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
+                   "Furan fraction of residual organics (furfural)", _S_SPEC, 0.50),
+    "f_phenolics": _p(0.10, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
+                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50),
     # --- precios y finanzas (MODELO §8) ---
     "electricity_USD_kWh": _p(0.10, "USD/kWh", "Precio de la electricidad", "Electricity price", _S_PRICE, 0.20),
     "biomass_USD_t": _p(5.0, "USD/t b.h.", "Precio del residuo (compra y acopio)", "Feedstock price",
@@ -314,28 +318,38 @@ GRID_VERIFIED_PROPS = {"benchmark": ["GWP_kgCO2eq_kWh"]}  # propiedades verifica
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)
 # ---------------------------------------------------------------------------------------------------------
-_T_SRC = "Bare (2012), TRACI 2.1"
+_T_SRC = ("TRACI 2.2 (U.S. EPA, 2022, hoja traci_2_2.xlsx, «Updated 3/2/2022», consultada el 2026-12-01; "
+          "docs/data/traci_2_2_subset.csv). Para estas sustancias los factores son idénticos a los de TRACI 2.1")
 TRACI = {
     "GWP": {"unit": "kg CO2-eq/kg", "source": f"{_T_SRC}; GWP-100 (CH4 25, N2O 298)",
             "cf": {"CO2": 1.0, "CO2_bio": 0.0, "CH4": 25.0, "N2O": 298.0},
             "verified": {"CO2": True, "CO2_bio": True, "CH4": True, "N2O": True}},
     "AP": {"unit": "kg SO2-eq/kg", "source": _T_SRC, "cf": {"SO2": 1.0, "NOx": 0.7, "NH3": 1.88},
            "verified": {"SO2": True, "NOx": True, "NH3": True}},
-    "EP": {"unit": "kg N-eq/kg", "source": _T_SRC,
+    "EP": {"unit": "kg N-eq/kg",
+           "source": ("Factores de TRACI 2.1 (Bare, 2012); la EPA los retiró en TRACI 2.2 y remite a nuevos factores "
+                      "espaciales (doi 10.23719/1520443); pendiente de verificar contra la hoja de 2.1"),
            "cf": {"NOx": 0.0443, "NH3": 0.12, "N_water": 0.986, "P_water": 7.29, "COD_water": 0.05},
-           "verified": {"NOx": True, "NH3": True, "N_water": True, "P_water": True, "COD_water": True}},
-    "SMOG": {"unit": "kg O3-eq/kg", "source": f"{_T_SRC}; valores indicativos. {PENDING}",
-             "cf": {"NOx": 28.0, "CO": 0.0151, "CH4": 0.0204},
-             "verified": {"NOx": False, "CO": False, "CH4": False}},
-    "PM": {"unit": "kg PM2.5-eq/kg", "source": f"{_T_SRC}; PM2.5 = referencia; aerosoles secundarios "
-           f"indicativos. {PENDING}",
-           "cf": {"PM2.5": 1.0, "SO2": 0.073, "NOx": 0.0099},
-           "verified": {"PM2.5": True, "SO2": False, "NOx": False}},
-    "ECOTOX": {"unit": "CTUe/kg", "source": f"PROXY de CIRCULA (parámetro CF_ecotox_DOC). {PENDING}",
-               "cf": {"org_water": PARAMS["CF_ecotox_DOC"]["value"]}, "verified": {"org_water": False}},
+           "verified": {"NOx": False, "NH3": False, "N_water": False, "P_water": False, "COD_water": False}},
+    "SMOG": {"unit": "kg O3-eq/kg", "source": f"{_T_SRC}; NOx = fila «NITROGEN OXIDES» (NO2: 16.85)",
+             "cf": {"NOx": 24.793589743589738, "CO": 0.05562230769230769, "CH4": 0.014379487179487182},
+             "verified": {"NOx": True, "CO": True, "CH4": True}},
+    "PM": {"unit": "kg PM2.5-eq/kg", "source": _T_SRC,
+           "cf": {"PM2.5": 1.0, "SO2": 0.06111111111111111, "NOx": 0.007222222222222222,
+                  "NH3": 0.06666666666666667, "CO": 0.00035555555555555557},
+           "verified": {"PM2.5": True, "SO2": True, "NOx": True, "NH3": True, "CO": True}},
+    "ECOTOX": {"unit": "CTUe/kg",
+               "source": ("USEtox en TRACI 2.2 (U.S. EPA, 2022), emisión a agua dulce (columna «Em.fr.waterC, "
+                          "freshwater»); los orgánicos residuales se reparten con la especiación supuesta "
+                          "f_acids, f_furans, f_phenolics (CF_mix = Σ f·CF)"),
+               "cf": {"acetic_acid": 49.839125665778596, "furfural": 386.8174421197062,
+                      "phenol": 933.0530804389432},
+               "verified": {"acetic_acid": True, "furfural": True, "phenol": True}},
     "ODP": {"unit": "kg CFC-11-eq/kg", "source": "Sin emisiones de primer plano (solo segundo plano)",
             "cf": {}, "verified": {}},
 }
+
+ECOTOX_SPECIES = {"f_acids": "acetic_acid", "f_furans": "furfural", "f_phenolics": "phenol"}
 
 # ---------------------------------------------------------------------------------------------------------
 # Segundo plano (valores por unidad; las 7 categorías). Indicativos.
@@ -484,7 +498,7 @@ def _build_fields():
     # --- optimización ---
     F.append(_f("optimization.objective2", "optimization", "Segundo objetivo (además del LCC)", "", "select", "ECOTOX",
                 "El primero es siempre el costo del ciclo de vida.", "docs/MODELO.md §9",
-                options={"GWP": "Calentamiento global (GWP)", "ECOTOX": "Ecotoxicidad (proxy)"}))
+                options={"GWP": "Calentamiento global (GWP)", "ECOTOX": "Ecotoxicidad de agua dulce"}))
     F.append(_f("optimization.pop", "optimization", "Tamaño de la población", "", "number", 80,
                 "", "Deb et al. (2002)", 8, 500, 2))
     F.append(_f("optimization.gens", "optimization", "Generaciones", "", "number", 120, "", "Deb et al. (2002)",

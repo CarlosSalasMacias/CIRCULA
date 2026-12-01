@@ -15,10 +15,17 @@ CATS = catalog.CATEGORIES
 STAGES = catalog.STAGES
 
 
+def ecotox_cf_mix(p):
+    """CF de la mezcla de orgánicos residuales (CTUe/kg); acepta fracciones escalares o arrays (Monte Carlo)."""
+    cf = catalog.TRACI["ECOTOX"]["cf"]
+    return sum(np.asarray(p[f], float) * cf[s] for f, s in catalog.ECOTOX_SPECIES.items())
+
+
 def _cf(cat, substance, p):
-    """Factor de caracterización de primer plano (el proxy de ecotoxicidad sale del parámetro editable)."""
+    """Factor de caracterización de primer plano. Para la ecotoxicidad de agua dulce, los orgánicos residuales se
+    caracterizan con la mezcla CF_mix = Σ f·CF (ácido acético, furfural, fenol; especiación supuesta)."""
     if cat == "ECOTOX" and substance == "org_water":
-        return np.asarray(p["CF_ecotox_DOC"], float)
+        return ecotox_cf_mix(p)
     return catalog.TRACI[cat]["cf"].get(substance, 0.0)
 
 

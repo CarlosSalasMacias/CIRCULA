@@ -1,5 +1,6 @@
 """Pruebas del modelo físico (docs/MODELO.md)."""
 import numpy as np
+from pathlib import Path
 
 from circula import catalog, model, pipeline
 
@@ -129,3 +130,21 @@ def test_parametros_inconsistentes_no_cierran():
     # retención de N mayor que la alimentada
     p, x, lo, hi = _mid({"n_ret": 3.0})
     assert not model.check_balances(model.evaluate(x, p))["closed"]
+
+
+def test_traci_2_2_y_especiacion_ecotox():
+    import csv
+    from circula import catalog, lca
+    rows = {r["substance"]: r for r in csv.DictReader(open(Path(__file__).resolve().parents[1] / "docs/data/traci_2_2_subset.csv"))}
+    cf = catalog.TRACI
+    assert cf["ECOTOX"]["cf"]["phenol"] == float(rows["PHENOL"]["ECOTOX_freshwater_emission_CTUe_kg"])
+    assert cf["SMOG"]["cf"]["NOx"] == float(rows["NITROGEN OXIDES"]["SMOG_kgO3eq_kg"])
+    assert cf["PM"]["cf"]["SO2"] == float(rows["SULFUR DIOXIDE"]["PM_kgPM25eq_kg"])
+    assert all(v for c in ("GWP", "AP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
+    assert not any(cf["EP"]["verified"].values())
+    p = _setup()[1]
+    assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
+    mix = 0.7 * 49.839125665778596 + 0.2 * 386.8174421197062 + 0.1 * 933.0530804389432
+    assert abs(float(lca.ecotox_cf_mix(p)) - mix) < 1e-9
+    bad = pipeline.Session().validate({"params": {"f_acids": 0.9}})
+    assert not bad["ok"] and any("especiación" in e for e in bad["errors"])

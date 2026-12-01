@@ -135,6 +135,12 @@ def validate_config(cfg):
             errs.append("La eficiencia de tratamiento del efluente debe estar en (0, 0.99].")
         if lo[1] <= 0:
             errs.append("El tiempo de residencia debe ser positivo.")
+    if not errs:
+        pe = model.build_params(cfg)
+        fr = [float(pe[k]) for k in ("f_acids", "f_furans", "f_phenolics")]
+        if min(fr) < 0 or abs(sum(fr) - 1.0) > 1e-6:
+            errs.append(f"La especiación de los orgánicos residuales debe sumar 1 (f_acids + f_furans + f_phenolics = "
+                        f"{sum(fr):.4g}) y ser no negativa.")
     op = cfg["optimization"]
     if op.get("objective2") not in ("GWP", "ECOTOX"):
         errs.append("El segundo objetivo debe ser GWP o ECOTOX.")
@@ -222,12 +228,16 @@ def monte_carlo_at(cfg, p, xc, obj2):
           for k in unc_names}
     base = {k: float(p[k]) for k in unc_names}
     samples = uncertainty.sample_triangular(base, pm, n_mc, seed=seed + 1)
+    # especiación: se muestrean f_furans y f_phenolics; f_acids = 1 − el resto (debe ser >= 0)
+    if np.any(1.0 - samples["f_furans"] - samples["f_phenolics"] < 0):
+        raise ValueError("La especiación muestreada da f_acids < 0; reduzca f_furans o f_phenolics.")
     Xrep = np.repeat(np.asarray(xc, float)[None, :], n_mc, axis=0)
     last = {}
 
     def mc_func(s):
         pp = dict(p)
         pp.update(s)
+        pp["f_acids"] = 1.0 - s["f_furans"] - s["f_phenolics"]
         Rv = model.evaluate(Xrep, pp)
         last["R"] = Rv
         return {k: Rv[k] for k in ["LCC"] + catalog.CATEGORIES + ["Y_daf", "EY"]}

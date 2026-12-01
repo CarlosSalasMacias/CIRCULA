@@ -129,13 +129,15 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
   `f(η) = ln(1/(1 − η)) / ln(1/(1 − 0.8))`; con e_ref tal que a η = 0.8 coinciden con 1.2 kWh y 0.15 USD por kg de
   DQO eliminada. `f` crece sin límite cuando η → 1. El CAPEX de la planta escala con el caudal de purga multiplicado
   por `f(η)` (exponente 0.6). Los residuales al agua (DQO, N y orgánicos) son proporcionales a (1 − η).
-- Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad usa un factor
-  `CF_ecotox_DOC` (CTUe/kg de orgánicos residuales). Es un **proxy** con estado `verified: false`; debe
-  sustituirse por factores USEtox de los compuestos medidos (fenoles, furanos, ácidos orgánicos).
+- Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad de agua
+  dulce caracteriza los orgánicos residuales con factores USEtox de TRACI 2.2 (U.S. EPA, 2022; emisión a agua dulce):
+  ácido acético 49.84, furfural 386.8 y fenol 933.1 CTUe/kg (verificados), ponderados por la especiación SUPUESTA
+  `f_acids` = 0.70, `f_furans` = 0.20, `f_phenolics` = 0.10 (`verified: false`; sustituir por la medida del agua de
+  proceso). `CF_mix = Σ f·CF`. El validador exige suma 1 y fracciones ≥ 0.
 
-## 7. ACV: TRACI 2.1, siete categorías
+## 7. ACV: TRACI 2.1/2.2, siete categorías
 
-Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
+Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2) y está sin verificar. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
 segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
 de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
@@ -203,7 +205,7 @@ donde ρ = −1 por construcción): con los valores por defecto, ρ ≈ +0.96 pa
 
 Monte Carlo con distribuciones triangulares sobre los parámetros escalares de `catalog.PARAMS` marcados
 `uncertain: true`. Cada parámetro tiene su propio ±% por defecto según su fuente: precios ±20 %; factores de
-emisión de la red ±15 %; coeficientes de rendimiento ±10 %; proxy de ecotoxicidad ±50 %; costos de referencia del CAPEX ±30 %. `grid_mult` y `background_mult` son
+emisión de la red ±15 %; coeficientes de rendimiento ±10 %; fracciones de especiación `f_furans` y `f_phenolics` ±50 % (`f_acids` = 1 − el resto, comprobado ≥ 0); costos de referencia del CAPEX ±30 %. `grid_mult` y `background_mult` son
 multiplicadores comunes (totalmente correlacionados entre categorías). El análisis se evalúa en
 la solución de compromiso de TOPSIS y reporta media, DE e intervalo de incertidumbre del 95 % (percentiles 2.5–97.5) de LCC, GWP, Ecotox y
 las demás categorías. La sensibilidad global usa el ρ de Spearman de cada parámetro frente a f₁ y f₂.

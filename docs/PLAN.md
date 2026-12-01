@@ -18,7 +18,7 @@ La evaluación integral de tecnologías de valorización de residuos agropecuari
 2. **Baja reproducibilidad computacional**, dificultando la auditoría por pares en revistas de alto impacto.
 3. **Inconsistencias editoriales**, frecuentes al transcribir manualmente resultados entre hojas de cálculo, gráficas y manuscritos.
 
-**CIRCULA** nace para resolver este problema mediante una plataforma web abierta en Python que se ejecuta íntegramente en el navegador (Pyodide sobre GitHub Pages, igual que BiblioTopic) y unifica en un solo flujo reproducible: (i) balances no lineales de masa y energía, (ii) Análisis de Ciclo de Vida (ACV) bajo ISO 14040/14044 con el método TRACI 2.1, (iii) Análisis de Costos de Ciclo de Vida (LCCA), (iv) optimización multiobjetivo evolutiva (NSGA-II) y (v) propagación de incertidumbre (Monte Carlo) con sensibilidad global (Spearman).
+**CIRCULA** nace para resolver este problema mediante una plataforma web abierta en Python que se ejecuta íntegramente en el navegador (Pyodide sobre GitHub Pages, igual que BiblioTopic) y unifica en un solo flujo reproducible: (i) balances no lineales de masa y energía, (ii) Análisis de Ciclo de Vida (ACV) bajo ISO 14040/14044 con el método TRACI 2.1/2.2, (iii) Análisis de Costos de Ciclo de Vida (LCCA), (iv) optimización multiobjetivo evolutiva (NSGA-II) y (v) propagación de incertidumbre (Monte Carlo) con sensibilidad global (Spearman).
 
 ### Superación metodológica frente al estudio de referencia (*benchmark*)
 Tomando como punto de partida el marco conceptual de Leiva-González et al. (2025) sobre carbonización hidrotermal (HTC) y gasificación, CIRCULA introduce mejoras metodológicas sustanciales para elevar el rigor publicable. El estudio de referencia obtiene sus balances de masa y energía de una simulación en Aspen HYSYS y optimiza un modelo lineal (LP), pero no publica las ecuaciones de balance, los hiperparámetros de NSGA-II ni la caracterización próxima/elemental de la mezcla, y no incluye CAPEX ni análisis de incertidumbre. Por ello CIRCULA no reproduce su simulación: la compara en orden de magnitud con su caso equivalente (167.05 USD/h y 179 kg CO₂-eq/h a 300 kg/h). Las mejoras son:
@@ -78,13 +78,13 @@ CIRCULA/
 
 ## 4. Metodología Científica y Gestión de Insumos
 
-CIRCULA opera bajo un enfoque híbrido de **datos de primer plano (*foreground*)** ingresados por el investigador y **datos de segundo plano (*background*)** precargados desde fuentes abiertas y literatura científica (Phyllis2 de TNO, TRACI 2.1 de US EPA, inventarios públicos USLCI/Agribalyse, reportes técnico-económicos del NREL/DOE y factores oficiales de matrices eléctricas).
+CIRCULA opera bajo un enfoque híbrido de **datos de primer plano (*foreground*)** ingresados por el investigador y **datos de segundo plano (*background*)** precargados desde fuentes abiertas y literatura científica (Phyllis2 de TNO, TRACI 2.1/2.2 de US EPA, inventarios públicos USLCI/Agribalyse, reportes técnico-económicos del NREL/DOE y factores oficiales de matrices eléctricas).
 
 ### Bloques de Entrada del Sistema
 1. **Caracterización del material:** Análisis próximo (humedad, materia volátil, carbono fijo, cenizas), análisis elemental (C, H, O, N, S), densidad aparente y poder calorífico superior ($\text{HHV}$). Si falta calorimetría experimental, se estima mediante Channiwala & Parikh (2002):
    $$\text{HHV} = 0.3491\,\text{C} + 1.1783\,\text{H} + 0.1005\,\text{S} - 0.1034\,\text{O} - 0.0151\,\text{N} - 0.0211\,\text{Ash}$$
 2. **Parámetros de proceso:** Unidad funcional ($1\text{ t}$ biomasa húmeda, $1\text{ t}$ seca o $1\text{ h}$ de operación), flujo másico ($\text{kg/h}$), temperatura HTC ($180\text{--}250\ ^\circ\text{C}$), tiempo de residencia ($30\text{--}60\text{ min}$), relación agua/biomasa seca, recuperación térmica, recirculación de agua y eficiencia de tratamiento de efluentes.
-3. **Inventario ambiental (ACV — TRACI 2.1):** Matriz eléctrica local ($\text{kg CO}_2\text{-eq/kWh}$ y contaminantes asociados), distancia media de transporte ($\text{km}$) y 7 categorías de impacto ($\text{GWP}$, $\text{AP}$, $\text{EP}$, $\text{ODP}$, $\text{PM}_{2.5}$, $\text{Smog}$ y $\text{Ecotox}$).
+3. **Inventario ambiental (ACV — TRACI 2.1/2.2):** Matriz eléctrica local ($\text{kg CO}_2\text{-eq/kWh}$ y contaminantes asociados), distancia media de transporte ($\text{km}$) y 7 categorías de impacto ($\text{GWP}$, $\text{AP}$, $\text{EP}$, $\text{ODP}$, $\text{PM}_{2.5}$, $\text{Smog}$ y $\text{Ecotox}$).
 4. **Parámetros técnico-económicos (LCCA en USD):** Costo de acopio de biomasa, tarifas de electricidad, agua y transporte, horizonte del proyecto, tasa de descuento, mano de obra, mantenimiento y crédito opcional por vapor desplazado.
 5. **Configuración de optimización e incertidumbre:** Objetivo ambiental secundario ($\text{GWP}$ o $\text{Ecotox}$), tamaño de población, generaciones, semilla aleatoria (`seed`), iteraciones de Monte Carlo y rango de incertidumbre triangular ($\pm\%$).
 6. **Metadatos editoriales:** Autores, afiliación, ubicación geográfica y resolución de figuras (300 o 600 DPI).
@@ -126,7 +126,7 @@ Para garantizar la integridad científica y el cumplimiento de políticas editor
 | **Dependencia de datos secundarios de literatura** | Alto (observaciones de revisores) | Registrar la procedencia de cada parámetro en *Table 1* y *Table 2* y respaldar todas las conclusiones con intervalos de confianza de Monte Carlo ($\pm 15\text{--}20\%$). |
 | **Simplificación del modelo paramétrico frente a simuladores rigurosos** | Medio | Declarar explícitamente el enfoque paramétrico en *Limitaciones*, validar rendimientos contra literatura experimental y habilitar un futuro "modo experimental" para ingresar rendimientos medidos en laboratorio. |
 | **Primera carga lenta en el navegador (Pyodide, ~1 min) y cálculo 2–3× más lento que en local** | Bajo | Aviso de carga en la interfaz, caché del navegador en visitas posteriores y ejecución local (`python run_cli.py config.json`) para corridas masivas. |
-| **Valores por defecto no verificados (factores de red, smog/PM2.5 de TRACI, proxy de ecotoxicidad, costos de referencia del CAPEX)** | Alto | Cada parámetro lleva fuente y estado `verified`; la interfaz y el borrador advierten de los no verificados; Fase 3 los sustituye por datos oficiales o medidos. |
+| **Valores por defecto no verificados (composición de residuos, factores de red, eutrofización de TRACI 2.1, especiación de los orgánicos del efluente, costos de referencia del CAPEX)** | Alto | Cada parámetro lleva fuente y estado `verified`; la interfaz y el borrador advierten de los no verificados; Fase 3 los sustituye por datos oficiales o medidos. |
 | **Factor de severidad (Overend & Chornet, 1987) definido para autohidrólisis, no para HTC** | Medio | Citar además trabajos que lo aplican a HTC y permitir calibrar los coeficientes del rendimiento con datos experimentales (modo experimental). |
 | **Sobrerrepresentación de texto automatizado** | Alto (ética editorial) | Mantener estrictamente la política de esquemas guiados en *Introducción*, *Discusión* y *Conclusiones*, asegurando revisión crítica y redacción humana antes del envío a revista. |
 
@@ -134,7 +134,7 @@ Para garantizar la integridad científica y el cumplimiento de políticas editor
 
 ## 8. Referencias Metodológicas Base (APA 7.ª edición)
 
-Lista completa y verificada en `docs/REFERENCIAS.md`. Correcciones respecto a v0.1: Leiva-González et al. es *Article 493*; Hwang & Yoon (1981) lleva el título completo y DOI 10.1007/978-3-642-48318-9; Spearman (1904) lleva DOI 10.2307/1412159; TRACI 2.1 se cita como informe técnico de la EPA (EPA/600/R-12/554).
+Lista completa y verificada en `docs/REFERENCIAS.md`. Correcciones respecto a v0.1: Leiva-González et al. es *Article 493*; Hwang & Yoon (1981) lleva el título completo y DOI 10.1007/978-3-642-48318-9; Spearman (1904) lleva DOI 10.2307/1412159; TRACI 2.1 se cita como informe técnico de la EPA (EPA/600/R-12/554) y TRACI 2.2 como conjunto de datos de la EPA (2022). Todas las referencias núcleo se verificaron en Crossref (2026-12-01), salvo IPCC (2006), Peters et al. (2003) y el manual de TRACI 2.1.
 
 
 * Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental impacts 2.0. *Clean Technologies and Environmental Policy*, *13*(5), 687–696. https://doi.org/10.1007/s10098-010-0338-9

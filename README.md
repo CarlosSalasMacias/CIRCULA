@@ -1,7 +1,7 @@
 # CIRCULA
 
 **Circular Impact, Reproducible Cost, Uncertainty, and Life-cycle Assessment.** Plataforma abierta de Análisis
-de Ciclo de Vida (ACV, ISO 14040/14044, TRACI 2.1), costos de ciclo de vida (LCCA), optimización multiobjetivo
+de Ciclo de Vida (ACV, ISO 14040/14044, TRACI 2.1/2.2), costos de ciclo de vida (LCCA), optimización multiobjetivo
 (NSGA-II + TOPSIS) e incertidumbre (Monte Carlo + Spearman) para la valorización de residuos agropecuarios.
 
 **Abrir la aplicación:** https://carlossalasmacias.github.io/CIRCULA/
@@ -25,7 +25,9 @@ gasificación.
    corriente; coherencia entre el HHV de los orgánicos disueltos implícito por el balance de energía y el calculado
    por su composición; balance de energía global; plausibilidad. Se aplica al caso base, a todo el frente y al
    compromiso, y puede rechazar combinaciones de parámetros inconsistentes.
-4. **ACV con TRACI 2.1:** siete categorías (GWP, AP, EP, ODP, PM2.5, smog y ecotoxicidad) desglosadas por etapa.
+4. **ACV con TRACI:** siete categorías (GWP, AP, EP, ODP, PM2.5, smog y ecotoxicidad de agua dulce) desglosadas por
+   etapa. Los factores de primer plano son los oficiales de la EPA (TRACI 2.2, idénticos a 2.1 para estas sustancias;
+   extracto en `docs/data/traci_2_2_subset.csv`); la eutrofización usa TRACI 2.1, porque la EPA la retiró en 2.2.
 5. **LCCA en USD:** OPEX, CAPEX paramétrico anualizado (regla de escala y CRF), mantenimiento y crédito opcional
    por vapor.
 6. **Optimización:** NSGA-II (Deb et al., 2002) con semilla fija sobre temperatura, tiempo, relación agua/biomasa,
@@ -46,7 +48,8 @@ gasificación.
 ## Trazabilidad de los datos
 
 Cada parámetro tiene una fuente y un estado (`verified`). Los valores marcados como **no verificados** son
-indicativos: factores de algunas redes eléctricas, el proxy de ecotoxicidad del efluente y los costos de
+indicativos: composición de los residuos, factores de las redes eléctricas, especiación de los orgánicos del efluente
+(ácidos, furanos y fenoles), factores de eutrofización, inventarios de segundo plano y los costos de
 referencia del CAPEX. La aplicación y el borrador los señalan, y deben sustituirse por datos oficiales o medidos
 antes de publicar (Fase 3 del plan).
 

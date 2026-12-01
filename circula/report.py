@@ -25,7 +25,8 @@ REFERENCES = [
     "https://doi.org/10.1007/s10098-010-0338-9",
     "Bare, J. (2012). *Tool for the Reduction and Assessment of Chemical and other Environmental Impacts (TRACI): "
     "User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
-    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
+    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci "
+    "[verificar]",
     "Channiwala, S. A., & Parikh, P. P. (2002). A unified correlation for estimating HHV of solid, liquid and "
     "gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4",
     "Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic "
@@ -33,7 +34,10 @@ REFERENCES = [
     "https://doi.org/10.1109/4235.996017",
     "Funke, A., & Ziegler, F. (2010). Hydrothermal carbonization of biomass: A summary and discussion of chemical "
     "mechanisms for process engineering. *Biofuels, Bioproducts and Biorefining, 4*(2), 160–177. "
-    "https://doi.org/10.1002/bbb.198 [verificar]",
+    "https://doi.org/10.1002/bbb.198",
+    "Gunarathne, D. S., Mueller, A., Fleck, S., Kolb, T., Chmielewski, J. K., & Yang, W. (2014). Gasification "
+    "characteristics of hydrothermal carbonized biomass in an updraft pilot-scale gasifier. *Energy & Fuels, "
+    "28*(3), 1992–2002. https://doi.org/10.1021/ef402342e",
     "Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods and applications. A "
     "state-of-the-art survey* (Lecture Notes in Economics and Mathematical Systems, Vol. 186). Springer. "
     "https://doi.org/10.1007/978-3-642-48318-9",
@@ -43,20 +47,26 @@ REFERENCES = [
     "Requirements and guidelines* (ISO Standard No. 14044:2006). https://www.iso.org/standard/38498.html",
     "IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy*. IGES. "
     "[verificar]",
+    "Jeder, A., Sanchez-Sanchez, A., Gadonneix, P., Masson, E., Ouederni, A., & Celzard, A. (2018). The severity "
+    "factor as a useful tool for producing hydrochars and derived carbon materials. *Environmental Science and "
+    "Pollution Research, 25*(2), 1497–1507. https://doi.org/10.1007/s11356-017-0366-7",
     "Leiva-González, J., Araya, C., Palacios, J., Vargas, S., Cubillos, F., Diaz-Robles, L., & Vallejo, F. (2025). "
     "Multi-objective optimization using life cycle assessment for biomass utilization in hydrothermal "
     "carbonization and gasification. *Clean Energy Science and Technology, 3*(4), Article 493. "
     "https://doi.org/10.18686/cest493",
     "Overend, R. P., & Chornet, E. (1987). Fractionation of lignocellulosics by steam-aqueous pretreatments. "
-    "*Philosophical Transactions of the Royal Society of London. Series A, 321*(1561), 523–536. "
-    "https://doi.org/10.1098/rsta.1987.0029",
+    "*Philosophical Transactions of the Royal Society of London. Series A, Mathematical and Physical Sciences, "
+    "321*(1561), 523–536. https://doi.org/10.1098/rsta.1987.0029",
     "Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* "
-    "(5th ed.). McGraw-Hill.",
+    "(5th ed.). McGraw-Hill. [verificar]",
     "Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of "
     "Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159",
+    "U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other "
+    "Environmental Impacts (TRACI), version 2.2* [Data set]. "
+    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
     "Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water "
     "substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. "
-    "https://doi.org/10.1063/1.1461829 [verificar]",
+    "https://doi.org/10.1063/1.1461829",
 ]
 
 
@@ -244,7 +254,7 @@ def _methods(R):
         f"({'informado por el usuario' if fs['HHV_given'] else 'estimado con esa correlación'}). El validador exige "
         f"VM + FC + A = 100 ± 1, C + H + O + N + S + A = 100 ± 2 (O por diferencia si falta) y 0 ≤ humedad < 95 %."]))
     sec.append(("2.3 Modelo de la carbonización hidrotermal (HTC)", [
-        f"La severidad se calcula con el factor de Overend y Chornet (1987): log R₀ = log₁₀[t · exp((T − 100)/14.75)], "
+        f"La severidad se calcula con el factor de severidad de Overend y Chornet (1987), aplicado a la HTC como en Jeder et al. (2018): log R₀ = log₁₀[t · exp((T − 100)/14.75)], "
         f"con t en min y T en °C. El rendimiento de hidrochar orgánico (base seca sin cenizas) decrece con la "
         f"severidad: Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)] + b_r · r, con y₀ = {n(p['y0'])}, "
         f"y∞ = {n(p['y_inf'])}, k_y = {n(p['k_y'])} y b_r = {n(p['b_r'])}. El gas HTC (CO₂ biogénico) es "
@@ -268,7 +278,7 @@ def _methods(R):
         f"kW/m²·K) y la aproximación mínima de {n(p['dT_min'])} K impone (1 − ε)(T − T₀) ≥ ΔT_min. Las pérdidas del "
         f"reactor son f_loss · Q_s · (t/30), con f_loss = {n(p['f_loss'])}. El hidrochar se filtra hasta "
         f"una humedad que depende de la severidad, M_f = m_lo + (m_hi − m_lo)·exp[−k_f (log R₀ − 3)] "
-        f"(m_hi = {n(p['cake_m_hi'])}, m_lo = {n(p['cake_m_lo'])}, k_f = {n(p['cake_k_f'])}; forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler, 2010 [verificar]), "
+        f"(m_hi = {n(p['cake_m_hi'])}, m_lo = {n(p['cake_m_lo'])}, k_f = {n(p['cake_k_f'])}; forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler, 2010), "
         f"y se seca hasta {n(100 * p['dried_moisture'])} % con una "
         f"eficiencia de {n(p['eta_dry'])} y {n(p['latent_MJ_kg'])} MJ/kg evaporado. La bomba de alta presión consume "
         f"W_p = (m_suspensión/ρ)(p − p₀)/η_p (η_p = {n(p['eta_pump'])}); los equipos auxiliares, "
@@ -278,7 +288,7 @@ def _methods(R):
         f"estequiométrico A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S) y el gas de síntesis se quema con un exceso de "
         f"aire global λ = {n(p['lambda_burner'])}. La energía del gas es E_syn = CGE · E_hidrochar "
         f"(CGE = CGE₀ + c_ED·(ED − 1), con CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
-        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014) [referencia pendiente de verificar, no incluida en la lista]) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). El vapor cubre primero "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). El vapor cubre primero "
         f"el calor del HTC y del secado; el déficit se cubre con {heat}; el excedente se exporta "
         f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
         f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx (como NO₂) = (46/14) · N · f_NOx "
@@ -292,13 +302,17 @@ def _methods(R):
         f"DQO afluente crecen como f(η) = ln[1/(1 − η)]/ln[1/(1 − {n(p['eta_tr_ref'])})], de modo que a "
         f"η = {n(p['eta_tr_ref'])} equivalen a {n(p['e_tr_kWh_kgCOD'])} kWh y {n(p['reagent_USD_kgCOD'])} USD por kg "
         f"de DQO eliminada, y el CAPEX de la planta escala además con f(η)^{n(p['capex_exp'])}. Esto genera el "
-        f"conflicto entre costo y emisiones del efluente (EP, ecotoxicidad). La ecotoxicidad usa un factor proxy de "
-        f"{n(p['CF_ecotox_DOC'])} CTUe/kg de orgánicos residuales (estado: no verificado); debe sustituirse por "
-        f"factores USEtox de los compuestos medidos."]))
+        f"conflicto entre costo y emisiones del efluente (EP, ecotoxicidad). La ecotoxicidad de agua dulce "
+        f"caracteriza los orgánicos residuales con factores USEtox de TRACI 2.2 (U.S. Environmental Protection "
+        f"Agency, 2022) para ácido acético ({n(catalog.TRACI['ECOTOX']['cf']['acetic_acid'])}), furfural "
+        f"({n(catalog.TRACI['ECOTOX']['cf']['furfural'])}) y fenol ({n(catalog.TRACI['ECOTOX']['cf']['phenol'])}) "
+        f"CTUe/kg, ponderados por la especiación f_acids = {n(p['f_acids'])}, f_furans = {n(p['f_furans'])} y "
+        f"f_phenolics = {n(p['f_phenolics'])}. La especiación es un SUPUESTO de CIRCULA (no verificado); debe "
+        f"sustituirse por la medida del agua de proceso."]))
     sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
-        f"Se aplica TRACI 2.1 (Bare, 2011, 2012) en siete categorías de impacto: calentamiento global (GWP), "
+        f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado (efectos "
-        f"respiratorios, PM2.5), formación de smog y ecotoxicidad (proxy). Las emisiones de primer plano "
+        f"respiratorios, PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (idénticos a los de 2.1 para estas sustancias); el de eutrofización es de TRACI 2.1 (la EPA lo retiró en 2.2) y está sin verificar. Las emisiones de primer plano "
         f"(combustión, efluente y cenizas) se caracterizan con los factores de la Tabla 2; el segundo plano "
         f"(electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas) usa factores por "
         f"unidad. Los resultados se desglosan por etapa: transporte, HTC (calor y electricidad), secado, "
@@ -333,7 +347,7 @@ def _methods(R):
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones (semilla {R['mc']['seed']}) en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos (precios ±20 %, factores de la red ±15 %, coeficientes de rendimiento ±10 %, costos de "
-        f"referencia ±30 %, proxy de ecotoxicidad ±50 %; el detalle por parámetro está en la Tabla 2 y en el "
+        f"referencia ±30 %, fracciones de especiación f_furans y f_phenolics ±50 % (f_acids = 1 − el resto); el detalle por parámetro está en la Tabla 2 y en el "
         f"paquete de reproducibilidad). Se reportan media, desviación estándar e intervalo de incertidumbre del 95 % "
         f"(percentiles 2.5–97.5). Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías (correlación total entre categorías); los factores de emisión de primer plano varían "
@@ -515,7 +529,7 @@ def _guide(R):
         ("4.4 Comparación con la literatura y limitaciones", [
             "Indicaciones: compare con Leiva-González et al. (2025) y con otros estudios de HTC y gasificación; "
             "declare las limitaciones del modelo (coeficientes de rendimiento sin calibrar con datos propios, "
-            "proxy de ecotoxicidad, costos de referencia indicativos, un solo módulo de conversión)."])]
+            "especiación supuesta de los orgánicos residuales, costos de referencia indicativos, un solo módulo de conversión)."])]
     concl = [
         ("5. Conclusiones", [
             f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
@@ -788,9 +802,6 @@ def build_docx(R):
         _runs(pr, ref)
         pr.paragraph_format.left_indent = Cm(1.0)
         pr.paragraph_format.first_line_indent = Cm(-1.0)
-    pr = doc.add_paragraph()
-    _runs(pr, "Referencias pendientes de verificar (no incluidas en la lista): Gunarathne et al. (2014), citada en "
-              "la forma funcional de la CGE [PENDIENTE: referencia completa].")
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
