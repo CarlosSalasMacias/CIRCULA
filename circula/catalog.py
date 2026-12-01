@@ -300,9 +300,27 @@ def _grid(name, gwp, ap, ep, smog, pm, ecotox, odp, source, verified=False):
             "source": source, "verified": verified}
 
 
+_EC_SRC = 'Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión (CTFE) y CENACE (2026). Factor de Emisión de CO2 del Sistema Nacional Interconectado (S.N.I.) - Informe 2025, p. 9: factor para inventarios de GEI / huella de carbono (GHG Protocol, emisiones totales de la generación / electricidad generada)'
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 GRIDS = {
-    "EC": _grid("Ecuador", 0.19, 7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
+    # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
+    # Las demás categorías se escalan con el GWP desde los valores indicativos y quedan sin verificar.
+    "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
+                *[v * 0.1113 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas, escaladas con "
+                 "el GWP. " f"{PENDING}")),
+    "EC_GAL_SCZ": _grid("Ecuador, Galápagos (Santa Cruz)", 0.6764,
+                        *[v * 0.6764 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                        ("GWP: 0.6764 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
+                         f"{PENDING}")),
+    "EC_GAL_SCR": _grid("Ecuador, Galápagos (San Cristóbal)", 0.6623,
+                        *[v * 0.6623 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                        ("GWP: 0.6623 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
+                         f"{PENDING}")),
+    "EC_GAL_ISA": _grid("Ecuador, Galápagos (Isabela)", 0.9866,
+                        *[v * 0.9866 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                        ("GWP: 0.9866 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
+                         f"{PENDING}")),
     # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
     # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
     "CL": _grid("Chile", 0.2017, *[v * 0.2017 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
@@ -326,7 +344,7 @@ GRIDS = {
          "energía requerida» (Leiva-González et al., 2025, p. 8) y CIRCULA lo interpreta como factor de red. Las demás "
          f"categorías son indicativas (no reportadas). {PENDING}"), verified=False),
 }
-GRID_VERIFIED_PROPS = {"benchmark": ["GWP_kgCO2eq_kWh"], "CO": ["GWP_kgCO2eq_kWh"], "MX": ["GWP_kgCO2eq_kWh"]}  # propiedades verificadas dentro de una matriz
+GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("benchmark", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)
