@@ -303,17 +303,30 @@ def _grid(name, gwp, ap, ep, smog, pm, ecotox, odp, source, verified=False):
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 GRIDS = {
     "EC": _grid("Ecuador", 0.19, 7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
-    "CL": _grid("Chile", 0.35, 1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9, _G_SRC),
-    "CO": _grid("Colombia", 0.17, 6.0e-4, 7.0e-5, 1.0e-2, 7.0e-5, 0.40, 3.4e-9, _G_SRC),
+    # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
+    # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
+    "CL": _grid("Chile", 0.2017, *[v * 0.2017 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
+                ("GWP: 0.2017 t CO2-eq/MWh, SEN 2024, según Cochilco (2025), Emisiones de GEI asociadas a la minería "
+                 "del cobre al año 2024 (fuente secundaria; el portal del Ministerio de Energía y los datos del "
+                 "Coordinador Eléctrico Nacional no fueron accesibles). Demás categorías: escaladas con el GWP. "
+                 f"{PENDING}")),
+    "CO": _grid("Colombia", 0.220, *[v * 0.220 / 0.17 for v in (6.0e-4, 7.0e-5, 1.0e-2, 7.0e-5, 0.40, 3.4e-9)],
+                ("GWP: 0.220 t CO2-eq/MWh, factor del Sistema Interconectado Nacional 2024 para inventarios de GEI "
+                 "(UPME, Resolución 000085 de 23-02-2026, art. 1.B; https://docs.upme.gov.co/Normatividad/085_2026.pdf, "
+                 "consultada el 2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
     "PE": _grid("Perú", 0.20, 7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
-    "MX": _grid("México", 0.43, 1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9, _G_SRC),
+    "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
+                ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
+                 "de 28-02-2025, con base en la notificación de la CRE; "
+                 "https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf, consultado el "
+                 "2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
     "benchmark": _grid(
         "Referencia (Leiva-González et al., 2025)", 0.738, 2.6e-3, 2.9e-4, 4.4e-2, 3.0e-4, 1.8, 1.5e-8,
         ("GWP: 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh; el artículo lo presenta como «contribución a la "
          "energía requerida» (Leiva-González et al., 2025, p. 8) y CIRCULA lo interpreta como factor de red. Las demás "
          f"categorías son indicativas (no reportadas). {PENDING}"), verified=False),
 }
-GRID_VERIFIED_PROPS = {"benchmark": ["GWP_kgCO2eq_kWh"]}  # propiedades verificadas dentro de una matriz
+GRID_VERIFIED_PROPS = {"benchmark": ["GWP_kgCO2eq_kWh"], "CO": ["GWP_kgCO2eq_kWh"], "MX": ["GWP_kgCO2eq_kWh"]}  # propiedades verificadas dentro de una matriz
 
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)

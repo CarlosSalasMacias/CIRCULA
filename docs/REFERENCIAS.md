@@ -20,3 +20,10 @@ siguen pendientes.
 - Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159 *(verificada en Crossref, 2026-12-01)*
 - U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other Environmental Impacts (TRACI), version 2.2* [Data set]. https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci  *(hoja oficial de la EPA, «Updated 3/2/2022», consultada el 2026-12-01)*
 - Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. https://doi.org/10.1063/1.1461829 *(verificada en Crossref, 2026-12-01)*
+
+## Factores de emisión de redes eléctricas (fuentes primarias consultadas el 2026-12-01)
+
+- Secretaría de Medio Ambiente y Recursos Naturales. (2025). *Aviso: Factor de emisión del Sistema Eléctrico Nacional 2024* [0.444 tCO2e/MWh]. https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf
+- Unidad de Planeación Minero Energética. (2026). *Resolución No. 000085 de 2026, por la cual se actualiza el factor de emisión del Sistema Interconectado Nacional del año 2024* [inventarios de GEI: 0.220 tCO2eq/MWh]. https://docs.upme.gov.co/Normatividad/085_2026.pdf
+- Chile (0.2017 tCO2eq/MWh, SEN 2024): solo fuente secundaria (Cochilco, 2025); NO VERIFICADO contra el Coordinador Eléctrico Nacional o el Ministerio de Energía (portal bloqueado para clientes automáticos).
+- Ecuador y Perú: NO VERIFICADOS (portales del MEM/CENACE y del MINAM inaccesibles desde la sesión).
