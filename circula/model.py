@@ -1,7 +1,7 @@
 """Modelo físico de CIRCULA: HTC + gasificación (docs/MODELO.md), completamente vectorizado.
 
 `evaluate(X, p)` recibe la matriz de decisión X (n, 6) = [T_htc_C, t_htc_min, water_ratio, heat_recovery,
-water_recycle] y el diccionario plano de parámetros `p` (ver `build_params`). Cada parámetro puede ser un escalar
+water_recycle, eta_tr] y el diccionario plano de parámetros `p` (ver `build_params`). Cada parámetro puede ser un escalar
 o un array de longitud n (Monte Carlo). Devuelve un dict de arrays de longitud n con los flujos (por hora), el
 inventario, los impactos TRACI y los costos, ya convertidos a la unidad funcional.
 
@@ -184,13 +184,35 @@ def evaluate(X, p, with_lca_lcca=True):
     m_liq_tot = L_pos * m_daf
     HHV_liq = np.where(m_liq_tot > 1e-9, E_liq_tot / np.where(m_liq_tot > 1e-9, m_liq_tot, 1.0), 0.0)
 
+    # ---- partición elemental (por kg daf alimentado). Las retenciones en el hidrochar son fracciones del
+    # elemento ALIMENTADO; el gas HTC es CO2; el resto de cada elemento va a los orgánicos disueltos (por
+    # diferencia de ese elemento, no del total).
+    feed_frac = {"C": ch["C_daf"], "H": ch["H_daf"], "O": ch["O_daf"], "N": ch["N_daf"], "S": ch["S_daf"]}
+    C_c = np.minimum(g("C_char_max"), ch["C_daf"] * ED)                 # fracción de C en el hidrochar
+    H_c = g("H_char_factor") * ch["H_daf"]
+    N_c = g("n_ret") * ch["N_daf"] / Y                                  # N_ret = n_ret (fracción del N alimentado)
+    S_c = g("s_ret") * ch["S_daf"] / Y
+    O_c = 1.0 - C_c - H_c - N_c - S_c                                   # O del hidrochar por diferencia (debe ser >= 0)
+    char_p = {"C": Y * m_daf * C_c, "H": Y * m_daf * H_c, "O": Y * m_daf * O_c, "N": Y * m_daf * N_c,
+              "S": Y * m_daf * S_c}
+    gas_el = {"C": 12.0 / 44.0 * gas_f * m_daf, "O": 32.0 / 44.0 * gas_f * m_daf}
+    liq_tot = {e: m_daf * feed_frac[e] - char_p[e] - gas_el.get(e, 0.0) for e in "CHONS"}
+    elem_liq_min = np.minimum.reduce([liq_tot[e] for e in "CHONS"]) / m_daf   # (c): fracciones del líquido >= 0
+    # composición del líquido (fracciones másicas) y su DQO teórica y HHV por composición
+    x_l = {e: np.where(m_liq_tot > 1e-9, liq_tot[e] / np.where(m_liq_tot > 1e-9, m_liq_tot, 1.0), 0.0) for e in "CHONS"}
+    COD_th = 32.0 * (x_l["C"] / 12.0 + x_l["H"] / 4.0 - x_l["O"] / 32.0 - 3.0 * x_l["N"] / 56.0) + 1.5 * x_l["S"]
+    HHV_liq_comp = channiwala(100 * x_l["C"], 100 * x_l["H"], 100 * x_l["S"], 100 * x_l["O"], 100 * x_l["N"], 0.0)
+    HHV_coh_err = np.abs(HHV_liq_comp - HHV_liq) / np.maximum(np.abs(HHV_liq), 1e-9)
+
     # recirculación: la fracción r·k_acc de los orgánicos disueltos se reabsorbe en el hidrochar
-    m_reabs = r * g("k_acc") * m_liq_tot
+    phi = r * g("k_acc")
+    m_reabs = phi * m_liq_tot
     E_reabs = m_reabs * HHV_liq
     DOC = m_liq_tot - m_reabs               # orgánicos a la purga (kg/h)
     E_liq_out = E_liq_tot - E_reabs         # energía química de la purga
     m_org = Y * m_daf + m_reabs             # hidrochar orgánico al gasificador (kg/h)
     E_char = E_char_p + E_reabs
+    char_el = {e: char_p[e] + phi * liq_tot[e] for e in "CHONS"}        # hidrochar total (incl. reabsorbido)
     a_ret = g("a_ret")
     ash_ret = a_ret * m_ash
     ash_dis = (1 - a_ret) * m_ash
@@ -227,11 +249,9 @@ def evaluate(X, p, with_lca_lcca=True):
     W_aux = g("e_aux_kWh_t") * m_ds / 1000.0
 
     # ---------------- gasificación, quemador y vapor -------------------------------------------------------
-    Cc = np.minimum(g("C_char_max"), ch["C_daf"] * ED)
-    Hc = g("H_char_factor") * ch["H_daf"]
-    Nc = g("n_ret") * ch["N_daf"]
-    Sc = ch["S_daf"]
-    O_raw = 1.0 - Cc - Hc - Nc - Sc
+    mo = np.maximum(m_org, 1e-12)
+    Cc, Hc, Nc, Sc = (char_el[e] / mo for e in "CHNS")                  # composición del hidrochar total
+    O_raw = char_el["O"] / mo
     Oc = np.maximum(O_raw, 0.0)
     A_st = np.maximum(11.53 * Cc + 34.34 * (Hc - Oc / 8.0) + 4.32 * Sc, 0.0)   # kg aire / kg hidrochar
     air_gas = g("ER") * A_st * m_org
@@ -252,7 +272,7 @@ def evaluate(X, p, with_lca_lcca=True):
     ash_out = ash_ret + 2.0 * Sc * scap * m_org
 
     # ---------------- efluente -----------------------------------------------------------------------------
-    COD_gen = g("cod_ratio") * DOC
+    COD_gen = COD_th * DOC                  # DQO teórica de la composición del líquido (kg O2/h)
     eta = np.clip(eta_in, 1e-6, 0.999999)
     eta_ref = g("eta_tr_ref")
     f_eta = np.log(1.0 / (1.0 - eta)) / np.log(1.0 / (1.0 - eta_ref))   # =1 en η = η_ref; crece sin límite
@@ -260,7 +280,7 @@ def evaluate(X, p, with_lca_lcca=True):
     COD_res = COD_gen - COD_rem
     COD_eq = eta_ref * f_eta * COD_gen      # base de electricidad y reactivos (kg DQO eq. a η_ref)
     W_tr = g("e_tr_kWh_kgCOD") * COD_eq
-    N_purge = (1 - g("n_ret")) * ch["N_daf"] * m_daf
+    N_purge = liq_tot["N"] * (1 - phi)
     N_res = N_purge * (1 - eta)
     org_res = DOC * (1 - eta)
 
@@ -284,14 +304,29 @@ def evaluate(X, p, with_lca_lcca=True):
 
     # ---------------- balances (cada término calculado por separado) -----------------------------------------
     mass_in = F + W_mu + air_tot
-    mass_out = (m_gas_htc + W_eff + DOC + ash_dis + m_evap + flue + ash_out)
-    en_in = E_feed + dH + _MJ_PER_KWH * W_el_other + E_ext_in
+    sludge = ash_dis                        # cenizas disueltas -> lodo del tratamiento de efluentes
+    mass_out = (m_gas_htc + W_eff + DOC + sludge + m_evap + flue + ash_out)
+    # Energía (MJ/h): la electricidad se disipa como calor de baja calidad y se excluye de ambos lados; ΔH_r no
+    # entra como término (es calor suministrado que queda en los orgánicos: aparece en E_liq_out y en Q_htc).
+    en_in = E_feed + E_ext_in
     en_out = (Q_exp + E_liq_out + Q_loss + (1 - eps) * Q_s + Q_dry + (1 - CGE) * E_char
-              + (1 - g("eta_b")) * E_syn + _MJ_PER_KWH * W_el_other + E_ext_in * (1 - eta_ext))
+              + (1 - g("eta_b")) * E_syn + E_ext_in * (1 - eta_ext))
+    # cierre de cada elemento (C, H, O, N, S): alimentación vs char + gas HTC + líquido, cada corriente desde su
+    # composición (fracción x masa de la corriente)
+    el_err = []
+    for e in "CHONS":
+        fin = m_daf * feed_frac[e]
+        fout = m_org * (char_el[e] / mo) + gas_el.get(e, 0.0) + DOC * x_l[e]   # hidrochar + gas HTC + purga
+        el_err.append(np.abs(fin - fout) / np.maximum(np.abs(fin), 1e-12))
+    elem_err = 100.0 * np.maximum.reduce(el_err)
+    comp_sum_err = np.maximum(np.abs(Cc + Hc + Nc + Sc + O_raw - 1.0),
+                              np.abs(sum(x_l.values()) - np.where(m_liq_tot > 1e-9, 1.0, 0.0)))
 
     # restricciones g(x) <= 0 (normalizadas)
     cons = {
         "approach": (g("dT_min") - (1 - eps) * (T - g("T0_C"))) / g("dT_min"),
+        "HHV_coherence": HHV_coh_err / g("tol_HHV_liq") - 1.0,
+        "liq_elements": -elem_liq_min,
         "HHV_liq_low": (5.0 - HHV_liq) / 5.0,
         "HHV_liq_high": (HHV_liq - 30.0) / 30.0,
         "L_nonneg": -L,
@@ -299,7 +334,7 @@ def evaluate(X, p, with_lca_lcca=True):
         "pressure": P_bar / 50.0 - 1.0,
         "water_eff": -W_eff / np.maximum(W, 1e-9),
         "water_makeup": -W_mu / np.maximum(W, 1e-9),
-        "char_O": -O_raw,
+        "char_O": -O_c,
         "air": -f_O2 / np.maximum(_O2_AIR * air_tot, 1e-9),
         "EY": EY - 1.0,
     }
@@ -321,7 +356,9 @@ def evaluate(X, p, with_lca_lcca=True):
         flue_CO2_kg_h=f_CO2, flue_H2O_kg_h=f_H2O, flue_SO2_kg_h=f_SO2, flue_NO2_kg_h=f_NO2, flue_N2_kg_h=f_N2,
         flue_O2_kg_h=f_O2, flue_kg_h=flue, COD_gen_kg_h=COD_gen, COD_removed_kg_h=COD_rem,
         COD_res_kg_h=COD_res, COD_eq_kg_h=COD_eq, f_eta=f_eta, CGE=CGE, cake_moisture=cake_m, N_res_kg_h=N_res, org_res_kg_h=org_res,
-        CO2_bio_kg_h=f_CO2 + m_gas_htc,
+        CO2_bio_kg_h=f_CO2 + m_gas_htc, sludge_kg_h=sludge, E_syn_MJ_h=E_syn, COD_th=COD_th,
+        HHV_liq_comp_MJ_kg=HHV_liq_comp, HHV_coh_err=HHV_coh_err, elem_err_pct=elem_err, comp_sum_err=comp_sum_err,
+        liq_C=x_l["C"], liq_H=x_l["H"], liq_O=x_l["O"], liq_N=x_l["N"], liq_S=x_l["S"], elem_liq_min=elem_liq_min,
         mass_in_kg_h=mass_in, mass_out_kg_h=mass_out, energy_in_MJ_h=en_in, energy_out_MJ_h=en_out,
         mass_err_pct=100.0 * (mass_in - mass_out) / np.where(mass_in != 0, mass_in, 1.0),
         energy_err_pct=100.0 * (en_in - en_out) / np.where(en_in != 0, en_in, 1.0),
@@ -357,6 +394,11 @@ def constraints(X, p):
 
 
 _CONS_MSG = {
+    "HHV_coherence": "El HHV del líquido por composición (Channiwala) no coincide con el implícito en el balance "
+                     "de energía dentro de la tolerancia: revise d₁, d₂ (densificación energética), C_char_max, "
+                     "n_ret, s_ret o H_char_factor.",
+    "liq_elements": "Un elemento del líquido disuelto es negativo (el hidrochar retiene más C, H, O, N o S del que "
+                    "entra): revise C_char_max, d₁, d₂, n_ret y s_ret.",
     "approach": "La aproximación mínima del intercambiador no se cumple: reduzca la eficacia de recuperación de "
                 "calor (ε) o suba la temperatura.",
     "HHV_liq_low": "El HHV implícito de los orgánicos disueltos es < 5 MJ/kg: revise y0, y∞, k_y, d₁, d₂ y el HHV del residuo.",
@@ -389,6 +431,12 @@ def check_balances(res):
     if ee >= 1.0:
         msgs.append(f"El balance de energía no cierra (error {ee:.3g} % ≥ 1 %). Revise la energía de los "
                     "orgánicos disueltos y las eficiencias.")
+    ee_el = float(np.max(res["elem_err_pct"]))
+    if not ee_el < 0.1:
+        msgs.append(f"El cierre elemental (C, H, O, N, S) falla: error {ee_el:.3g} % ≥ 0.1 %. Revise la composición "
+                    "del hidrochar y los parámetros de retención (C_char_max, n_ret, s_ret).")
+    if np.max(res["comp_sum_err"]) > 1e-6:
+        msgs.append("Las fracciones elementales de una corriente no suman 1: revise la composición del hidrochar.")
     for k, v in res["cons"].items():
         bad = np.asarray(v) > 1e-9
         if bad.any():

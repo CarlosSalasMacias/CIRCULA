@@ -6,8 +6,11 @@ del apartado *Materials and Methods* que genera `report.py`. Cada coeficiente ti
 
 ## Diferencia con el estudio de referencia
 
-Leiva-González et al. (2025) usan un modelo **lineal** (LP) construido en Aspen HYSYS, sin ecuaciones de balance
-explícitas ni hiperparámetros de NSGA-II publicados, y sin CAPEX ni análisis de incertidumbre. CIRCULA no intenta
+Leiva-González et al. (2025) usan un modelo **lineal** (LP) cuyos balances provienen de Aspen HYSYS (p. 4): el artículo
+**no publica las ecuaciones de balance** ni los hiperparámetros de NSGA-II, y no incluye CAPEX ni análisis de
+incertidumbre. Su transporte es 4.29 + 0.20 × 300 = 64.29 USD/t (p. 7) y el agua cuesta 0.00145 USD/kg (p. 7); el
+factor 2.05 × 10⁻⁴ kg CO₂-eq/kJ es la «contribución a la energía requerida» (p. 8), que CIRCULA interpreta como
+factor de red. CIRCULA no intenta
 reproducir su simulación. Usa correlaciones abiertas, no lineales, con cada coeficiente trazable y editable, y
 compara su caso equivalente con los resultados publicados solo en orden de magnitud: 300 kg/h, 300 km,
 0.21 USD/kWh y red de 2.05 × 10⁻⁴ kg CO₂-eq/kJ (0.738 kg/kWh). El costo publicado es 167.05 USD/h y el GWP es
@@ -42,7 +45,7 @@ diferencia); 0 ≤ M < 95.
 aumentada por la recirculación de agua:
 `Y_daf = y_inf + (y_0 − y_inf) · exp(−k_y · (log R0 − 3)) + b_r · r`
 con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y b_r = 0.05 (calibrables). En el rango por defecto,
-Y_daf ≈ 0.43–0.68, coherente con el 50–60 % de rendimiento másico del estudio de referencia.
+Y_daf ≈ 0.43–0.71 (incluye +b_r·r), coherente con el 50–60 % de rendimiento másico del estudio de referencia.
 
 **Cenizas:** una fracción `a_ret` = 0.5 queda en el hidrochar y el resto pasa al agua de proceso.
 
@@ -54,13 +57,21 @@ CO₂ biogénico.
 **Densificación energética** (no lineal): `ED = 1 + d_1 · (1 − Y_daf)^d_2`, con d_1 = 0.9 y d_2 = 1.2.
 `HHV_char,daf = ED · HHV_daf`. El rendimiento energético es `EY = Y_daf · ED` y el validador exige EY < 1.
 
-**Cierre energético de la conversión:** la energía química de los orgánicos disueltos se obtiene por diferencia
-(`E_feed + ΔH_r = E_char + E_liq`; ΔH_r = 0 por defecto, conservador). El validador comprueba que el HHV implícito
-de los orgánicos disueltos (E_liq / masa_liq) esté entre 5 y 30 MJ/kg. Si no lo está, la combinación de parámetros
-es físicamente inconsistente y se rechaza.
+**Partición elemental (por kg daf alimentado).** Las retenciones en el hidrochar son fracciones del elemento
+ALIMENTADO: C_char = min(0.80, C_daf · ED) como fracción másica del hidrochar (C retenido = Y_daf · C_char /
+C_daf); H_char = 0.95 · H_daf; N retenido = n_ret (0.6) del N alimentado; S retenido = s_ret (0.5) del S
+alimentado; O_char por diferencia (debe ser ≥ 0). El gas HTC es CO₂ (su C = 12/44 y su O = 32/44 de la masa del
+gas). El resto de CADA elemento va a los orgánicos disueltos, cuya composición (C, H, O, N, S) se obtiene por
+diferencia de ese elemento (no del total). Con ella: DQO teórica = 32·(x_C/12 + x_H/4 − x_O/32 − 3·x_N/56) + 1.5·x_S
+(kg O₂/kg; N como NH₃, S como SO₄²⁻) y HHV del líquido por Channiwala y Parikh.
 
-**Composición del hidrochar** (para aire estequiométrico y NOx/SO₂): C_char = min(0.80, C_daf · ED);
-H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O_char por diferencia (≥ 0).
+**Cierre energético de la conversión:** la energía química de los orgánicos disueltos se obtiene por diferencia
+(`E_feed + ΔH_r = E_char + E_liq`; ΔH_r = 0 por defecto, conservador). El validador compara ese HHV implícito
+(E_liq / masa_liq) con el HHV por composición (tolerancia `tol_HHV_liq` = 15 %) y con el intervalo 5–30 MJ/kg.
+Si no coinciden, la combinación de parámetros es inconsistente y se rechaza con un mensaje que nombra d₁, d₂,
+C_char_max, n_ret o s_ret. En el espacio de decisión por defecto el error máximo observado es ≈ 5 % (mezcla de
+referencia) y ≈ 11 % (gallinaza): la comprobación no falla con los coeficientes por defecto en ninguno de los
+siete residuos.
 
 **Deshidratabilidad (la HTC mejora el filtrado):** la humedad de la torta tras el filtrado (b.h.) depende de la
 severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con m_hi = 0.70, m_lo = 0.45 y k_f = 0.6
@@ -100,14 +111,19 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Emisiones de combustión por kg de hidrochar: CO₂ biogénico (no se cuenta en el GWP; se informa aparte);
   SO₂ = 2 · S_char · (1 − s_capt); NOx (como NO₂) = (46/14) · N_char · f_NOx (f_NOx = 0.2); CH₄ y N₂O según IPCC
   (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.02 kg/GJ (con ciclón); CO = 0.1 kg/GJ.
-- Cenizas a disposición (residuo; transporte a 20 km).
+- CH₄ y N₂O se aplican sobre la energía del gas de síntesis quemado (E_syn); PM2.5 y CO, sobre la energía del
+  hidrochar alimentado.
+- Cenizas del gasificador y lodo del tratamiento de efluentes (las cenizas que pasan al agua) a disposición
+  (transporte a 20 km, mismo costo y factor de relleno).
+- Supuesto conservador: el agua recirculada vuelve fría (T₀) y se recalienta con el resto de la suspensión; no se
+  acredita calor adicional por ella.
 
 ## 6. Efluente líquido
 
 - Agua de proceso total `W = m_w`; purga `P = W · (1 − r)`; agua de reposición = purga − humedad del residuo
   (≥ 0).
 - Carga orgánica de la purga: `DOC_kg = L · m_daf · (1 − r · k_acc)`, donde k_acc = 0.5 es la fracción que se
-  reabsorbe al recircular. COD = 1.33 · masa orgánica (kg O₂/kg). N en la purga = (1 − n_ret) · N_daf.
+  reabsorbe al recircular. DQO = DQO teórica de la composición del líquido (§3; ≈ 0.5–0.9 kg O₂/kg). N en la purga = N del líquido · (1 − r · k_acc).
 - Tratamiento (ultrafiltración + oxidación) con eficiencia de eliminación η_tr, **sexta variable de decisión**
   (0.50–0.95). Electricidad y reactivos por kg de DQO afluente: `e(η) = e_ref · f(η)` con
   `f(η) = ln(1/(1 − η)) / ln(1/(1 − 0.8))`; con e_ref tal que a η = 0.8 coinciden con 1.2 kWh y 0.15 USD por kg de
@@ -159,24 +175,35 @@ mecanismos con base cualitativa en la literatura (todos `verified: false`):
 Con GWP como segundo objetivo el frente puede seguir siendo casi degenerado (el GWP del efluente crece con η_tr
 igual que el costo). `pipeline.run()` lo detecta (menos de 5 soluciones distintas, o un rango relativo de f1 o f2
 menor de 2 % a lo largo del frente), emite un aviso y escribe en Resultados que los objetivos no están en conflicto
-significativo, con la correlación de Spearman entre f1 y f2 sobre el frente, en lugar de presentar el compromiso
-TOPSIS como un intercambio real.
+significativo, en lugar de presentar el compromiso TOPSIS como un intercambio real. La correlación de Spearman
+entre f1 y f2 se calcula sobre diseños factibles muestreados al azar en el ESPACIO DE DISEÑO (no sobre el frente,
+donde ρ = −1 por construcción): con los valores por defecto, ρ ≈ +0.96 para GWP (objetivos alineados) y
+ρ ≈ −0.55 para ECOTOX (conflicto real).
 
 ## 10. Validador físico (se ejecuta en el caso base, en todo el frente de Pareto y en el compromiso)
 
-- Cierre de masa: entradas (residuo húmedo + agua de reposición + aire) = salidas (gas HTC + gases de combustión
-  + cenizas + purga + vapor del secado), con error < 0.1 %. Cada salida se calcula de forma independiente.
-- Cierre de energía: energía química del residuo + electricidad + calor externo = vapor útil + vapor exportado +
-  energía de los orgánicos de la purga + pérdidas declaradas (pérdidas del reactor, del gasificador (1 − CGE), de
-  la caldera (1 − η_b), del secado y calor sensible no recuperado), con error < 1 %.
-- Comprobaciones de plausibilidad: rendimientos entre 0 y 1; EY < 1; HHV de los orgánicos disueltos entre 5 y
-  30 MJ/kg; presión ≤ 50 bar; caudales no negativos.
+- (a) Cierre de cada elemento C, H, O, N, S: alimentación = hidrochar + gas HTC + líquido a la purga, con la masa de
+  cada elemento calculada desde la composición de cada corriente (error < 0.1 %); las fracciones de cada corriente
+  suman 1.
+- (b) Coherencia energética: HHV del líquido implícito en el balance frente al HHV por composición (Channiwala), con
+  tolerancia `tol_HHV_liq` (15 %). Puede fallar; el mensaje indica d₁, d₂, C_char_max, n_ret o s_ret.
+- (c) Las fracciones elementales del líquido (por diferencia de cada elemento) deben ser ≥ 0; si C_liq < 0, el
+  hidrochar retiene más C del que entra.
+- (d) Cierre global de masa (entradas: residuo húmedo + agua de reposición + aire; salidas: gas HTC + gases de
+  combustión + cenizas + lodo + purga + vapor del secado; error < 0.1 %) y de energía: E_residuo + calor externo =
+  vapor exportado + energía de los orgánicos de la purga + pérdidas (reactor, calor sensible no recuperado,
+  secador, gasificador (1 − CGE), caldera (1 − η_b), conversión del calor externo); error < 1 %. La electricidad se
+  disipa como calor de baja calidad y se excluye de ambos lados; ΔH_r no es término de entrada (es calor
+  suministrado que queda en los orgánicos).
+- Plausibilidad: rendimientos entre 0 y 1; EY < 1; HHV de los orgánicos entre 5 y 30 MJ/kg; presión ≤ 50 bar;
+  caudales no negativos.
 - Cada incumplimiento devuelve un mensaje en español que dice qué parámetro revisar.
 
 ## 11. Incertidumbre y sensibilidad
 
 Monte Carlo con distribuciones triangulares sobre los parámetros escalares de `catalog.PARAMS` marcados
 `uncertain: true`. Cada parámetro tiene su propio ±% por defecto según su fuente: precios ±20 %; factores de
-emisión de la red ±15 %; coeficientes de rendimiento ±10 %; proxy de ecotoxicidad ±50 %. El análisis se evalúa en
-la solución de compromiso de TOPSIS y reporta media, DE e IC 95 % (percentiles 2.5 y 97.5) de LCC, GWP, Ecotox y
+emisión de la red ±15 %; coeficientes de rendimiento ±10 %; proxy de ecotoxicidad ±50 %; costos de referencia del CAPEX ±30 %. `grid_mult` y `background_mult` son
+multiplicadores comunes (totalmente correlacionados entre categorías). El análisis se evalúa en
+la solución de compromiso de TOPSIS y reporta media, DE e intervalo de incertidumbre del 95 % (percentiles 2.5–97.5) de LCC, GWP, Ecotox y
 las demás categorías. La sensibilidad global usa el ρ de Spearman de cada parámetro frente a f₁ y f₂.

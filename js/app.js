@@ -240,7 +240,7 @@ function showResults(m) {
   state.hasResults = true;
   $("s-results").hidden = false;
   $("kpis").innerHTML = (s.kpis || []).map((k) => {
-    const ci = Array.isArray(k.ci95) ? `<small>IC 95 %: ${fmtNum(k.ci95[0])} a ${fmtNum(k.ci95[1])}</small>` : "";
+    const ci = Array.isArray(k.ci95) ? `<small>Intervalo de incertidumbre 95 %: ${fmtNum(k.ci95[0])} a ${fmtNum(k.ci95[1])}</small>` : "";
     return `<div class="kpi"><span>${esc(k.label)}</span><b>${esc(fmtNum(k.value))} <small style="display:inline">${esc(k.unit || "")}</small></b>${ci}</div>`;
   }).join("");
   const b = s.balance;

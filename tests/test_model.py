@@ -91,3 +91,41 @@ def test_eficiencia_de_tratamiento_no_lineal():
     assert abs(R["f_eta"][1] - 1.0) < 1e-12
     assert np.all(np.diff(R["W_tr_kWh_h"]) > 0) and np.all(np.diff(R["org_res_kg_h"]) < 0)
     assert R["W_tr_kWh_h"][3] / R["W_tr_kWh_h"][2] > 1.3  # crece sin límite cerca de 1
+
+
+def _mid(p_over=None, user=None):
+    cfg, p, lo, hi = _setup(user)
+    p = dict(p)
+    p.update(p_over or {})
+    return p, ((lo + hi) / 2)[None, :], lo, hi
+
+
+def test_cierre_elemental_y_coherencia_por_defecto():
+    p, x, lo, hi = _mid()
+    R = model.evaluate(lo + np.random.default_rng(5).random((300, 6)) * (hi - lo), p)
+    assert np.max(R["elem_err_pct"]) < 0.1
+    assert np.all(R["elem_liq_min"] >= 0)                       # (c) fracciones del líquido >= 0
+    assert np.max(R["HHV_coh_err"]) < p["tol_HHV_liq"]          # (b) coherencia energética real
+    assert model.check_balances(R)["closed"] or all("agua" in m or "Caudales" in m
+                                                    for m in model.check_balances(R)["messages"])
+
+
+def test_balance_de_energia_con_dH_distinto_de_cero():
+    for dh in (-1.0, 0.0, 1.0):
+        p, x, lo, hi = _mid({"dH_r_MJ_kg": dh})
+        R = model.evaluate(lo + np.random.default_rng(2).random((100, 6)) * (hi - lo), p)
+        assert np.max(np.abs(R["energy_err_pct"])) < 1.0, dh
+
+
+def test_parametros_inconsistentes_no_cierran():
+    # C_char_max alto y d1 grande: el hidrochar retiene más C del que entra -> líquido con C < 0
+    p, x, lo, hi = _mid({"d1": 4.0, "C_char_max": 0.99})
+    res = model.check_balances(model.evaluate(x, p))
+    assert not res["closed"] and any("negativo" in m or "EY" in m or "HHV" in m for m in res["messages"])
+    # tolerancia de coherencia del HHV imposible: la comprobación (b) SÍ falla y nombra los parámetros a revisar
+    p, x, lo, hi = _mid({"tol_HHV_liq": 1e-6})
+    res = model.check_balances(model.evaluate(x, p))
+    assert not res["closed"] and any("HHV del líquido" in m and "d₁" in m for m in res["messages"])
+    # retención de N mayor que la alimentada
+    p, x, lo, hi = _mid({"n_ret": 3.0})
+    assert not model.check_balances(model.evaluate(x, p))["closed"]

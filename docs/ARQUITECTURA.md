@@ -32,8 +32,12 @@ CIRCULA/
 
 - Python ≥ 3.10, sin dependencias compiladas fuera de las que trae Pyodide (numpy, scipy, pandas, matplotlib,
   lxml) + `python-docx` (micropip). Nada de red desde Python.
-- Determinismo: toda aleatoriedad usa `numpy.random.default_rng(seed)`; la misma configuración produce
-  exactamente los mismos números en el navegador, en la CLI y en `reproduce_analysis.py`.
+- Determinismo: toda aleatoriedad usa `numpy.random.default_rng(seed)`; la misma configuración produce los mismos
+  números dentro de la tolerancia numérica (las diferencias de último bit en exp/log entre WebAssembly y CPython
+  nativo pueden desviar la trayectoria de NSGA-II); la reproducción navegador→local se comprueba en CI.
+  `reproduce_analysis.py` verifica tres niveles: (1) reevaluación determinista de las X guardadas (1e-9),
+  (2) Monte Carlo y Spearman con la misma semilla (1e-6), (3) reejecución de NSGA-II (idéntica en la misma
+  plataforma; si no, equivalente con tolerancia 2 % en hipervolumen y en la distancia del nuevo compromiso al frente original, normalizada por el rango de cada objetivo).
 - Vectorización: `model.evaluate` recibe una matriz `X (n, d)` y devuelve arrays de longitud `n`; NSGA-II y
   Monte Carlo evalúan poblaciones completas en una sola llamada.
 - Unidades en el nombre de la clave (`_kg`, `_kWh`, `_USD`, `_C`, `_min`, `_MJ`); divisa ISO 4217 `USD`.

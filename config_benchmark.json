@@ -46,7 +46,10 @@
     "transport_km": 300
   },
   "lcca": {
-    "electricity_USD_kWh": 0.21
+    "electricity_USD_kWh": 0.21,
+    "transport_USD_tkm": 0.2,
+    "transport_fixed_USD_t": 4.29,
+    "water_USD_m3": 1.45
   },
   "optimization": {
     "objective2": "GWP",

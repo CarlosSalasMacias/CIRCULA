@@ -49,13 +49,14 @@ def attach(R, p):
     elec_price = g("electricity_USD_kWh")
     cost = {
         "biomass": g("biomass_USD_t") * R["F_wet_kg_h"] / 1000.0,
-        "transport": g("transport_USD_tkm") * R["F_wet_kg_h"] / 1000.0 * g("transport_km"),
+        "transport": (g("transport_fixed_USD_t") + g("transport_USD_tkm") * g("transport_km"))
+                     * R["F_wet_kg_h"] / 1000.0,
         "water": g("water_USD_m3") * np.maximum(R["W_mu_kg_h"], 0.0) / 1000.0,
         "electricity": elec_price * R["W_el_kWh_h"],
         "external_heat": ng_price * R["ng_fuel_MJ_h"],
         "effluent_reagents": g("reagent_USD_kgCOD") * R["COD_eq_kg_h"],
-        "ash_disposal": g("ash_disposal_USD_t") * R["ash_out_kg_h"] / 1000.0
-                        + g("transport_USD_tkm") * R["ash_out_kg_h"] / 1000.0 * g("ash_km"),
+        "ash_disposal": (g("ash_disposal_USD_t") + g("transport_USD_tkm") * g("ash_km"))
+                        * (R["ash_out_kg_h"] + R["sludge_kg_h"]) / 1000.0,
         "labor": g("labor_USD_y") / h,
         "maintenance": g("maintenance_frac") * capex_total / h,
         "capex_annualized": ann / h,

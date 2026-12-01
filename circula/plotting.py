@@ -1,6 +1,6 @@
 """Figuras 1-3 de CIRCULA (texto en inglés, viridis, 85 y 175 mm, sans 8 pt; PNG 300/600 dpi y SVG).
 
-Figure 1: frente de Pareto (LCC vs objetivo 2) con el compromiso TOPSIS y las barras de IC 95 % de Monte Carlo.
+Figure 1: frente de Pareto (LCC vs objetivo 2) con el compromiso TOPSIS y las barras de intervalo de incertidumbre del 95 % de Monte Carlo.
 Figure 2: contribución por etapa (hotspots) de las siete categorías TRACI 2.1, normalizada a 100 %.
 Figure 3: tornado de Spearman (rho) de los 10 parámetros principales para f1 y f2.
 """
@@ -62,7 +62,7 @@ def fig_pareto(F, idx, mc, obj2, fu):
         lo, hi = mc[obj2]["p2_5"], mc[obj2]["p97_5"]
         ax.vlines(x0, lo, hi, color=_VIR(0.55), lw=1.2, zorder=3)
         ax.hlines([lo, hi], x0 - cap_x, x0 + cap_x, color=_VIR(0.55), lw=1.2, zorder=3)
-        ax.plot([], [], color=_VIR(0.55), lw=1.2, label="95% CI (Monte Carlo)")
+        ax.plot([], [], color=_VIR(0.55), lw=1.2, label="95% uncertainty interval (MC)")
         ax.scatter([x0], [y0], s=46, marker="*", color=_VIR(0.9), edgecolor="black", linewidth=0.5, zorder=4,
                    label="TOPSIS compromise")
         ax.set_xlabel(_short(obj_label("LCC", fu), 45))

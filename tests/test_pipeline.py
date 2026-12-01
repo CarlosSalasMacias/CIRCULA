@@ -86,3 +86,70 @@ def test_deteccion_de_frente_degenerado():
     if s.R["degeneracy"]["degenerate"]:
         assert any("degenerado" in w for w in out["warnings"])
         assert "no están en conflicto significativo" in out["text"]["results"]
+
+
+def test_csv_con_filas_del_mismo_largo_y_cabecera_de_decision(sess):
+    import csv
+    from circula import export, model
+    for name, data in export.tables_csv(sess.R).items():
+        rows = list(csv.reader(io.StringIO(data.decode("utf-8"))))
+        assert all(len(r) == len(rows[0]) for r in rows), name
+    head = next(csv.reader(io.StringIO(export.tables_csv(sess.R)["pareto_front_full.csv"].decode())))
+    assert head[:6] == model.DECISION_NAMES
+
+
+def test_frente_sin_dominadas_ni_duplicados(sess):
+    import numpy as np
+    F = sess.R["front"]["F"]
+    X = sess.R["front"]["X"]
+    le = np.all(F[:, None, :] <= F[None, :, :], axis=2) & np.any(F[:, None, :] < F[None, :, :], axis=2)
+    assert not le.any()                                   # ninguna solución dominada por otra del frente
+    assert len({tuple(r) for r in X}) == len(X) and len({tuple(r) for r in F}) == len(F)
+    cv = sess.R["convergence"]
+    assert len(cv["hv"]) == 4 and cv["hv_rel_variation"] is not None
+    assert "convergence" in sess.results() and "active_bounds" in sess.results()
+
+
+def test_pulido_no_deja_dominadas():
+    import numpy as np
+    from circula import optimizer
+    f = lambda X: np.column_stack([X[:, 0], 1 + X[:, 1] ** 2 + (1 - X[:, 0]) ** 2])  # noqa: E731
+    r = optimizer.nsga2(f, [0, 0], [1, 1], pop=20, gens=5, seed=1)
+    assert r["polish_evaluations"] > 0
+    F = r["F"]
+    assert not (np.all(F[:, None, :] <= F[None, :, :], axis=2) & np.any(F[:, None, :] < F[None, :, :], axis=2)).any()
+
+
+def test_reproduccion_tres_niveles_con_divergencia(sess, tmp_path):
+    """Alterar ligeramente las X del frente: niveles 1-2 siguen (reevalúan X guardadas) y el 3 es equivalente."""
+    z = zipfile.ZipFile(io.BytesIO(sess.zip_package()))
+    z.extractall(tmp_path)
+    res = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    import numpy as np
+    from circula import model
+    cfg = pipeline.merge_config(json.loads((tmp_path / "config.json").read_text(encoding="utf-8")))
+    p = model.build_params(cfg)
+
+    def alterar(eps):
+        X = np.array(res["pareto"]["X"])
+        lo, hi = pipeline.decision_bounds(cfg)
+        X2 = np.clip(X * (1 + eps), lo, hi)
+        R = model.evaluate(X2, p)
+        r2 = json.loads(json.dumps(res))
+        r2["pareto"]["X"] = X2.tolist()
+        r2["pareto"]["F"] = np.column_stack([R["LCC"], R[res["objective2"]]]).tolist()
+        (tmp_path / "results.json").write_text(json.dumps(r2), encoding="utf-8")
+
+    # divergencia leve en X (el nivel 3 se compara con la reejecución real, que es idéntica en X)
+    alterar(1e-4)
+    r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
+    assert "Nivel 1" in r.stdout and "Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9): OK" in r.stdout
+    assert "Nivel 2" in r.stdout and "tol. 1e-6): OK" in r.stdout
+    assert "equivalente dentro de la tolerancia del algoritmo estocástico" in r.stdout and r.returncode == 0, r.stdout
+    # divergencia grande: el frente guardado es otro (compromiso 30 % distinto) -> el nivel 3 falla
+    res2 = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    res2["compromise"]["out"]["LCC"] *= 1.3
+    res2["pareto"]["F"] = (np.array(res2["pareto"]["F"]) * 1.3).tolist()
+    (tmp_path / "results.json").write_text(json.dumps(res2), encoding="utf-8")
+    r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 1 and "SUPERA la tolerancia" in r.stdout

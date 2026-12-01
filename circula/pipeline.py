@@ -122,7 +122,8 @@ def validate_config(cfg):
     if float(cfg["lca"].get("transport_km", 0)) < 0:
         errs.append("La distancia de transporte no puede ser negativa.")
     if not errs:
-        p_hi = 1.1 * float(model.p_sat(hi[0]))
+        p_margin = float((cfg.get('params') or {}).get('p_margin', catalog.PARAMS['p_margin']['value']))
+        p_hi = p_margin * float(model.p_sat(hi[0]))
         if p_hi > 50:
             errs.append(f"A {hi[0]:g} °C la presión es {p_hi:.1f} bar (> 50 bar). Reduzca la temperatura máxima "
                         "(≲ 255 °C).")
@@ -172,6 +173,22 @@ def _unverified_warnings(cfg):
 # ---------------------------------------------------------------------------------------------------------
 # Utilidades
 # ---------------------------------------------------------------------------------------------------------
+def active_bounds(X, lo, hi, frac=0.9, tol=0.01):
+    """Variables con > 90 % de las soluciones del frente a < 1 % del rango de un límite."""
+    out = []
+    for j, name in enumerate(model.DECISION_NAMES):
+        span = hi[j] - lo[j]
+        if span <= 0:
+            continue
+        f_lo = float(np.mean(X[:, j] <= lo[j] + tol * span))
+        f_hi = float(np.mean(X[:, j] >= hi[j] - tol * span))
+        if f_lo > frac:
+            out.append({"variable": name, "side": "lower", "bound": float(lo[j]), "fraction": f_lo})
+        elif f_hi > frac:
+            out.append({"variable": name, "side": "upper", "bound": float(hi[j]), "fraction": f_hi})
+    return out
+
+
 def degeneracy(F, rho_min_pts=5, rel_tol=0.02, F_space=None):
     """Detecta un frente degenerado: < 5 soluciones distintas o rango relativo de f1 o f2 < 2 %.
 
@@ -190,6 +207,38 @@ def degeneracy(F, rho_min_pts=5, rel_tol=0.02, F_space=None):
     flag = bool(n_distinct < rho_min_pts or min(rng_rel) < rel_tol)
     return {"degenerate": flag, "n_distinct": int(n_distinct), "range_rel_f1": rng_rel[0],
             "range_rel_f2": rng_rel[1], "spearman_f1_f2": rho}
+
+
+def monte_carlo_at(cfg, p, xc, obj2):
+    """Monte Carlo (triangulares) en el punto de decisión `xc` y sensibilidad de Spearman. Determinista:
+    la semilla es optimization.seed + 1 (PCG64 de numpy, independiente de la plataforma)."""
+    unc = cfg["uncertainty"]
+    n_mc = int(unc["n_mc"])
+    seed = int(cfg["optimization"]["seed"])
+    unc_names = [k for k, v in catalog.PARAMS.items() if v["uncertain"]]
+    user_pm = unc.get("pm") or {}
+    dpm = float(unc.get("default_pm", 0.15))
+    pm = {k: float(user_pm.get(k, catalog.PARAMS[k]["pm"] if catalog.PARAMS[k]["pm"] is not None else dpm))
+          for k in unc_names}
+    base = {k: float(p[k]) for k in unc_names}
+    samples = uncertainty.sample_triangular(base, pm, n_mc, seed=seed + 1)
+    Xrep = np.repeat(np.asarray(xc, float)[None, :], n_mc, axis=0)
+    last = {}
+
+    def mc_func(s):
+        pp = dict(p)
+        pp.update(s)
+        Rv = model.evaluate(Xrep, pp)
+        last["R"] = Rv
+        return {k: Rv[k] for k in ["LCC"] + catalog.CATEGORIES + ["Y_daf", "EY"]}
+
+    stats, outputs = uncertainty.monte_carlo(mc_func, samples, n_mc, return_samples=True)
+    infeas = np.zeros(n_mc, bool)
+    for v in last["R"]["cons"].values():
+        infeas |= v > 1e-9
+    sens = uncertainty.spearman_sensitivity(samples, {"LCC": outputs["LCC"], obj2: outputs[obj2]})
+    return {"stats": stats, "outputs": outputs, "samples": samples, "unc_names": unc_names, "pm": pm,
+            "infeasible_frac": float(infeas.mean()), "sens": sens, "seed": seed + 1}
 
 
 def _pt(Rv, i):
@@ -277,8 +326,10 @@ class Session:
         def cons(X):
             return model.constraints(X, p)
 
+        n_seeds = int(opt.get("convergence_seeds", 3))
+        span_prog = 0.60 / (1 + n_seeds)
         ns = optimizer.nsga2(func, lo, hi, pop=int(opt["pop"]), gens=int(opt["gens"]), seed=seed,
-                             constraints=cons, progress=lambda f, m: prog(0.05 + 0.60 * f, m))
+                             constraints=cons, progress=lambda f, m: prog(0.05 + span_prog * f, m))
         if ns["n_feasible_front"] == 0:
             raise ValueError("NSGA-II no encontró soluciones factibles. " + " ".join(bal_base["messages"])
                              + " Amplíe los rangos o revise los parámetros del residuo.")
@@ -291,6 +342,19 @@ class Session:
         if not bal_front["closed"]:
             warnings.append("El frente de Pareto incumple el validador físico: " + " ".join(bal_front["messages"]))
 
+        # convergencia: semillas adicionales (seed+1..seed+k); HV con una referencia común a todas las corridas
+        fronts = [Ff]
+        for k in range(1, n_seeds + 1):
+            nk = optimizer.nsga2(func, lo, hi, pop=int(opt["pop"]), gens=int(opt["gens"]), seed=seed + k,
+                                 constraints=cons,
+                                 progress=lambda f, m, k=k: prog(0.05 + span_prog * (k + f), f"Semilla extra {k}: {m}"))
+            fronts.append(nk["F"])
+        allF = np.vstack(fronts)
+        ref_c = allF.max(axis=0) + 0.1 * (allF.max(axis=0) - allF.min(axis=0)) + 1e-12
+        hvs = [optimizer.hypervolume_2d(f_, ref_c) for f_ in fronts]
+        conv = {"seeds": [seed + k for k in range(n_seeds + 1)], "hv": hvs, "hv_ref": ref_c,
+                "hv_rel_variation": float((max(hvs) - min(hvs)) / np.mean(hvs)) if np.mean(hvs) > 0 else None}
+        abnd = active_bounds(Xf, lo, hi)
         # muestra uniforme del espacio de decisión (semilla derivada) para medir el conflicto entre objetivos
         Xs = lo + (hi - lo) * np.random.default_rng(seed + 1).random((2000, len(lo)))
         feas = cons(Xs) <= 0
@@ -309,40 +373,20 @@ class Session:
         xc = Xf[idx]
         Rc = model.evaluate(xc[None, :], p)
         bal_c = model.check_balances(Rc)
-        ref = Ff.max(axis=0) * 1.1 + 1e-12
+        ref = Ff.max(axis=0) + 0.1 * (Ff.max(axis=0) - Ff.min(axis=0)) + 1e-12
         hv = optimizer.hypervolume_2d(Ff, ref)
 
         # 5. Monte Carlo en el compromiso
         prog(0.70, "Monte Carlo en la solución de compromiso…")
         n_mc = int(unc["n_mc"])
-        unc_names = [k for k, v in catalog.PARAMS.items() if v["uncertain"]]
-        user_pm = unc.get("pm") or {}
-        dpm = float(unc.get("default_pm", 0.15))
-        pm = {k: float(user_pm.get(k, catalog.PARAMS[k]["pm"] if catalog.PARAMS[k]["pm"] is not None else dpm))
-              for k in unc_names}
-        base = {k: float(p[k]) for k in unc_names}
-        samples = uncertainty.sample_triangular(base, pm, n_mc, seed=seed + 1)
-        Xrep = np.repeat(xc[None, :], n_mc, axis=0)
-        last = {}
-
-        def mc_func(s):
-            pp = dict(p)
-            pp.update(s)
-            Rv = model.evaluate(Xrep, pp)
-            last["R"] = Rv
-            return {k: Rv[k] for k in ["LCC"] + catalog.CATEGORIES + ["Y_daf", "EY"]}
-
-        mc_stats, mc_out = uncertainty.monte_carlo(mc_func, samples, n_mc, return_samples=True)
-        Rm = last["R"]
-        infeas = np.zeros(n_mc, bool)
-        for v in Rm["cons"].values():
-            infeas |= v > 1e-9
-        infeas_frac = float(infeas.mean())
+        mcr = monte_carlo_at(cfg, p, xc, obj2)
+        mc_stats, mc_out, samples = mcr["stats"], mcr["outputs"], mcr["samples"]
+        unc_names, pm, infeas_frac = mcr["unc_names"], mcr["pm"], mcr["infeasible_frac"]
         if infeas_frac > 0.05:
             warnings.append(f"{100 * infeas_frac:.1f} % de las simulaciones Monte Carlo incumplen restricciones "
-                            "físicas en el compromiso; interprete el IC con cautela.")
+                            "físicas en el compromiso; interprete el intervalo de incertidumbre con cautela.")
         prog(0.88, "Sensibilidad de Spearman…")
-        sens = uncertainty.spearman_sensitivity(samples, {"LCC": mc_out["LCC"], obj2: mc_out[obj2]})
+        sens = mcr["sens"]
 
         # 6. ensamblado
         prog(0.92, "Ensamblando resultados…")
@@ -373,8 +417,27 @@ class Session:
                      "hv_ref": ref, "history": ns["history"]},
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
                    "seed": seed + 1},
-            "sens": sens, "unverified": unverified, "degeneracy": deg,
+            "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
+            "active_bounds": abnd,
         }
+        sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
+        for out_ in ("LCC", obj2):
+            s_ = sens[out_]
+            for k_ in s_.abs().sort_values(ascending=False).index[:3]:
+                if k_ in catalog.PARAMS and not catalog.PARAMS[k_]["verified"] and abs(s_[k_]) >= 0.3:
+                    sens_unv.append({"parameter": k_, "output": out_, "rho": float(s_[k_])})
+        R["sens_unverified"] = sens_unv
+        if sens_unv:
+            warnings.append("Resultados sensibles a parámetros con verified = false (|ρ| ≥ 0.3 entre los 3 "
+                            "primeros): " + "; ".join(f"{d['parameter']} → {d['output']} (ρ = {d['rho']:.2f})"
+                                                      for d in sens_unv) + ". Verifique estas fuentes primero.")
+        if abnd:
+            warnings.append("Variables en el límite de su rango en > 90 % del frente: " + ", ".join(
+                f"{d['variable']} ({'mínimo' if d['side'] == 'lower' else 'máximo'} {d['bound']:g})"
+                for d in abnd) + ". El óptimo puede depender del rango elegido; amplíelo para comprobarlo.")
+        if conv["hv_rel_variation"] is not None and conv["hv_rel_variation"] > 0.02:
+            warnings.append(f"El hipervolumen varía {100 * conv['hv_rel_variation']:.2g} % entre semillas (> 2 %): "
+                            "el frente aproximado puede no haber convergido; aumente población o generaciones.")
         R["plot"] = {"F": Ff, "idx": int(idx), "mc": mc_stats, "obj2": obj2, "fu": fu,
                      "stage_FU": R["comp"]["stage_FU"], "sens": sens}
         R["warnings"] = warnings
@@ -404,7 +467,7 @@ class Session:
             kpi("Rendimiento de hidrochar (daf)", c["Y_daf"], "kg/kg", "Y_daf"),
             kpi("Rendimiento energético", c["EY"], "-", "EY"),
             kpi("Soluciones en el frente de Pareto", len(R["front"]["F"]), "-"),
-            kpi("Hipervolumen (ref. = 1.1 × máx)", R["nsga"]["hv"], "-"),
+            kpi("Hipervolumen (ref. = máx + 0.1·rango)", R["nsga"]["hv"], "-"),
             kpi("Temperatura HTC del compromiso", float(R["comp"]["x"][0]), "°C"),
             kpi("Costo horario del compromiso", c["LCC_h"], "USD/h"),
             kpi("GWP horario del compromiso", c["GWP_h"], "kg CO2-eq/h"),
@@ -460,7 +523,7 @@ class Session:
                        "idx_min_f2": R["front"]["idx_min_f2"]},
             "compromise": {"x": R["comp"]["x"], "out": R["comp"]["out"], "stage_FU": R["comp"]["stage_FU"],
                            "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"]},
-            "degeneracy": R["degeneracy"],
+            "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"],
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
                             "stats": R["mc"]["stats"]},

@@ -17,18 +17,27 @@ import json
 import zipfile
 from pathlib import Path
 
-from . import catalog, plotting, report
+from . import catalog, model, plotting, report
 
 _PKG_DIR = Path(__file__).resolve().parent
 
-REPRODUCE = r'''"""Reproduce el análisis de CIRCULA con config.json y verifica que coincide con results.json.
+REPRODUCE = r'''"""Reproduce el análisis de CIRCULA en tres niveles y lo compara con results.json.
 
 Uso:
     pip install -r requirements.txt
-    python reproduce_analysis.py                 # reejecuta y compara (tolerancia 1e-9)
+    python reproduce_analysis.py                 # los tres niveles
     python reproduce_analysis.py --salida otra   # carpeta de salida (figuras y borrador regenerados)
 
-Código de salida: 0 si todos los resultados coinciden; 1 si alguno difiere.
+Niveles:
+  1. Reevaluación determinista del modelo en las X guardadas (frente completo, compromiso y caso base):
+     objetivos, impactos por etapa y costos; tolerancia relativa 1e-9. Debe coincidir en cualquier plataforma.
+  2. Monte Carlo y Spearman en el compromiso guardado, con la misma semilla; tolerancia relativa 1e-6.
+  3. Reejecución completa de NSGA-II: se informa si el frente es idéntico (misma plataforma); si no, se compara
+     el hipervolumen relativo y la distancia del nuevo compromiso al frente original, normalizada por el rango de cada objetivo (tolerancia 2 %) y se declara «equivalente dentro de
+     la tolerancia del algoritmo estocástico» (las diferencias de último bit en exp/log entre plataformas pueden
+     desviar la trayectoria del algoritmo genético).
+
+Código de salida: 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia; 1 en otro caso.
 """
 import argparse
 import json
@@ -36,34 +45,45 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))          # usa la copia de circula/ incluida en este paquete
 
-from circula import pipeline  # noqa: E402
+from circula import model, optimizer, pipeline  # noqa: E402
 
-TOL = 1e-9
+TOL1, TOL2, TOL3 = 1e-9, 1e-6, 0.02
 
 
-def comparar(a, b, ruta, diffs):
+def comparar(a, b, ruta, diffs, tol):
     """Compara recursivamente dos estructuras JSON; los números con tolerancia relativa y absoluta."""
     if isinstance(b, dict):
         if not isinstance(a, dict) or set(a) != set(b):
             diffs.append(f"{ruta}: claves distintas")
             return
         for k in b:
-            comparar(a[k], b[k], f"{ruta}.{k}", diffs)
+            comparar(a[k], b[k], f"{ruta}.{k}", diffs, tol)
     elif isinstance(b, list):
         if not isinstance(a, list) or len(a) != len(b):
             diffs.append(f"{ruta}: longitud distinta")
             return
         for i, (x, y) in enumerate(zip(a, b)):
-            comparar(x, y, f"{ruta}[{i}]", diffs)
-    elif isinstance(b, bool) or isinstance(b, str) or b is None:
+            comparar(x, y, f"{ruta}[{i}]", diffs, tol)
+    elif isinstance(b, (bool, str)) or b is None:
         if a != b:
             diffs.append(f"{ruta}: {a!r} != {b!r}")
+    elif a is None or not math.isclose(a, b, rel_tol=tol, abs_tol=tol):
+        diffs.append(f"{ruta}: {a!r} != {b!r}")
+
+
+def nivel(nombre, diffs, extra=""):
+    if diffs:
+        print(f"  {nombre}: FALLA ({len(diffs)} diferencias){extra}")
+        for d in diffs[:8]:
+            print("     -", d)
     else:
-        if a is None or not math.isclose(a, b, rel_tol=TOL, abs_tol=TOL):
-            diffs.append(f"{ruta}: {a!r} != {b!r}")
+        print(f"  {nombre}: OK{extra}")
+    return not diffs
 
 
 def main():
@@ -71,28 +91,80 @@ def main():
     ap.add_argument("--salida", default=str(BASE / "resultados_reproduccion"))
     args = ap.parse_args()
     config = json.loads((BASE / "config.json").read_text(encoding="utf-8"))
-    esperado = json.loads((BASE / "results.json").read_text(encoding="utf-8"))
+    esp = json.loads((BASE / "results.json").read_text(encoding="utf-8"))
     print(f"CIRCULA {pipeline.__version__}; el análisis original usó la versión {config.get('circula_version')} "
           f"y la semilla {config['optimization']['seed']}.")
+    cfg = pipeline.merge_config(config)
+    p = model.build_params(cfg)
+    obj2 = esp["objective2"]
+    print("Resumen de la reproducción:")
+
+    # ---- nivel 1: reevaluación determinista en las X guardadas
+    X = np.array(esp["pareto"]["X"], float)
+    Rf = model.evaluate(X, p)
+    xc = np.array(esp["compromise"]["x"], float)
+    Rc = model.evaluate(xc[None, :], p)
+    xb = np.array(esp["base_case"]["x"], float)
+    Rb = model.evaluate(xb[None, :], p)
+    d1 = []
+    comparar(np.column_stack([Rf["LCC"], Rf[obj2]]).tolist(), esp["pareto"]["F"], "pareto.F", d1, TOL1)
+    comparar(json.loads(json.dumps(pipeline._pt(Rc, 0))), esp["compromise"]["out"], "compromise.out", d1, TOL1)
+    comparar(pipeline._stage(Rc, 0), esp["compromise"]["stage_FU"], "compromise.stage_FU", d1, TOL1)
+    comparar(pipeline._cost(Rc, 0), esp["compromise"]["cost_FU"], "compromise.cost_FU", d1, TOL1)
+    comparar(json.loads(json.dumps(pipeline._pt(Rb, 0))), esp["base_case"]["out"], "base_case.out", d1, TOL1)
+    ok1 = nivel("Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9)", d1,
+                f"; {len(X)} soluciones del frente, compromiso y caso base")
+
+    # ---- nivel 2: Monte Carlo y Spearman en el compromiso guardado
+    mc = pipeline.monte_carlo_at(cfg, p, xc, obj2)
+    d2 = []
+    comparar(json.loads(json.dumps(mc["stats"])), esp["monte_carlo"]["stats"], "monte_carlo.stats", d2, TOL2)
+    comparar(mc["sens"].values.tolist(), esp["spearman"]["rho"], "spearman.rho", d2, TOL2)
+    if list(mc["sens"].index) != esp["spearman"]["parameters"]:
+        d2.append("spearman.parameters: orden distinto")
+    ok2 = nivel(f"Nivel 2 (Monte Carlo n = {cfg['uncertainty']['n_mc']} y Spearman, tol. 1e-6)", d2)
+
+    # ---- nivel 3: reejecución de NSGA-II
     S = pipeline.Session()
-    S.run(config, lambda p, m: print(f"  [{p:4.0%}] {m}", flush=True) if p in (0.02, 0.7, 1.0) else None)
-    obtenido = json.loads(json.dumps(S.results()))
-    diffs = []
-    comparar(obtenido, esperado, "results", diffs)
+    S.run(config, lambda q, m: None)
+    new = json.loads(json.dumps(S.results()))
+    F0, F1 = np.array(esp["pareto"]["F"], float), np.array(new["pareto"]["F"], float)
+    identico = F0.shape == F1.shape and np.allclose(np.array(esp["pareto"]["X"]), np.array(new["pareto"]["X"]),
+                                                    rtol=1e-12, atol=1e-12)
+    ok3 = True
+    if identico:
+        print("  Nivel 3 (reejecución de NSGA-II): OK, frente idéntico (misma plataforma y versiones)")
+    else:
+        allF = np.vstack([F0, F1])
+        ref = allF.max(axis=0) + 0.1 * (allF.max(axis=0) - allF.min(axis=0)) + 1e-12
+        h0, h1 = optimizer.hypervolume_2d(F0, ref), optimizer.hypervolume_2d(F1, ref)
+        dhv = abs(h1 - h0) / max(abs(h0), 1e-300)
+        # El compromiso TOPSIS puede desplazarse a lo largo de un frente plano aunque el frente sea el mismo; por
+        # eso se exige que el nuevo compromiso esté SOBRE el frente original: distancia mínima normalizada por el
+        # rango de cada objetivo (y, como información, se indica cuánto se desplazó).
+        span = np.maximum(allF.max(axis=0) - allF.min(axis=0), 1e-300)
+        c0, c1 = esp["compromise"]["out"], new["compromise"]["out"]
+        p1 = np.array([c1["LCC"], c1[obj2]], float)
+        dist = float(np.min(np.linalg.norm((F0 - p1) / span, axis=1)))
+        dobj = {k: abs(c1[k] - c0[k]) / max(abs(c0[k]), 1e-300) for k in ("LCC", obj2)}
+        ok3 = dhv <= TOL3 and dist <= TOL3
+        estado = ("equivalente dentro de la tolerancia del algoritmo estocástico" if ok3
+                  else "SUPERA la tolerancia del algoritmo estocástico")
+        print(f"  Nivel 3 (reejecución de NSGA-II): {'OK' if ok3 else 'FALLA'}, frente distinto; {estado}: "
+              f"HV relativo {dhv:.2e}; distancia del nuevo compromiso al frente original {dist:.2e} "
+              f"(fracción del rango; tol. {TOL3:.0%} en ambos). El compromiso se desplazó a lo largo del frente "
+              f"{dobj['LCC']:.1%} en LCC y {dobj[obj2]:.1%} en {obj2}.")
     salida = Path(args.salida)
     (salida / "figures").mkdir(parents=True, exist_ok=True)
     for nombre, datos in S.figures().items():
         (salida / "figures" / f"{nombre}.png").write_bytes(datos)
     (salida / "borrador_circula.docx").write_bytes(S.report_docx())
-    (salida / "results_reproducido.json").write_text(json.dumps(obtenido, ensure_ascii=False, indent=1),
-                                                     encoding="utf-8")
-    if diffs:
-        print(f"LOS RESULTADOS DIFIEREN en {len(diffs)} valores (tolerancia {TOL:g}). Primeros:")
-        for d in diffs[:10]:
-            print("  -", d)
-        return 1
-    print(f"OK: los resultados coinciden con results.json (tolerancia {TOL:g}).")
-    return 0
+    (salida / "results_reproducido.json").write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
+    if ok1 and ok2 and ok3:
+        print("RESULTADO: reproducción correcta.")
+        return 0
+    print("RESULTADO: la reproducción NO coincide (ver los niveles que fallan).")
+    return 1
 
 
 if __name__ == "__main__":
@@ -112,7 +184,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 | `results.json` | Resultados numéricos del análisis |
 | `config.json` | Configuración efectiva (versión de CIRCULA {version}, semilla {seed}) |
 | `circula/` | Copia exacta del paquete Python que produjo el análisis |
-| `reproduce_analysis.py` | Reejecuta el análisis con `config.json` y comprueba que coincide con `results.json` (tolerancia 1e-9) |
+| `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json` |
 | `borrador_circula.docx` | Borrador del manuscrito (APA 7) |
 
 ## Cómo reproducir
@@ -125,8 +197,19 @@ pip install -r requirements.txt
 python reproduce_analysis.py
 ```
 
-El script termina con código 0 si todos los resultados coinciden. Regenera las figuras y el borrador en
-`resultados_reproduccion/`.
+El script comprueba tres niveles y escribe un resumen en español:
+
+1. **Reevaluación determinista** del modelo en las X guardadas (frente, compromiso y caso base): objetivos,
+   impactos por etapa y costos con tolerancia relativa 1e-9. Debe coincidir en cualquier plataforma.
+2. **Monte Carlo y Spearman** en el compromiso guardado con la misma semilla (tolerancia relativa 1e-6).
+3. **Reejecución de NSGA-II**: informa si el frente es idéntico (misma plataforma). Si no lo es (por ejemplo, si el
+   análisis se hizo en el navegador con WebAssembly y se reproduce en CPython nativo, donde las diferencias de
+   último bit en exp/log desvían la trayectoria del algoritmo genético), compara el hipervolumen relativo y la
+   distancia del nuevo compromiso al frente original (normalizada por el rango de cada objetivo), con tolerancia de 2 % y lo declara «equivalente dentro de la tolerancia del algoritmo
+   estocástico».
+
+El código de salida es 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia. Regenera las figuras y
+el borrador en `resultados_reproduccion/`.
 
 ## Aviso sobre los datos
 
@@ -163,7 +246,7 @@ def tables_csv(R):
     for key, t in R["tables"].items():
         out[f"{key}.csv"] = _csv(t["rows"], t["columns"])
     fr = R["front"]
-    cols = ["T_htc_C", "t_htc_min", "water_ratio", "heat_recovery", "water_recycle", "LCC", R["obj2"], "closeness",
+    cols = list(model.DECISION_NAMES) + ["LCC", R["obj2"], "closeness",
             "Y_daf", "EY", "ED", "HHV_liq_MJ_kg"]
     rows = []
     for i in range(len(fr["F"])):

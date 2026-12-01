@@ -69,9 +69,10 @@ def _p(value, unit, label, label_en, source, pm=None, verified=False):
 
 _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del residuo. {PENDING}"
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
-_S_FUNKE = (f"Tendencia cualitativa: Funke y Ziegler (2010), Biofuels Bioprod. Bioref. 4:160-177, "
-            f"doi:10.1002/bbb.198 [verificar]. {PENDING}")
-_S_GUN = f"Gunarathne et al. (2014) reporta CGE máx. ≈ 80 % con hidrochar [verificar]. {PENDING}"
+_S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
+            f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198 [verificar]. {PENDING}")
+_S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
+          f"CGE máx. ≈ 80 % con hidrochar) [verificar; referencia completa PENDIENTE]. {PENDING}")
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -106,7 +107,7 @@ PARAMS = {
     "dH_r_MJ_kg": _p(0.0, "MJ/kg daf", "Calor de reacción HTC (positivo = endotérmico)",
                      "HTC heat of reaction (positive = endothermic)",
                      f"{MODELO} §3: 0 por defecto (conservador)", verified=True),
-    "n_ret": _p(0.6, "-", "Fracción de N retenida en el hidrochar", "N fraction retained in hydrochar",
+    "n_ret": _p(0.6, "-", "Fracción del N alimentado retenida en el hidrochar", "Fed-N fraction retained in hydrochar",
                 _S_CAL, 0.10),
     "C_char_max": _p(0.80, "kg/kg daf", "Fracción máxima de C del hidrochar", "Maximum hydrochar C fraction",
                      f"{MODELO} §3", verified=True),
@@ -177,8 +178,11 @@ PARAMS = {
     "eta_ng": _p(0.90, "-", "Eficiencia de la caldera de gas natural", "Natural-gas boiler efficiency",
                  f"{MODELO} §5", verified=True),
     # --- efluente (MODELO §6) ---
-    "cod_ratio": _p(1.33, "kg O₂/kg", "DQO por masa de orgánicos", "COD per organic mass", f"{MODELO} §6",
-                    verified=True),
+    "s_ret": _p(0.5, "-", "Fracción del S alimentado retenida en el hidrochar", "Fed-S fraction retained in hydrochar",
+                _S_CAL, 0.10),
+    "tol_HHV_liq": _p(0.15, "-", "Tolerancia de coherencia del HHV del líquido (composición vs balance)",
+                      "HHV coherence tolerance of the dissolved organics", f"{MODELO} §10 (criterio de CIRCULA)",
+                      verified=True),
     "k_acc": _p(0.5, "-", "Fracción de orgánicos reabsorbida al recircular", "Re-absorbed organic fraction",
                 f"{MODELO} §6. {PENDING}", 0.10),
     "eta_tr_ref": _p(0.80, "-", "Eficiencia de referencia de los costos de tratamiento",
@@ -195,6 +199,8 @@ PARAMS = {
                         _S_PRICE, 0.20),
     "transport_USD_tkm": _p(0.10, "USD/t·km", "Costo de transporte por camión", "Truck transport cost",
                             _S_PRICE, 0.20),
+    "transport_fixed_USD_t": _p(0.0, "USD/t", "Costo fijo de transporte por tonelada", "Fixed transport cost per tonne",
+                                _S_PRICE, 0.20),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
     "labor_USD_y": _p(60000.0, "USD/año", "Mano de obra", "Labor cost", _S_PRICE, 0.20),
@@ -267,10 +273,11 @@ FEEDSTOCKS = {
                           34.0, 4.6, 24.7, 4.0, 0.7, 350.0),
     "benchmark_mix": _fs(
         "Mezcla de referencia (Leiva-González et al., 2025)", "Reference mixture (Leiva-González et al., 2025)",
-        6.06, 76.0, 18.68, 5.32, 47.0, 6.0, 41.13, 0.5, 0.05, 200.0,
-        source=("Leiva-González et al. (2025), Tabla 1: humedad 6.06 % y cenizas 5.32 %. El resto del análisis "
-                "NO está reportado en el artículo: la composición es SUPUESTA (mezcla lignocelulósica típica). "
-                f"{PENDING}")),
+        6.06, 76.0, 18.34, 5.66, 47.0, 6.0, 40.79, 0.5, 0.05, 200.0,
+        source=("Leiva-González et al. (2025), Tabla 1: 5.32 % de cenizas como fracción de la corriente de entrada "
+                "(equivale a 5.66 % en base seca, calculado por CIRCULA). El 6.06 % lo describe el artículo como agua "
+                "de proceso; usarlo como humedad del residuo es una interpretación de CIRCULA. El resto de la "
+                f"composición NO está reportado: es SUPUESTA (mezcla lignocelulósica típica). {PENDING}")),
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -298,7 +305,8 @@ GRIDS = {
     "MX": _grid("México", 0.43, 1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9, _G_SRC),
     "benchmark": _grid(
         "Referencia (Leiva-González et al., 2025)", 0.738, 2.6e-3, 2.9e-4, 4.4e-2, 3.0e-4, 1.8, 1.5e-8,
-        ("GWP: 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh (Leiva-González et al., 2025, p. 8). Las demás "
+        ("GWP: 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh; el artículo lo presenta como «contribución a la "
+         "energía requerida» (Leiva-González et al., 2025, p. 8) y CIRCULA lo interpreta como factor de red. Las demás "
          f"categorías son indicativas (no reportadas). {PENDING}"), verified=False),
 }
 GRID_VERIFIED_PROPS = {"benchmark": ["GWP_kgCO2eq_kWh"]}  # propiedades verificadas dentro de una matriz
@@ -355,7 +363,7 @@ CONFIG_PATHS = {
     "feed_kg_h": "process.feed_kg_h", "operating_h_y": "process.operating_h_y",
     "ER": "process.fixed.ER", "transport_km": "lca.transport_km",
     "electricity_USD_kWh": "lcca.electricity_USD_kWh", "biomass_USD_t": "lcca.biomass_USD_t",
-    "transport_USD_tkm": "lcca.transport_USD_tkm", "water_USD_m3": "lcca.water_USD_m3",
+    "transport_USD_tkm": "lcca.transport_USD_tkm", "transport_fixed_USD_t": "lcca.transport_fixed_USD_t", "water_USD_m3": "lcca.water_USD_m3",
     "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_USD_y": "lcca.labor_USD_y",
     "ash_disposal_USD_t": "lcca.ash_disposal_USD_t", "reagent_USD_kgCOD": "lcca.reagent_USD_kgCOD",
     "discount_rate": "lcca.discount_rate", "lifetime_y": "lcca.lifetime_y",
@@ -375,7 +383,8 @@ DEFAULTS = {
     },
     "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0},
     "lcca": {k.split(".", 1)[1]: PARAMS[n]["value"] for n, k in CONFIG_PATHS.items() if k.startswith("lcca.")},
-    "optimization": {"objective2": "ECOTOX", "pop": 80, "gens": 120, "seed": 42, "topsis_w_lcc": 0.5},
+    "optimization": {"objective2": "ECOTOX", "pop": 80, "gens": 120, "seed": 42, "topsis_w_lcc": 0.5,
+                     "convergence_seeds": 3},
     "uncertainty": {"n_mc": 2000, "default_pm": 0.15, "pm": {}},
     "meta": {"title": "", "authors": "", "affiliation": "", "location": "", "dpi": 300},
     "params": {},
@@ -467,7 +476,7 @@ def _build_fields():
         F.append(_f(f"lca.grid_overrides.{prop}", "lca", f"Red: {ci['label'].lower()}", f"{ci['unit']}/kWh",
                     "number", None, "Se rellena con la red elegida.", "Catálogo de redes", 0, None, "any"))
     # --- LCCA ---
-    for name, lo, hi in [("electricity_USD_kWh", 0, 5), ("biomass_USD_t", 0, 1e4), ("transport_USD_tkm", 0, 10),
+    for name, lo, hi in [("electricity_USD_kWh", 0, 5), ("biomass_USD_t", 0, 1e4), ("transport_USD_tkm", 0, 10), ("transport_fixed_USD_t", 0, 1000),
                          ("water_USD_m3", 0, 100), ("natural_gas_USD_MJ", 0, 1), ("labor_USD_y", 0, 1e8),
                          ("ash_disposal_USD_t", 0, 1e4), ("reagent_USD_kgCOD", 0, 100),
                          ("discount_rate", 0, 0.5), ("lifetime_y", 1, 60)]:

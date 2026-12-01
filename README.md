@@ -21,21 +21,27 @@ gasificación.
 2. **Modelo no lineal de proceso:** severidad hidrotermal (log R₀), rendimiento y densificación energética del
    hidrochar, presión de saturación (IAPWS), integración térmica con penalización del área del intercambiador
    cerca del *pinch*, gasificación y generación de vapor, secado y tratamiento de la purga acuosa.
-3. **Validador físico:** cierre de masa (< 0.1 %) y de energía (< 1 %), y comprobaciones de plausibilidad en el
-   caso base, en todo el frente de Pareto y en la solución de compromiso.
+3. **Validador físico:** balances independientes por elemento (C, H, O, N, S) a partir de la composición de cada
+   corriente; coherencia entre el HHV de los orgánicos disueltos implícito por el balance de energía y el calculado
+   por su composición; balance de energía global; plausibilidad. Se aplica al caso base, a todo el frente y al
+   compromiso, y puede rechazar combinaciones de parámetros inconsistentes.
 4. **ACV con TRACI 2.1:** siete categorías (GWP, AP, EP, ODP, PM2.5, smog y ecotoxicidad) desglosadas por etapa.
 5. **LCCA en USD:** OPEX, CAPEX paramétrico anualizado (regla de escala y CRF), mantenimiento y crédito opcional
    por vapor.
 6. **Optimización:** NSGA-II (Deb et al., 2002) con semilla fija sobre temperatura, tiempo, relación agua/biomasa,
-   recuperación de calor y recirculación de agua. El compromiso se elige con TOPSIS.
-7. **Incertidumbre:** Monte Carlo con distribuciones triangulares por parámetro e IC 95 %; sensibilidad global con
+   recuperación de calor, recirculación de agua y eficiencia de tratamiento del efluente (6 variables), con archivo
+   de soluciones no dominadas, pulido local y control de convergencia con 3 semillas adicionales. El compromiso se
+   elige con TOPSIS. Si los objetivos no están en conflicto (frente degenerado) o hay variables en límites activos,
+   el borrador lo declara.
+7. **Incertidumbre:** Monte Carlo con distribuciones triangulares por parámetro e intervalo de incertidumbre del 95 % (percentiles 2.5–97.5); sensibilidad global con
    el ρ de Spearman.
 8. **Entregables:**
    - Figuras en inglés (viridis, 85/175 mm, PNG a 300/600 DPI y SVG).
    - Borrador en Word con formato APA 7. *Métodos* y *Resultados* se generan automáticamente. *Introducción*,
      *Discusión* y *Conclusiones* son esquemas guiados que redacta el equipo.
-   - Paquete `.zip` con datos, configuración y `reproduce_analysis.py`, que reproduce los resultados y comprueba
-     que coinciden.
+   - Paquete `.zip` con datos, configuración y `reproduce_analysis.py`, que comprueba la reproducción en tres
+     niveles: reevaluación exacta del modelo, Monte Carlo exacto y NSGA-II equivalente dentro de la tolerancia del
+     algoritmo estocástico (un paquete generado en el navegador se reproduce en Python local; lo comprueba el CI).
 
 ## Trazabilidad de los datos
 
@@ -61,7 +67,7 @@ comandos y en el script del paquete exportado, con los mismos números para la m
 
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
-| `tests.yml` | cada *push* y *pull request* | pytest (modelo, balances, optimizador, borrador, paquete) y comprobación de sintaxis del JS |
+| `tests.yml` | cada *push* y *pull request* | pytest (modelo, balances, optimizador, borrador, paquete); prueba en Chromium con Pyodide real; reproducción en CPython del paquete generado en el navegador |
 | `pages.yml` | *push* a `main` | repite los tests y, solo si pasan, publica el sitio en GitHub Pages |
 | `release.yml` | etiqueta `v*` | crea la *release* con las notas del CHANGELOG; Zenodo la archiva con DOI |
 

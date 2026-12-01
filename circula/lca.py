@@ -24,8 +24,8 @@ def _cf(cat, substance, p):
 
 def foreground_flows(R, p):
     """Emisiones de primer plano por hora (kg/h) por sustancia."""
-    E_GJ = R["E_char_MJ_h"] / 1000.0
-    E_TJ = R["E_char_MJ_h"] / 1e6
+    E_GJ = R["E_char_MJ_h"] / 1000.0                 # PM y CO: por energía del hidrochar alimentado
+    E_TJ = R["E_syn_MJ_h"] / 1e6                       # CH4 y N2O: por energía del gas de síntesis quemado
     g = lambda k: np.asarray(p[k], float)  # noqa: E731
     return {
         "CO2_bio": R["CO2_bio_kg_h"],
@@ -50,7 +50,7 @@ def attach(R, p):
     fl = {k: np.broadcast_to(np.asarray(v, float), (n,)).copy() for k, v in fl.items()}
     R["foreground_kg_h"] = fl
     tkm = R["F_wet_kg_h"] / 1000.0 * g("transport_km")                 # t·km/h (residuo)
-    ash_t = R["ash_out_kg_h"] / 1000.0                                  # t/h de cenizas
+    ash_t = (R["ash_out_kg_h"] + R["sludge_kg_h"]) / 1000.0              # t/h de cenizas y lodo
     ash_tkm = ash_t * g("ash_km")
     credit_on = 1.0 if p.get("steam_credit", False) else 0.0
     ng_credit_MJ = R["Q_exp_MJ_h"] / g("eta_ng") * credit_on            # combustible desplazado
