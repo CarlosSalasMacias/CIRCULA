@@ -1,0 +1,70 @@
+{
+  "config_version": 1,
+  "feedstock": {
+    "id": "benchmark_mix",
+    "overrides": {}
+  },
+  "process": {
+    "functional_unit": "1 h",
+    "feed_kg_h": 300,
+    "operating_h_y": 7920,
+    "bounds": {
+      "T_htc_C": [
+        180,
+        250
+      ],
+      "t_htc_min": [
+        30,
+        60
+      ],
+      "water_ratio": [
+        5,
+        10
+      ],
+      "heat_recovery": [
+        0,
+        0
+      ],
+      "water_recycle": [
+        0,
+        0
+      ],
+      "eta_tr": [
+        0.8,
+        0.8
+      ]
+    },
+    "fixed": {
+      "ER": 0.3,
+      "external_heat_source": "electricity",
+      "steam_credit": false
+    }
+  },
+  "lca": {
+    "grid": "benchmark",
+    "grid_overrides": {},
+    "transport_km": 300
+  },
+  "lcca": {
+    "electricity_USD_kWh": 0.21
+  },
+  "optimization": {
+    "objective2": "GWP",
+    "pop": 40,
+    "gens": 40,
+    "seed": 42,
+    "topsis_w_lcc": 0.5
+  },
+  "uncertainty": {
+    "n_mc": 500,
+    "default_pm": 0.15,
+    "pm": {}
+  },
+  "meta": {
+    "title": "CIRCULA: caso equivalente a Leiva-González et al. (2025); sin recuperación de calor (ε = 0) ni recirculación",
+    "authors": "",
+    "affiliation": "",
+    "location": "",
+    "dpi": 300
+  }
+}

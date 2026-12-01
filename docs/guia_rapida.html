@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIRCULA · Guía rápida</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1d2430; --muted: #5b6676; --line: #dfe3ea; --accent: #2a6f97; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14171c; --card: #1d2128; --text: #e7eaef; --muted: #9aa4b2; --line: #2e343e; --accent: #5fa8d3; } }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; } .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  h2 { font-size: 17px; margin: 0 0 6px; } h2 span { color: var(--accent); }
+  ul { margin: 6px 0; padding-left: 20px; } a { color: var(--accent); } code { font-size: 13px; }
+  .note { color: var(--muted); font-size: 13px; }
+  @media print { body { background: #fff; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>CIRCULA: guía rápida</h1>
+  <p class="sub">ACV (TRACI 2.1) · LCCA · NSGA-II + TOPSIS · Monte Carlo · Módulo 1: HTC + gasificación</p>
+
+  <section>
+    <h2><span>0.</span> Abrir</h2>
+    <p>Entre en <a href="https://carlossalasmacias.github.io/CIRCULA/">carlossalasmacias.github.io/CIRCULA</a> con
+      Chrome, Edge o Firefox. La primera vez el navegador descarga Python (≈ 1 min); sus datos no salen de su equipo.</p>
+  </section>
+
+  <section>
+    <h2><span>1.</span> Residuo</h2>
+    <ul>
+      <li>Elija un residuo precargado. Sus propiedades (análisis próximo y elemental, HHV) se rellenan y se pueden editar.</li>
+      <li>Si conoce la calorimetría, escriba el HHV; si lo deja vacío, se estima con Channiwala &amp; Parikh (2002).</li>
+      <li>Sustituya los valores marcados como <b>no verificados</b> por sus propios análisis o por los de Phyllis2.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>2.</span> Proceso, inventario y costos</h2>
+    <ul>
+      <li>Unidad funcional (1 t seca, 1 t húmeda o 1 h), caudal, horas de operación.</li>
+      <li>Rangos de las variables de decisión: temperatura y tiempo de HTC, relación agua/biomasa, recuperación de
+        calor, recirculación de agua y eficiencia de tratamiento del efluente.</li>
+      <li>Matriz eléctrica (cargue el factor oficial de su país), distancia de transporte, precios y tasa de descuento.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>3.</span> Validar y ejecutar</h2>
+    <ul>
+      <li>La validación revisa la coherencia física del residuo y de los rangos; los errores bloquean la ejecución.</li>
+      <li>«Ejecutar análisis» corre el caso base, NSGA-II (semilla fija), TOPSIS, Monte Carlo y Spearman, y verifica
+        el cierre de masa y energía en todas las soluciones.</li>
+      <li>Si los objetivos no están en conflicto en su caso, CIRCULA lo dice explícitamente en lugar de inventar un compromiso.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>4.</span> Descargar</h2>
+    <ul>
+      <li><b>Borrador Word (APA 7):</b> Métodos y Resultados completos; Introducción, Discusión y Conclusiones como
+        esquemas guiados para redacción propia; declaración de uso de herramientas automatizadas.</li>
+      <li><b>Paquete de publicación (.zip):</b> figuras PNG (300/600 DPI) y SVG, tablas CSV, <code>results.json</code>,
+        <code>config.json</code> y <code>reproduce_analysis.py</code>, que reejecuta el análisis y comprueba que los
+        resultados coinciden.</li>
+      <li>«Exportar config.json» guarda su configuración para repetirla o compartirla.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>5.</span> Antes de enviar a una revista</h2>
+    <ul>
+      <li>Revise la lista de parámetros no verificados (Table 2 del borrador) y reemplácelos por datos oficiales o medidos.</li>
+      <li>Redacte usted la Introducción, la Discusión y las Conclusiones; cite la versión de CIRCULA y su DOI de Zenodo.</li>
+    </ul>
+    <p class="note">Ejecución local opcional: <code>pip install -r requirements.txt</code> y
+      <code>python run_cli.py config.json</code>.</p>
+  </section>
+</main>
+</body>
+</html>

@@ -13,7 +13,7 @@ compara su caso equivalente con los resultados publicados solo en orden de magni
 0.21 USD/kWh y red de 2.05 × 10⁻⁴ kg CO₂-eq/kJ (0.738 kg/kWh). El costo publicado es 167.05 USD/h y el GWP es
 179 kg CO₂-eq/h (p. 15).
 
-## 1. Variables de decisión (vector `x`, 5 componentes)
+## 1. Variables de decisión (vector `x`, 6 componentes)
 
 | Símbolo | Clave | Rango por defecto | Unidad |
 |---|---|---|---|
@@ -22,6 +22,7 @@ compara su caso equivalente con los resultados publicados solo en orden de magni
 | R_w | `water_ratio` | 5–10 | kg agua / kg biomasa seca (≙ biomasa:agua 0.1–0.2) |
 | ε | `heat_recovery` | 0.0–0.85 | eficacia del intercambiador alimentación/producto |
 | r | `water_recycle` | 0.0–0.7 | fracción del agua de proceso recirculada |
+| η_tr | `eta_tr` | 0.50–0.95 | eficiencia de eliminación de DQO del tratamiento de efluentes (sexta variable; ver §6 y §9bis) |
 
 ## 2. Caracterización del residuo
 
@@ -61,6 +62,11 @@ es físicamente inconsistente y se rechaza.
 **Composición del hidrochar** (para aire estequiométrico y NOx/SO₂): C_char = min(0.80, C_daf · ED);
 H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O_char por diferencia (≥ 0).
 
+**Deshidratabilidad (la HTC mejora el filtrado):** la humedad de la torta tras el filtrado (b.h.) depende de la
+severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con m_hi = 0.70, m_lo = 0.45 y k_f = 0.6
+(`verified: false`; tendencia cualitativa de Funke y Ziegler, 2010, *Biofuels, Bioproducts and Biorefining*, 4,
+160–177, doi:10.1002/bbb.198 [verificar]). Sustituye el 50 % fijo: a baja severidad hay que evaporar más agua.
+
 **Presión:** saturación del agua según IAPWS (ecuación de Wagner y Pruss) más un margen de 10 %:
 `p = 1.1 · p_sat(T)`.
 
@@ -74,7 +80,7 @@ H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O
 - Restricción de aproximación: `(1 − ε)(T − T_0) ≥ ΔT_min` (10 K) → g₁(x) ≤ 0.
 - Pérdidas del reactor: `Q_loss = f_loss · Q_s · (t / 30)` (f_loss = 0.03).
 - Calor neto del HTC: `Q_htc = (1 − ε) · Q_s + Q_loss`.
-- Separación y secado: filtrado hasta 50 % de humedad (b.h.) y secado hasta 10 %;
+- Separación y secado: filtrado hasta la humedad `M_f` de la torta (§3) y secado hasta 10 %;
   `Q_dry = m_evap · 2.6 MJ/kg / η_dry` (η_dry = 0.8).
 - Electricidad: bomba de alta presión `W_p = (m_slurry / ρ) · (p − p_0) / η_p` (ρ = 1000 kg/m³, η_p = 0.6);
   equipos auxiliares `e_aux` = 25 kWh/t b.s.; soplante de aire de gasificación 0.02 kWh/kg aire; tratamiento de
@@ -84,7 +90,9 @@ H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O
 
 - Hidrochar seco al gasificador, con aire y ER = 0.3 (parámetro). Aire estequiométrico (kg/kg char, fracciones
   másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
-- Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char` (CGE = 0.70).
+- Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char`, con la eficiencia de gas frío
+  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60, c_ED = 0.5, acotada a
+  [0.4, 0.82] (`verified: false`; Gunarathne et al., 2014, reportan CGE máxima ≈ 80 % con hidrochar [verificar]).
 - El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
   elegida (electricidad con η = 0.98, o gas natural con η = 0.90). Si sobra, se exporta como vapor y se acredita
@@ -100,8 +108,11 @@ H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O
   (≥ 0).
 - Carga orgánica de la purga: `DOC_kg = L · m_daf · (1 − r · k_acc)`, donde k_acc = 0.5 es la fracción que se
   reabsorbe al recircular. COD = 1.33 · masa orgánica (kg O₂/kg). N en la purga = (1 − n_ret) · N_daf.
-- Tratamiento (ultrafiltración + oxidación), con eficiencia de eliminación η_tr = 0.80. Electricidad = 1.2 kWh/kg
-  COD eliminada; reactivos = 0.15 USD/kg COD eliminada; CAPEX escalado con el caudal de purga.
+- Tratamiento (ultrafiltración + oxidación) con eficiencia de eliminación η_tr, **sexta variable de decisión**
+  (0.50–0.95). Electricidad y reactivos por kg de DQO afluente: `e(η) = e_ref · f(η)` con
+  `f(η) = ln(1/(1 − η)) / ln(1/(1 − 0.8))`; con e_ref tal que a η = 0.8 coinciden con 1.2 kWh y 0.15 USD por kg de
+  DQO eliminada. `f` crece sin límite cuando η → 1. El CAPEX de la planta escala con el caudal de purga multiplicado
+  por `f(η)` (exponente 0.6). Los residuales al agua (DQO, N y orgánicos) son proporcionales a (1 − η).
 - Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad usa un factor
   `CF_ecotox_DOC` (CTUe/kg de orgánicos residuales). Es un **proxy** con estado `verified: false`; debe
   sustituirse por factores USEtox de los compuestos medidos (fenoles, furanos, ácidos orgánicos).
@@ -132,6 +143,24 @@ electricidad), secado, gasificación/combustión, tratamiento de efluentes, emis
 - f₂ = GWP (kg CO₂-eq/UF) o Ecotox (CTUe/UF), según `optimization.objective2`.
 - Restricciones g(x) ≤ 0: aproximación del intercambiador (sección 4); HHV implícito de los orgánicos en rango;
   L ≥ 0; sólidos en la suspensión ≤ 25 %.
+
+## 9bis. Conflictos entre objetivos
+
+La primera versión del modelo (5 variables, 50 % de humedad de torta fija, CGE = 0.70 constante, η_tr fijo) daba
+un frente degenerado: todas las variables mejoraban LCC y GWP en la misma dirección (baja severidad, máxima
+recirculación), porque la electricidad del tratamiento de efluentes domina ambos objetivos. Se añadieron tres
+mecanismos con base cualitativa en la literatura (todos `verified: false`):
+
+1. **Deshidratabilidad dependiente de la severidad** (§3): la baja severidad exige más secado.
+2. **CGE dependiente de ED** (§5): la alta severidad produce un hidrochar más gasificable.
+3. **η_tr como variable de decisión** (§6): más eficiencia reduce los residuales al agua (EP y ecotoxicidad) pero
+   cuesta más, de forma no lineal. Esto genera el conflicto LCC–Ecotox/EP.
+
+Con GWP como segundo objetivo el frente puede seguir siendo casi degenerado (el GWP del efluente crece con η_tr
+igual que el costo). `pipeline.run()` lo detecta (menos de 5 soluciones distintas, o un rango relativo de f1 o f2
+menor de 2 % a lo largo del frente), emite un aviso y escribe en Resultados que los objetivos no están en conflicto
+significativo, con la correlación de Spearman entre f1 y f2 sobre el frente, en lugar de presentar el compromiso
+TOPSIS como un intercambio real.
 
 ## 10. Validador físico (se ejecuta en el caso base, en todo el frente de Pareto y en el compromiso)
 

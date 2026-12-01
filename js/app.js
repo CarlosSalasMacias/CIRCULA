@@ -247,10 +247,17 @@ function showResults(m) {
   $("balance").innerHTML = b ? `<div class="balance ${b.closed ? "" : "open"}"><b class="${b.closed ? "ok" : "no"}">${b.closed ? "Balances cerrados" : "Balances NO cerrados"}</b>
     · error de masa ${fmtNum(b.mass_error_pct)} % · error de energía ${fmtNum(b.energy_error_pct)} %
     ${(b.messages || []).length ? `<ul>${b.messages.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : "";
-  $("warnings").innerHTML = (s.warnings || []).map((w) => `<div class="warn">${esc(w)}</div>`).join("");
-  $("tables").innerHTML = Object.entries(s.tables || {}).map(([k, t]) => `<div class="tbl"><h3>${esc(t.title || k)}</h3>
-    <table><thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
-    <tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td class="${typeof c === "number" ? "num" : ""}">${esc(typeof c === "number" ? fmtNum(c) : c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+  // Avisos: los tres primeros visibles, el resto plegado
+  const ws = [...new Set(s.warnings || [])];
+  const wHtml = (arr) => arr.map((w) => `<div class="warn">${esc(w)}</div>`).join("");
+  $("warnings").innerHTML = wHtml(ws.slice(0, 3))
+    + (ws.length > 3 ? `<details><summary>Ver los otros ${ws.length - 3} avisos</summary>${wHtml(ws.slice(3))}</details>` : "");
+  // Tablas: las largas (inventario y parámetros) se muestran plegadas
+  const tblHtml = (t) => `<table><thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td class="${typeof c === "number" ? "num" : ""}">${esc(typeof c === "number" ? fmtNum(c) : c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  $("tables").innerHTML = Object.entries(s.tables || {}).map(([k, t]) => t.rows.length > 15
+    ? `<details class="tbl"><summary>${esc(t.title || k)} (${t.rows.length} filas)</summary>${tblHtml(t)}</details>`
+    : `<div class="tbl"><h3>${esc(t.title || k)}</h3>${tblHtml(t)}</div>`).join("");
   state.figUrls.forEach((u) => URL.revokeObjectURL(u));
   state.figUrls = [];
   $("gallery").innerHTML = "";
@@ -300,6 +307,7 @@ worker.onmessage = ({ data: m }) => {
       $("stage").textContent = "Análisis terminado";
       setBar("bar", 1);
       showResults(m);
+      updateButtons(); // hasResults ya es true: habilita las descargas
       break;
     case "file":
       setBusy(false);

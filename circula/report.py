@@ -1,0 +1,743 @@
+"""Borrador .docx (APA 7) de CIRCULA, al estilo del borrador de BiblioTopic.
+
+Interfaz y narrativa en español; tablas y figuras en inglés. Métodos y Resultados se redactan completos;
+Resumen, Discusión y Conclusiones son semiautomáticos o esquemas guiados; la Introducción es un esquema CARS sin
+contenido redactado. TODAS las cifras del texto salen de las mismas variables que las tablas (diccionario R de
+`pipeline.Session.run`): no hay números escritos a mano salvo las cifras publicadas del caso de referencia
+(Leiva-González et al., 2025), que se citan con su página.
+"""
+from __future__ import annotations
+
+import inspect
+import io
+
+import numpy as np
+
+from . import catalog, optimizer, plotting
+
+# Cifras del caso de referencia citadas de Leiva-González et al. (2025)
+REF_COST_USD_H, REF_GWP_KG_H = 167.05, 179.0       # p. 15
+REF_FEED_KG_H, REF_KM = 300.0, 300.0               # pp. 4 y 7
+
+REFERENCES = [
+    "Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental "
+    "impacts 2.0. *Clean Technologies and Environmental Policy, 13*(5), 687–696. "
+    "https://doi.org/10.1007/s10098-010-0338-9",
+    "Bare, J. (2012). *Tool for the Reduction and Assessment of Chemical and other Environmental Impacts (TRACI): "
+    "User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
+    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
+    "Channiwala, S. A., & Parikh, P. P. (2002). A unified correlation for estimating HHV of solid, liquid and "
+    "gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4",
+    "Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic "
+    "algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation, 6*(2), 182–197. "
+    "https://doi.org/10.1109/4235.996017",
+    "Funke, A., & Ziegler, F. (2010). Hydrothermal carbonization of biomass: A summary and discussion of chemical "
+    "mechanisms for process engineering. *Biofuels, Bioproducts and Biorefining, 4*(2), 160–177. "
+    "https://doi.org/10.1002/bbb.198 [verificar]",
+    "Gunarathne, V. et al. (2014). [referencia completa PENDIENTE: verificar] (CGE con hidrochar).",
+    "Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods and applications. A "
+    "state-of-the-art survey* (Lecture Notes in Economics and Mathematical Systems, Vol. 186). Springer. "
+    "https://doi.org/10.1007/978-3-642-48318-9",
+    "International Organization for Standardization. (2006a). *Environmental management — Life cycle assessment — "
+    "Principles and framework* (ISO Standard No. 14040:2006). https://www.iso.org/standard/37456.html",
+    "International Organization for Standardization. (2006b). *Environmental management — Life cycle assessment — "
+    "Requirements and guidelines* (ISO Standard No. 14044:2006). https://www.iso.org/standard/38498.html",
+    "IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy*. IGES. "
+    "[verificar]",
+    "Leiva-González, J., Araya, C., Palacios, J., Vargas, S., Cubillos, F., Diaz-Robles, L., & Vallejo, F. (2025). "
+    "Multi-objective optimization using life cycle assessment for biomass utilization in hydrothermal "
+    "carbonization and gasification. *Clean Energy Science and Technology, 3*(4), Article 493. "
+    "https://doi.org/10.18686/cest493",
+    "Overend, R. P., & Chornet, E. (1987). Fractionation of lignocellulosics by steam-aqueous pretreatments. "
+    "*Philosophical Transactions of the Royal Society of London. Series A, 321*(1561), 523–536. "
+    "https://doi.org/10.1098/rsta.1987.0029",
+    "Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* "
+    "(5th ed.). McGraw-Hill.",
+    "Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of "
+    "Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159",
+    "Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water "
+    "substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. "
+    "https://doi.org/10.1063/1.1461829 [verificar]",
+]
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Formato de cifras
+# ---------------------------------------------------------------------------------------------------------
+def n(x, sig=4):
+    """Cifra con `sig` cifras significativas, sin notación científica salvo magnitudes extremas."""
+    if x is None or (isinstance(x, float) and not np.isfinite(x)):
+        return "n.d."
+    x = float(x)
+    if x == 0:
+        return "0"
+    if abs(x) >= 1e5 or abs(x) < 1e-3:
+        return f"{x:.{max(sig - 1, 1)}e}"
+    digits = max(sig - int(np.floor(np.log10(abs(x)))) - 1, 0)
+    return f"{x:.{digits}f}"
+
+
+def _fu(R):
+    return plotting.fu_label(R["fu"])
+
+
+def _obj2(R):
+    return catalog.CATEGORY_INFO[R["obj2"]]
+
+
+def _dominant(R, cat):
+    st = R["comp"]["stage_FU"][cat]
+    tot = sum(max(v, 0.0) for v in st.values())
+    s = max(st, key=lambda k: st[k])
+    return s, (100.0 * st[s] / tot if tot > 0 else 0.0)
+
+
+def _nsga_defaults():
+    sig = inspect.signature(optimizer.nsga2).parameters
+    return {k: sig[k].default for k in ("eta_c", "eta_m", "pc", "pm") if k in sig}
+
+
+def _ref_comparison_applies(R):
+    p = R["p"]
+    return abs(float(p["feed_kg_h"]) - REF_FEED_KG_H) < 1e-9 and abs(float(p["transport_km"]) - REF_KM) < 1e-9
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Tablas (inglés). Cada tabla: {"title", "columns", "rows"}
+# ---------------------------------------------------------------------------------------------------------
+def _vmark(v):
+    return "✓" if v else "✗ (pending)"
+
+
+def make_tables(R):
+    p, cfg = R["p"], R["cfg"]
+    fs = R["feedstock"]
+    props = fs["props"]
+    fu = _fu(R)
+    T = {}
+    # ---------------- Table 1
+    rows = []
+    prop_labels = [("moisture_pct", "Moisture (as received)", "% w.b."), ("VM_pct", "Volatile matter", "% d.b."),
+                   ("FC_pct", "Fixed carbon", "% d.b."), ("ash_pct", "Ash", "% d.b."),
+                   ("C_pct", "C", "% d.b."), ("H_pct", "H", "% d.b."), ("O_pct", "O", "% d.b."),
+                   ("N_pct", "N", "% d.b."), ("S_pct", "S", "% d.b."), ("bulk_density_kg_m3", "Bulk density", "kg/m³")]
+    src_fs = fs["source"]
+    for k, lab, u in prop_labels:
+        v = props.get(k)
+        rows.append([lab, n(v) if v is not None else "by difference", u, src_fs])
+    hhv_src = "User input" if R["feedstock"]["HHV_given"] else "Estimated, Channiwala & Parikh (2002)"
+    rows.append(["HHV (dry basis)", n(R["feedstock"]["HHV_used_MJ_kg"]), "MJ/kg", hhv_src])
+    b = cfg["process"]["bounds"]
+    for key, lab, u in [("T_htc_C", "HTC temperature (bounds)", "°C"), ("t_htc_min", "HTC residence time (bounds)", "min"),
+                        ("water_ratio", "Water-to-dry-biomass ratio (bounds)", "kg/kg"),
+                        ("heat_recovery", "Heat-recovery effectiveness ε (bounds)", "-"),
+                        ("water_recycle", "Process-water recycle fraction r (bounds)", "-")]:
+        rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u, "User input (decision-variable range)"])
+    rows += [
+        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", "User input"],
+        ["Operating time", n(p["operating_h_y"]), "h/year", "User input"],
+        ["Feedstock transport distance", n(p["transport_km"]), "km", "User input"],
+        ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-", catalog.PARAMS["ER"]["source"]],
+        ["External heat source", {"electricity": "Electricity", "natural_gas": "Natural gas"}[
+            p["external_heat_source"]], "-", "User input"],
+        ["Export-steam credit", "Yes" if p["steam_credit"] else "No", "-", "User input"],
+        ["Functional unit", R["fu"], "-", "ISO 14040/14044"],
+        ["Electricity grid", R["grid"]["name"], "-", R["grid"]["source"]],
+    ]
+    T["table1_feedstock_process"] = {"title": "Table 1. Feedstock characterization and process parameters",
+                                     "columns": ["Parameter", "Value", "Unit", "Source"], "rows": rows}
+    # ---------------- Table 2
+    rows = []
+    skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
+    for k, pr in catalog.PARAMS.items():
+        if k not in skip:
+            rows.append([pr["label_en"], n(p[k]), pr["unit"], pr["source"], _vmark(pr["verified"])])
+    gid = cfg["lca"]["grid"]
+    g = catalog.get_grid(gid)
+    gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
+    for prop, cat in catalog.GRID_PROP_TO_CAT.items():
+        ci = catalog.CATEGORY_INFO[cat]
+        rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
+                     g["source"], _vmark(prop in gv or g.get("verified", False))])
+    for cat in catalog.CATEGORIES:
+        info = catalog.TRACI[cat]
+        if info["cf"]:
+            vals = "; ".join(f"{s} {n(v, 3)}" for s, v in info["cf"].items())
+            rows.append([f"TRACI 2.1 foreground CFs: {catalog.CATEGORY_INFO[cat]['label_en']}", vals, info["unit"],
+                         info["source"], _vmark(all(info["verified"].values()))])
+    for key, bgd in catalog.BACKGROUND.items():
+        vals = "; ".join(f"{c} {n(v, 3)}" for c, v in bgd["factors"].items())
+        rows.append([f"Background: {bgd['label']}", vals, f"per {bgd['unit']}", bgd["source"],
+                     _vmark(bgd["verified"])])
+    T["table2_inventory_cost"] = {"title": "Table 2. Life-cycle inventory and cost parameters",
+                                  "columns": ["Parameter", "Value", "Unit", "Source", "Verified"], "rows": rows}
+    # ---------------- Table 3: Pareto / compromiso
+    F, X, out = R["front"]["F"], R["front"]["X"], R["front"]["out"]
+    m = len(F)
+    pick = {R["front"]["idx_min_f1"]: "Minimum LCC", R["front"]["idx_min_f2"]: f"Minimum {R['obj2']}"}
+    seen = {(round(float(F[i, 0]), 6), round(float(F[i, 1]), 6)) for i in pick}
+    for q in np.linspace(0, m - 1, 5).round().astype(int):
+        key = (round(float(F[q, 0]), 6), round(float(F[q, 1]), 6))
+        if key not in seen:       # un frente degenerado no repite filas idénticas
+            seen.add(key)
+            pick.setdefault(int(q), "Pareto point")
+    pick[R["front"]["idx"]] = "TOPSIS compromise"
+    o2 = _obj2(R)
+    cols = ["Solution", "T (°C)", "t (min)", "Water ratio", "ε", "r", "η_tr", f"LCC (USD/{fu})",
+            f"{R['obj2']} ({o2['unit']}/{fu})", "Y_daf", "EY"]
+    rows = []
+    for i in sorted(pick, key=lambda j: F[j, 0]):
+        rows.append([pick[i], n(X[i, 0]), n(X[i, 1]), n(X[i, 2], 3), n(X[i, 3], 3), n(X[i, 4], 3), n(X[i, 5], 3), n(F[i, 0]),
+                     n(F[i, 1]), n(out["Y_daf"][i], 3), n(out["EY"][i], 3)])
+    T["table3_pareto"] = {"title": f"Table 3. Selected solutions of the Pareto front ({m} non-dominated solutions) "
+                                   "and TOPSIS compromise", "columns": cols, "rows": rows}
+    # ---------------- Table 4: Monte Carlo
+    mc = R["mc"]["stats"]
+    c = R["comp"]["out"]
+    rows = []
+    for key in ["LCC"] + catalog.CATEGORIES:
+        st = mc[key]
+        if key == "LCC":
+            lab, unit = "LCC", f"USD/{fu}"
+        else:
+            ci = catalog.CATEGORY_INFO[key]
+            lab, unit = f"{ci['label_en']} ({key})", f"{ci['unit']}/{fu}"
+        rows.append([lab, unit, n(c[key]), n(st["mean"]), n(st["sd"]), n(st["p2_5"]), n(st["p97_5"])])
+    T["table4_montecarlo"] = {
+        "title": f"Table 4. Monte Carlo results at the TOPSIS compromise (n = {R['mc']['n']})",
+        "columns": ["Output", "Unit", "Deterministic", "Mean", "SD", "2.5th percentile", "97.5th percentile"],
+        "rows": rows}
+    return T
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Narrativa (español). Devuelve listas de párrafos por sección
+# ---------------------------------------------------------------------------------------------------------
+def _methods(R):
+    p, cfg = R["p"], R["cfg"]
+    fs = R["feedstock"]
+    fu, fu_es = R["fu"], catalog.FUNCTIONAL_UNITS[R["fu"]]
+    opt, unc = cfg["optimization"], cfg["uncertainty"]
+    nd = _nsga_defaults()
+    b = cfg["process"]["bounds"]
+    o2 = _obj2(R)
+    n_unc = len(R["mc"]["unc_names"])
+    g = R["grid"]
+    heat = {"electricity": "electricidad (η = %s)" % n(p["eta_el"]),
+            "natural_gas": "gas natural (η = %s)" % n(p["eta_ng"])}[p["external_heat_source"]]
+    sec = []
+    sec.append(("2.1 Unidad funcional y límites del sistema", [
+        f"La unidad funcional es {fu_es} y todos los resultados (costo del ciclo de vida, impactos y objetivos) se "
+        f"expresan por esa unidad (ISO 14040:2006; ISO 14044:2006). El sistema se analiza de la cuna a la puerta de "
+        f"la planta e incluye: el transporte del residuo ({n(p['transport_km'])} km en camión), la carbonización "
+        f"hidrotermal (HTC) con integración térmica, la separación sólido-líquido y el secado del hidrochar, su "
+        f"gasificación con quemador y caldera de vapor, el tratamiento de la purga acuosa y la disposición de las "
+        f"cenizas (transporte de {n(p['ash_km'])} km). La planta procesa {n(p['feed_kg_h'])} kg/h de residuo "
+        f"húmedo durante {n(p['operating_h_y'])} h/año. El CO₂ biogénico se informa, pero no se suma al "
+        f"calentamiento global. Quedan fuera la construcción de la planta (solo se considera su costo) y los "
+        f"reactivos del tratamiento de efluentes (solo se considera su costo)."]))
+    sec.append(("2.2 Caracterización del residuo", [
+        f"El residuo es «{fs['name']}» (fuente: {fs['source']}). La humedad se expresa en base húmeda y las demás "
+        f"propiedades en base seca. Cuando no hay calorimetría, el poder calorífico superior se estima con la "
+        f"correlación de Channiwala y Parikh (2002): HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − "
+        f"0.0211 A (porcentajes en base seca). Aquí el HHV usado es {n(fs['HHV_used_MJ_kg'])} MJ/kg "
+        f"({'informado por el usuario' if fs['HHV_given'] else 'estimado con esa correlación'}). El validador exige "
+        f"VM + FC + A = 100 ± 1, C + H + O + N + S + A = 100 ± 2 (O por diferencia si falta) y 0 ≤ humedad < 95 %."]))
+    sec.append(("2.3 Modelo de la carbonización hidrotermal (HTC)", [
+        f"La severidad se calcula con el factor de Overend y Chornet (1987): log R₀ = log₁₀[t · exp((T − 100)/14.75)], "
+        f"con t en min y T en °C. El rendimiento de hidrochar orgánico (base seca sin cenizas) decrece con la "
+        f"severidad: Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)] + b_r · r, con y₀ = {n(p['y0'])}, "
+        f"y∞ = {n(p['y_inf'])}, k_y = {n(p['k_y'])} y b_r = {n(p['b_r'])}. El gas HTC (CO₂ biogénico) es "
+        f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
+        f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "
+        f"d₂ = {n(p['d2'])}); el rendimiento energético es EY = Y_daf · ED y el validador exige EY < 1. Una "
+        f"fracción {n(p['a_ret'])} de las cenizas queda en el hidrochar. La energía de los orgánicos disueltos se "
+        f"obtiene por diferencia (E_residuo + ΔH_r = E_hidrochar + E_líquido, con ΔH_r = {n(p['dH_r_MJ_kg'])} "
+        f"MJ/kg daf) y su HHV implícito debe estar entre 5 y 30 MJ/kg. La fracción r·k_acc (k_acc = {n(p['k_acc'])}) "
+        f"de los orgánicos disueltos se reabsorbe en el hidrochar al recircular el agua. La presión es "
+        f"p = {n(p['p_margin'])} · p_sat(T), con p_sat según la formulación IAPWS de Wagner y Pruß (2002)."]))
+    sec.append(("2.4 Energía e integración térmica", [
+        f"El calor sensible de la suspensión es Q_s = (m_w · cp_w + m_ds · cp_b)(T − T₀), con cp_w = {n(p['cp_w'])} "
+        f"kJ/kg·K, cp_b = {n(p['cp_b'])} kJ/kg·K y T₀ = {n(p['T0_C'])} °C. Un intercambiador contracorriente de "
+        f"capacidades equilibradas recupera ε · Q_s (NTU = ε/(1 − ε); A = NTU · C_min/U con U = {n(p['U_HX'])} "
+        f"kW/m²·K) y la aproximación mínima de {n(p['dT_min'])} K impone (1 − ε)(T − T₀) ≥ ΔT_min. Las pérdidas del "
+        f"reactor son f_loss · Q_s · (t/30), con f_loss = {n(p['f_loss'])}. El hidrochar se filtra hasta "
+        f"una humedad que depende de la severidad, M_f = m_lo + (m_hi − m_lo)·exp[−k_f (log R₀ − 3)] "
+        f"(m_hi = {n(p['cake_m_hi'])}, m_lo = {n(p['cake_m_lo'])}, k_f = {n(p['cake_k_f'])}; Funke & Ziegler, 2010), "
+        f"y se seca hasta {n(100 * p['dried_moisture'])} % con una "
+        f"eficiencia de {n(p['eta_dry'])} y {n(p['latent_MJ_kg'])} MJ/kg evaporado. La bomba de alta presión consume "
+        f"W_p = (m_suspensión/ρ)(p − p₀)/η_p (η_p = {n(p['eta_pump'])}); los equipos auxiliares, "
+        f"{n(p['e_aux_kWh_t'])} kWh/t de residuo seco, y el soplante, {n(p['blower_kWh_kg'])} kWh/kg de aire."]))
+    sec.append(("2.5 Gasificación, quemador y vapor", [
+        f"El hidrochar seco se gasifica con aire a una razón de equivalencia ER = {n(p['ER'])} (aire "
+        f"estequiométrico A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S) y el gas de síntesis se quema con un exceso de "
+        f"aire global λ = {n(p['lambda_burner'])}. La energía del gas es E_syn = CGE · E_hidrochar "
+        f"(CGE = CGE₀ + c_ED·(ED − 1), con CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; Gunarathne et al., 2014) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). El vapor cubre primero "
+        f"el calor del HTC y del secado; el déficit se cubre con {heat}; el excedente se exporta "
+        f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
+        f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx (como NO₂) = (46/14) · N · f_NOx "
+        f"(f_NOx = {n(p['f_NOx'])}), CH₄ y N₂O según IPCC (2006) ({n(p['ef_CH4_kg_TJ'])} y {n(p['ef_N2O_kg_TJ'])} "
+        f"kg/TJ), PM2.5 = {n(p['ef_PM_kg_GJ'])} kg/GJ y CO = {n(p['ef_CO_kg_GJ'])} kg/GJ."]))
+    sec.append(("2.6 Efluente líquido", [
+        f"El agua de proceso es W = R_w · m_ds. Una fracción r se recircula; el agua de reposición es el agua del "
+        f"circuito menos el agua recirculada y la humedad del residuo. La carga orgánica de la purga es "
+        f"L · m_daf · (1 − r · k_acc) con DQO = {n(p['cod_ratio'])} kg O₂/kg. La eficiencia de tratamiento η_tr "
+        f"(ultrafiltración y oxidación) es la sexta variable de decisión. La electricidad y los reactivos por kg de "
+        f"DQO afluente crecen como f(η) = ln[1/(1 − η)]/ln[1/(1 − {n(p['eta_tr_ref'])})], de modo que a "
+        f"η = {n(p['eta_tr_ref'])} equivalen a {n(p['e_tr_kWh_kgCOD'])} kWh y {n(p['reagent_USD_kgCOD'])} USD por kg "
+        f"de DQO eliminada, y el CAPEX de la planta escala además con f(η)^{n(p['capex_exp'])}. Esto genera el "
+        f"conflicto entre costo y emisiones del efluente (EP, ecotoxicidad). La ecotoxicidad usa un factor proxy de "
+        f"{n(p['CF_ecotox_DOC'])} CTUe/kg de orgánicos residuales (estado: no verificado); debe sustituirse por "
+        f"factores USEtox de los compuestos medidos."]))
+    sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
+        f"Se aplica TRACI 2.1 (Bare, 2011, 2012) en siete categorías de impacto: calentamiento global (GWP), "
+        f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado (efectos "
+        f"respiratorios, PM2.5), formación de smog y ecotoxicidad (proxy). Las emisiones de primer plano "
+        f"(combustión, efluente y cenizas) se caracterizan con los factores de la Tabla 2; el segundo plano "
+        f"(electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas) usa factores por "
+        f"unidad. Los resultados se desglosan por etapa: transporte, HTC (calor y electricidad), secado, "
+        f"gasificación y combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor."]))
+    sec.append(("2.8 Análisis de costos del ciclo de vida (LCCA)", [
+        f"El costo por unidad funcional suma el OPEX (residuo, transporte, agua de reposición, electricidad, calor "
+        f"externo, reactivos, cenizas y mano de obra), el mantenimiento ({n(100 * p['maintenance_frac'])} % del "
+        f"CAPEX por año) y el CAPEX anualizado con el factor de recuperación de capital "
+        f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %, n = {n(p['lifetime_y'])} años). El "
+        f"CAPEX de cinco equipos (reactor HTC, intercambiador, gasificador y caldera, filtro y secador, planta de "
+        f"efluentes) sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
+        f"de {n(p['install_factor'])} (Peters et al., 2003). Los costos de referencia son indicativos."]))
+    sec.append(("2.9 Optimización multiobjetivo y selección del compromiso", [
+        f"Las seis variables de decisión son la temperatura ({n(b['T_htc_C'][0])}–{n(b['T_htc_C'][1])} °C), el tiempo "
+        f"({n(b['t_htc_min'][0])}–{n(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
+        f"({n(b['water_ratio'][0])}–{n(b['water_ratio'][1])}), la eficacia de recuperación de calor "
+        f"({n(b['heat_recovery'][0])}–{n(b['heat_recovery'][1])}) y la fracción de agua recirculada "
+        f"({n(b['water_recycle'][0])}–{n(b['water_recycle'][1])}) y la eficiencia de tratamiento del efluente "
+        f"({n(b['eta_tr'][0])}–{n(b['eta_tr'][1])}). Los objetivos, ambos a minimizar, son el LCC y "
+        f"{o2['label'].lower()} ({R['obj2']}). Se usó NSGA-II (Deb et al., 2002) con población {R['nsga']['pop']}, "
+        f"{R['nsga']['gens']} generaciones, cruce binario simulado (η_c = {n(nd['eta_c'])}, probabilidad "
+        f"{n(nd['pc'])}), mutación polinomial (η_m = {n(nd['eta_m'])}, probabilidad 1/5), manejo de restricciones "
+        f"por dominancia restringida y semilla {opt['seed']} (numpy.random.default_rng). Las restricciones son la "
+        f"aproximación del intercambiador, el HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión "
+        f"≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang & Yoon, 1981) con pesos "
+        f"{n(opt['topsis_weights'][0])} (LCC) y {n(opt['topsis_weights'][1])} ({R['obj2']})."]))
+    sec.append(("2.10 Incertidumbre y sensibilidad", [
+        f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones (semilla {R['mc']['seed']}) en la solución de "
+        f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
+        f"como inciertos (precios ±20 %, factores de la red ±15 %, coeficientes de rendimiento ±10 %, costos de "
+        f"referencia ±30 %, proxy de ecotoxicidad ±50 %; el detalle por parámetro está en la Tabla 2 y en el "
+        f"paquete de reproducibilidad). Se reportan media, desviación estándar e intervalo de confianza del 95 % "
+        f"(percentiles 2.5 y 97.5). La sensibilidad global es el coeficiente de correlación de rangos de "
+        f"Spearman (1904) entre cada parámetro y los dos objetivos."]))
+    sec.append(("2.11 Validación física", [
+        "El caso base (punto medio de los rangos), todo el frente de Pareto y el compromiso pasan por un validador "
+        "que exige cierre de masa (error < 0.1 %) y de energía (error < 1 %), rendimientos entre 0 y 1, EY < 1, "
+        "HHV de los orgánicos disueltos entre 5 y 30 MJ/kg, presión ≤ 50 bar y caudales no negativos. El modelo "
+        "difiere del estudio de referencia (Leiva-González et al., 2025), que usa un modelo lineal en Aspen HYSYS "
+        "sin balances explícitos ni incertidumbre: CIRCULA emplea correlaciones abiertas y no lineales con cada "
+        "coeficiente trazable, y solo compara con ese estudio en orden de magnitud."]))
+    return sec
+
+
+def _results(R):
+    c, base = R["comp"]["out"], R["base"]["out"]
+    mc = R["mc"]["stats"]
+    fu, o2, ob = _fu(R), R["obj2"], _obj2(R)
+    F = R["front"]["F"]
+    bal = R["balance"]
+    sec = []
+    allbal = bal["base"]["closed"] and bal["front"]["closed"] and bal["compromise"]["closed"]
+    sec.append(("3.1 Cierre de balances", [
+        f"Los balances {'cerraron' if allbal else 'NO cerraron'} en el caso base, en los {len(F)} puntos del frente "
+        f"de Pareto y en el compromiso. El error máximo de masa fue {n(max(bal['base']['mass_error_pct'], bal['front']['mass_error_pct'], bal['compromise']['mass_error_pct']), 3)} % "
+        f"(umbral 0.1 %) y el de energía {n(max(bal['base']['energy_error_pct'], bal['front']['energy_error_pct'], bal['compromise']['energy_error_pct']), 3)} % "
+        f"(umbral 1 %). En el compromiso, las entradas de masa suman {n(R['comp']['streams']['mass_in_kg_h'])} kg/h "
+        f"y las salidas {n(R['comp']['streams']['mass_out_kg_h'])} kg/h; las de energía, "
+        f"{n(R['comp']['streams']['energy_in_MJ_h'])} y {n(R['comp']['streams']['energy_out_MJ_h'])} MJ/h."]))
+    hs = []
+    for cat in catalog.CATEGORIES:
+        s, pct = _dominant(R, cat)
+        hs.append(f"{catalog.CATEGORY_INFO[cat]['label'].lower()}: {catalog.STAGE_LABELS_ES[s].lower()} "
+                  f"({n(pct, 3)} %)")
+    sec.append(("3.2 Caso base y puntos críticos por etapa", [
+        f"En el caso base (punto medio de los rangos: T = {n(R['base']['x'][0])} °C, t = {n(R['base']['x'][1])} min, "
+        f"razón agua/biomasa = {n(R['base']['x'][2], 3)}, ε = {n(R['base']['x'][3], 3)}, r = "
+        f"{n(R['base']['x'][4], 3)}, η_tr = {n(R['base']['x'][5], 3)}) el LCC es {n(base['LCC'])} USD/{fu} y el {o2} {n(base[o2])} "
+        f"{ob['unit']}/{fu}; el rendimiento de hidrochar es {n(base['Y_daf'], 3)} kg/kg daf y el rendimiento "
+        f"energético {n(base['EY'], 3)}.",
+        f"En el compromiso, la etapa dominante de cada categoría es: " + "; ".join(hs) + " (Figure 2)."]))
+    s_gwp, p_gwp = _dominant(R, "GWP")
+    sec.append(("3.3 Frente de Pareto", [
+        f"NSGA-II encontró {len(F)} soluciones no dominadas factibles tras {R['nsga']['evaluations']} evaluaciones "
+        f"(hipervolumen {n(R['nsga']['hv'])}, con punto de referencia igual a 1.1 veces el máximo de cada "
+        f"objetivo). El LCC del frente va de {n(F[:, 0].min())} a {n(F[:, 0].max())} USD/{fu} y el {o2} de "
+        f"{n(F[:, 1].min())} a {n(F[:, 1].max())} {ob['unit']}/{fu} (Figure 1; Table 3). La solución de menor LCC "
+        f"tiene {o2} = {n(F[R['front']['idx_min_f1'], 1])} y la de menor {o2} tiene LCC = "
+        f"{n(F[R['front']['idx_min_f2'], 0])}."]))
+    dg = R["degeneracy"]
+    if dg["degenerate"]:
+        rho = ("no definible (un objetivo es constante)" if dg["spearman_f1_f2"] is None
+               else f"ρ = {n(dg['spearman_f1_f2'], 3)}")
+        sec[-1][1].append(
+            f"En el dominio explorado los objetivos no están en conflicto significativo: el frente tiene "
+            f"{dg['n_distinct']} soluciones distintas y un rango relativo de {n(100 * dg['range_rel_f1'], 2)} % en LCC "
+            f"y {n(100 * dg['range_rel_f2'], 2)} % en {o2}; la correlación de Spearman entre ambos objetivos en "
+            f"{dg.get('n_space_samples', 0)} diseños factibles muestreados al azar en el espacio de decisión es {rho}. Una sola configuración casi minimiza ambos objetivos, por lo que el "
+            f"compromiso TOPSIS que sigue no debe interpretarse como un intercambio entre costo y ambiente.")
+    xc = R["comp"]["x"]
+    sec.append(("3.4 Solución de compromiso (TOPSIS)", [
+        f"TOPSIS (pesos {n(R['cfg']['optimization']['topsis_weights'][0])} y "
+        f"{n(R['cfg']['optimization']['topsis_weights'][1])}) selecciona T = {n(xc[0])} °C, t = {n(xc[1])} min, "
+        f"razón agua/biomasa = {n(xc[2], 3)}, ε = {n(xc[3], 3)} r = {n(xc[4], 3)} y η_tr = {n(xc[5], 3)}. Con ello el LCC es "
+        f"{n(c['LCC'])} USD/{fu} y el {o2} {n(c[o2])} {ob['unit']}/{fu}; el rendimiento de hidrochar es "
+        f"{n(c['Y_daf'], 3)} kg/kg daf (densificación energética {n(c['ED'], 3)}, rendimiento energético "
+        f"{n(c['EY'], 3)}). Por hora de operación, el compromiso cuesta {n(c['LCC_h'])} USD/h y emite "
+        f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h (no contabilizado en el GWP)."]))
+    sec.append(("3.5 Incertidumbre (Monte Carlo)", [
+        f"Con {R['mc']['n']} simulaciones, el LCC del compromiso tiene media {n(mc['LCC']['mean'])} USD/{fu} "
+        f"(DE {n(mc['LCC']['sd'])}; IC 95 %: {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}) y el {o2} "
+        f"media {n(mc[o2]['mean'])} {ob['unit']}/{fu} (DE {n(mc[o2]['sd'])}; IC 95 %: {n(mc[o2]['p2_5'])} a "
+        f"{n(mc[o2]['p97_5'])}); ver Table 4." + (
+            f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física."
+            if R["mc"]["infeasible_frac"] > 0 else "")]))
+    sens = R["sens"]
+    top = []
+    for out in ("LCC", o2):
+        s = sens[out]
+        order = s.abs().sort_values(ascending=False).index[:3]
+        top.append(f"para {'LCC' if out == 'LCC' else o2}: " + ", ".join(
+            f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
+    sec.append(("3.6 Sensibilidad global (Spearman)", [
+        "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 3)."]))
+    cmp_par = [f"El estudio de referencia (Leiva-González et al., 2025) reporta {REF_COST_USD_H} USD/h y "
+               f"{REF_GWP_KG_H:g} kg CO₂-eq/h (p. 15), con una planta de {REF_FEED_KG_H:g} kg/h en operación continua "
+               f"(p. 4) y transporte de {REF_KM:g} km (p. 7). "]
+    if _ref_comparison_applies(R):
+        cmp_par[0] += (f"En esta corrida, con la misma alimentación y distancia, el compromiso da {n(c['LCC_h'])} USD/h "
+                       f"({n(c['LCC_h'] / REF_COST_USD_H, 3)} veces) y {n(c['GWP_h'])} kg CO₂-eq/h "
+                       f"({n(c['GWP_h'] / REF_GWP_KG_H, 3)} veces). La comparación es solo de orden de magnitud: "
+                       f"los modelos, las redes y los supuestos difieren.")
+    else:
+        cmp_par[0] += (f"Esta corrida usa {n(R['p']['feed_kg_h'])} kg/h y {n(R['p']['transport_km'])} km, de modo que la "
+                       f"comparación directa con ese estudio no aplica; por hora, el compromiso da "
+                       f"{n(c['LCC_h'])} USD/h y {n(c['GWP_h'])} kg CO₂-eq/h.")
+    sec.append(("3.7 Comparación con el caso de referencia", cmp_par))
+    return sec
+
+
+def _guide(R):
+    """Esquemas guiados (Introducción CARS, Discusión, Conclusiones) con los valores clave de la corrida."""
+    c, mc = R["comp"]["out"], R["mc"]["stats"]
+    fu, o2, ob = _fu(R), R["obj2"], _obj2(R)
+    s_gwp, p_gwp = _dominant(R, "GWP")
+    sens = R["sens"]
+    t1 = sens["LCC"].abs().sort_values(ascending=False).index[0]
+    t2 = sens[o2].abs().sort_values(ascending=False).index[0]
+    lab = lambda k: catalog.PARAMS[k]["label"] if k in catalog.PARAMS else k  # noqa: E731
+    intro = [
+        ("Movimiento 1. Establecer el territorio", [
+            "Indicaciones: (a) importancia de la valorización de residuos agropecuarios en el contexto local; "
+            "(b) HTC y gasificación como vías de conversión; (c) uso de ACV (ISO 14040/14044) y LCCA para "
+            "evaluarlas. Cite fuentes primarias y datos del contexto local."]),
+        ("Movimiento 2. Establecer el nicho", [
+            "Indicaciones: señale el vacío. Por ejemplo, el estudio de referencia (Leiva-González et al., 2025) usa un "
+            "modelo lineal sin balances explícitos, sin CAPEX y sin análisis de incertidumbre. Formule el vacío con "
+            "evidencia propia de su revisión de la literatura."]),
+        ("Movimiento 3. Ocupar el nicho", [
+            "Indicaciones: declare el objetivo del estudio, el residuo y el contexto, y anuncie la estructura del "
+            "artículo. Describa en una frase el aporte (modelo no lineal abierto, optimización multiobjetivo, "
+            "incertidumbre y paquete reproducible). No incluya resultados."])]
+    disc = [
+        ("4.1 Interpretación de los resultados principales", [
+            f"Valores clave: compromiso con LCC = {n(c['LCC'])} USD/{fu} (IC 95 %: {n(mc['LCC']['p2_5'])} a "
+            f"{n(mc['LCC']['p97_5'])}) y {o2} = {n(c[o2])} {ob['unit']}/{fu} (IC 95 %: {n(mc[o2]['p2_5'])} a "
+            f"{n(mc[o2]['p97_5'])}); etapa dominante del GWP: {catalog.STAGE_LABELS_ES[s_gwp].lower()} "
+            f"({n(p_gwp, 3)} %). Indicaciones: explique por qué esa etapa domina y qué decisiones de diseño lo "
+            f"cambiarían."]),
+        ("4.2 Compromiso entre costo y ambiente", [
+            f"Valores clave: el frente tiene {len(R['front']['F'])} soluciones; el LCC mínimo es "
+            f"{n(R['front']['F'][:, 0].min())} USD/{fu} y el {o2} mínimo {n(R['front']['F'][:, 1].min())} "
+            f"{ob['unit']}/{fu}. Indicaciones: discuta qué variables del proceso gobiernan el compromiso y el "
+            f"costo marginal de reducir el {o2}."]),
+        ("4.3 Sensibilidad e incertidumbre", [
+            f"Valores clave: parámetro más influyente en el LCC: {lab(t1)} (ρ = {n(sens.loc[t1, 'LCC'], 3)}); en el "
+            f"{o2}: {lab(t2)} (ρ = {n(sens.loc[t2, o2], 3)}). Indicaciones: relacione estos parámetros con la "
+            f"calidad de sus fuentes (véase la marca de verificación en la Table 2) y priorice qué datos medir."]),
+        ("4.4 Comparación con la literatura y limitaciones", [
+            "Indicaciones: compare con Leiva-González et al. (2025) y con otros estudios de HTC y gasificación; "
+            "declare las limitaciones del modelo (coeficientes de rendimiento sin calibrar con datos propios, "
+            "proxy de ecotoxicidad, costos de referencia indicativos, un solo módulo de conversión)."])]
+    concl = [
+        ("5. Conclusiones", [
+            f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
+            f"USD/{fu} y {o2} = {n(c[o2])} {ob['unit']}/{fu}; (2) señale el punto crítico ambiental "
+            f"({catalog.STAGE_LABELS_ES[s_gwp].lower()}) y el parámetro más influyente ({lab(t1)}); (3) indique la "
+            f"implicación práctica para el contexto local; (4) proponga el trabajo futuro (calibración con datos "
+            f"experimentales, USEtox, otros residuos). Sin citas ni resultados nuevos."])]
+    return intro, disc, concl
+
+
+def _abstract(R):
+    c, mc = R["comp"]["out"], R["mc"]["stats"]
+    fu, o2, ob = _fu(R), R["obj2"], _obj2(R)
+    return (f"[espacio para 2 oraciones de contexto local] Se evaluó la valorización de «{R['feedstock']['name']}» "
+            f"mediante carbonización hidrotermal acoplada a gasificación, con ACV (TRACI 2.1), costos del ciclo de "
+            f"vida y optimización multiobjetivo NSGA-II (semilla {R['cfg']['optimization']['seed']}). El frente de "
+            f"Pareto reúne {len(R['front']['F'])} soluciones y la solución de compromiso (TOPSIS) tiene un LCC de "
+            f"{n(c['LCC'])} USD/{fu} (IC 95 %: {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}) y un {o2} de "
+            f"{n(c[o2])} {ob['unit']}/{fu} (IC 95 %: {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}). La sensibilidad "
+            f"de Spearman identifica los parámetros dominantes. [completar con la implicación práctica]")
+
+
+def narrative_text(R):
+    """Texto plano de Métodos y Resultados para el resumen JSON (la interfaz lo muestra en bloques)."""
+    def flat(sec):
+        return "\n\n".join(f"{h}\n{' '.join(ps)}" for h, ps in sec)
+    return {"methods": flat(_methods(R)), "results": flat(_results(R))}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Construcción del .docx
+# ---------------------------------------------------------------------------------------------------------
+def _set_cell_borders(cell, **kw):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    tcPr = cell._tc.get_or_add_tcPr()
+    b = tcPr.find(qn("w:tcBorders"))
+    if b is None:
+        b = OxmlElement("w:tcBorders")
+        tcPr.append(b)
+    for edge, val in kw.items():
+        el = OxmlElement(f"w:{edge}")
+        el.set(qn("w:val"), val)
+        el.set(qn("w:sz"), "8")
+        el.set(qn("w:space"), "0")
+        el.set(qn("w:color"), "000000")
+        b.append(el)
+
+
+def _table_borders(table):
+    """Borde horizontal superior e inferior de la tabla; sin bordes verticales ni interiores."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    tblPr = table._tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        el = OxmlElement(f"w:{edge}")
+        on = edge in ("top", "bottom")
+        el.set(qn("w:val"), "single" if on else "nil")
+        if on:
+            el.set(qn("w:sz"), "8")
+            el.set(qn("w:space"), "0")
+            el.set(qn("w:color"), "000000")
+        borders.append(el)
+    tblPr.append(borders)
+
+
+def _runs(par, text, size=None, bold=False, italic=False):
+    """Escribe texto con *cursiva* estilo markdown en un párrafo."""
+    parts = text.split("*")
+    for i, part in enumerate(parts):
+        if not part:
+            continue
+        r = par.add_run(part)
+        r.italic = italic or (i % 2 == 1)
+        r.bold = bold
+        if size:
+            r.font.size = size
+
+
+def _add_table(doc, title, columns, rows, widths_cm=None, font_pt=8):
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+
+    cap = doc.add_paragraph()
+    head, _, rest = title.partition(". ")
+    r = cap.add_run(head + ". ")
+    r.bold = True
+    r2 = cap.add_run(rest)
+    r2.italic = True
+    cap.paragraph_format.keep_with_next = True
+    t = doc.add_table(rows=1, cols=len(columns))
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    _table_borders(t)
+    for j, col in enumerate(columns):
+        c = t.rows[0].cells[j]
+        c.text = ""
+        run = c.paragraphs[0].add_run(str(col))
+        run.bold = True
+        run.font.size = Pt(font_pt)
+        _set_cell_borders(c, bottom="single")
+    trPr = t.rows[0]._tr.get_or_add_trPr()
+    th = OxmlElement("w:tblHeader")
+    th.set(qn("w:val"), "true")
+    trPr.append(th)
+    for row in rows:
+        cells = t.add_row().cells
+        for j, v in enumerate(row):
+            cells[j].text = ""
+            run = cells[j].paragraphs[0].add_run(str(v))
+            run.font.size = Pt(font_pt)
+    if widths_cm:
+        for row in t.rows:
+            for j, w in enumerate(widths_cm):
+                row.cells[j].width = Cm(w)
+    for row in t.rows:
+        for c in row.cells:
+            for par in c.paragraphs:
+                par.paragraph_format.space_after = Pt(1)
+                par.paragraph_format.space_before = Pt(1)
+    doc.add_paragraph()
+    return t
+
+
+def build_docx(R):
+    """Devuelve los bytes del borrador .docx."""
+    from docx import Document
+    from docx.enum.text import WD_COLOR_INDEX
+    from docx.shared import Cm, Pt
+
+    cfg, meta = R["cfg"], R["cfg"]["meta"]
+    tables = R.get("tables") or make_tables(R)
+    doc = Document()
+    sec0 = doc.sections[0]
+    sec0.page_width, sec0.page_height = Cm(21.0), Cm(29.7)
+    sec0.left_margin = sec0.right_margin = Cm(2.5)
+    st = doc.styles["Normal"]
+    st.font.name = "Times New Roman"
+    st.font.size = Pt(11)
+    st.paragraph_format.space_after = Pt(6)
+    st.paragraph_format.line_spacing = 1.15
+    for h in ("Heading 1", "Heading 2", "Heading 3"):
+        doc.styles[h].font.name = "Times New Roman"
+
+    def para(text, italic=False, bold=False, highlight=False, size=None):
+        p = doc.add_paragraph()
+        if highlight:
+            r = p.add_run(text)
+            r.font.highlight_color = WD_COLOR_INDEX.YELLOW
+            r.italic, r.bold = italic, bold
+        else:
+            _runs(p, text, size=size, bold=bold, italic=italic)
+        return p
+
+    note = doc.add_paragraph()
+    nr = note.add_run(f"BORRADOR GENERADO AUTOMÁTICAMENTE por CIRCULA v{R['version']}. Revise, complete los "
+                      f"campos entre corchetes y verifique todas las fuentes antes de enviar.")
+    nr.bold = True
+    nr.font.size = Pt(9)
+    doc.add_heading(meta.get("title") or "[Título del manuscrito]", level=0)
+    para(meta.get("authors") or "[Autores]")
+    para(meta.get("affiliation") or "[Afiliación]", italic=True)
+    if meta.get("location"):
+        para(f"Contexto local: {meta['location']}")
+
+    # Avisos de trazabilidad
+    if R["warnings"]:
+        doc.add_heading("Avisos de la corrida", level=2)
+        for w in R["warnings"]:
+            para("• " + w, size=Pt(9))
+
+    # Resumen
+    doc.add_heading("Resumen", level=1)
+    abs_text = _abstract(R)
+    pre, _, post = abs_text.partition("]")
+    p = doc.add_paragraph()
+    r = p.add_run(pre + "]")
+    r.font.highlight_color = WD_COLOR_INDEX.YELLOW
+    p.add_run(post)
+    para("Palabras clave: [completar: 4-6 términos]", italic=True)
+
+    intro, disc, concl = _guide(R)
+    doc.add_heading("1. Introducción", level=1)
+    para("Esquema CARS guiado (Swales): redacte cada movimiento; este borrador no incluye contenido.", italic=True)
+    for h, ps in intro:
+        doc.add_heading(h, level=2)
+        for t in ps:
+            para("[" + t + "]", highlight=False, italic=True)
+
+    doc.add_heading("2. Materiales y Métodos", level=1)
+    methods = _methods(R)
+    for i, (h, ps) in enumerate(methods):
+        doc.add_heading(h, level=2)
+        for t in ps:
+            para(t)
+        if h.startswith("2.2"):
+            _add_table(doc, tables["table1_feedstock_process"]["title"], tables["table1_feedstock_process"]["columns"],
+                       tables["table1_feedstock_process"]["rows"], widths_cm=[4.6, 3.0, 1.8, 6.6], font_pt=8)
+        if h.startswith("2.8"):
+            _add_table(doc, tables["table2_inventory_cost"]["title"], tables["table2_inventory_cost"]["columns"],
+                       tables["table2_inventory_cost"]["rows"], widths_cm=[4.0, 2.6, 1.9, 6.0, 1.5], font_pt=7)
+
+    doc.add_heading("3. Resultados", level=1)
+    pngs = plotting.render_all(R["plot"], dpi=int(meta.get("dpi", 300) or 300), fmt="png")
+    figcap = {
+        plotting.FIGURE_NAMES["fig1"]: ("Figure 1. ", f"Pareto front of life-cycle cost versus {R['obj2']} per "
+                                                      f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% "
+                                                      "confidence intervals.", 8.5),
+        plotting.FIGURE_NAMES["fig2"]: ("Figure 2. ", "Stage contributions (hotspots) to the seven TRACI 2.1 impact "
+                                                      "categories at the TOPSIS compromise, normalized to 100%.", 16.0),
+        plotting.FIGURE_NAMES["fig3"]: ("Figure 3. ", f"Spearman rank correlation (ρ) of the ten most influential "
+                                                      f"parameters for LCC and {R['obj2']} at the compromise.", 16.0),
+    }
+
+    def add_fig(key):
+        name = plotting.FIGURE_NAMES[key]
+        head, cap, w = figcap[name]
+        doc.add_picture(io.BytesIO(pngs[name]), width=Cm(w))
+        doc.paragraphs[-1].alignment = 1
+        pc = doc.add_paragraph()
+        r1 = pc.add_run(head)
+        r1.bold = True
+        r2 = pc.add_run(cap)
+        r2.italic = True
+
+    for h, ps in _results(R):
+        doc.add_heading(h, level=2)
+        for t in ps:
+            para(t)
+        if h.startswith("3.2"):
+            add_fig("fig2")
+        if h.startswith("3.3"):
+            add_fig("fig1")
+            _add_table(doc, tables["table3_pareto"]["title"], tables["table3_pareto"]["columns"],
+                       tables["table3_pareto"]["rows"], widths_cm=[2.4, 0.9, 0.9, 1.2, 0.8, 0.8, 0.8, 1.7, 1.9, 1.0, 0.9],
+                       font_pt=7.5)
+        if h.startswith("3.5"):
+            _add_table(doc, tables["table4_montecarlo"]["title"], tables["table4_montecarlo"]["columns"],
+                       tables["table4_montecarlo"]["rows"], widths_cm=[4.2, 2.6, 1.7, 1.5, 1.4, 2.0, 2.0],
+                       font_pt=8)
+        if h.startswith("3.6"):
+            add_fig("fig3")
+
+    doc.add_heading("4. Discusión", level=1)
+    para("Esquema guiado: complete cada apartado con su argumentación.", italic=True)
+    for h, ps in disc:
+        doc.add_heading(h, level=2)
+        for t in ps:
+            para("[" + t + "]", italic=True)
+    doc.add_heading("5. Conclusiones", level=1)
+    for _, ps in concl:
+        for t in ps:
+            para("[" + t + "]", italic=True)
+
+    doc.add_heading("Declaración de uso de herramientas automatizadas", level=1)
+    para(f"Las tablas, las figuras y los apartados de Materiales y Métodos y de Resultados de este borrador se "
+         f"generaron automáticamente con CIRCULA v{R['version']} (https://github.com/CarlosSalasMacias/CIRCULA) a partir "
+         f"de la configuración y la semilla ({cfg['optimization']['seed']}) incluidas en el paquete de "
+         f"reproducibilidad. Los autores revisaron el contenido, verificaron las fuentes de los datos de entrada y "
+         f"asumen la responsabilidad del manuscrito. [Ajuste esta declaración a la política de la revista.]")
+
+    doc.add_heading("Referencias", level=1)
+    refs = list(REFERENCES)
+    refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {R['feedstock']['source']}")
+    for ref in refs:
+        pr = doc.add_paragraph()
+        _runs(pr, ref)
+        pr.paragraph_format.left_indent = Cm(1.0)
+        pr.paragraph_format.first_line_indent = Cm(-1.0)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
