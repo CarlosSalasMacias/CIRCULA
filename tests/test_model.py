@@ -1,0 +1,150 @@
+"""Pruebas del modelo físico (docs/MODELO.md)."""
+import numpy as np
+from pathlib import Path
+
+from circula import catalog, model, pipeline
+
+
+def _setup(user=None):
+    cfg = pipeline.merge_config(user or {})
+    return cfg, model.build_params(cfg), *pipeline.decision_bounds(cfg)
+
+
+def test_channiwala_a_mano():
+    # C=50, H=6, S=0.1, O=40, N=1, A=5 -> 17.455 + 7.0698 + 0.01005 - 4.136 - 0.0151 - 0.1055
+    esperado = 0.3491 * 50 + 1.1783 * 6 + 0.1005 * 0.1 - 0.1034 * 40 - 0.0151 * 1 - 0.0211 * 5
+    assert abs(model.channiwala(50, 6, 0.1, 40, 1, 5) - esperado) < 1e-12
+    assert abs(esperado - 20.27825) < 1e-4  # cálculo manual independiente
+
+
+def test_p_sat():
+    assert abs(model.p_sat(100.0) - 1.014) < 0.002
+    assert abs(model.p_sat(250.0) - 39.7) < 0.2
+
+
+def test_cierre_de_balances_aleatorios():
+    cfg, p, lo, hi = _setup()
+    X = lo + np.random.default_rng(0).random((200, 6)) * (hi - lo)
+    R = model.evaluate(X, p)
+    assert np.max(np.abs(R["mass_err_pct"])) < 0.1
+    assert np.max(np.abs(R["energy_err_pct"])) < 1.0
+    assert np.all(R["EY"] < 1)
+    for fid in catalog.FEEDSTOCKS:
+        cfg, p, lo, hi = _setup({"feedstock": {"id": fid}})
+        R = model.evaluate(lo + np.random.default_rng(1).random((50, 6)) * (hi - lo), p)
+        assert np.max(np.abs(R["mass_err_pct"])) < 0.1 and np.max(np.abs(R["energy_err_pct"])) < 1.0
+
+
+def test_monotonia_severidad():
+    cfg, p, lo, hi = _setup()
+    t = np.linspace(30, 60, 7)
+    X = np.column_stack([np.full(7, 215.0), t, np.full(7, 7.5), np.full(7, 0.4), np.full(7, 0.3), np.full(7, 0.8)])
+    R = model.evaluate(X, p)
+    assert np.all(np.diff(R["Y_daf"]) < 0) and np.all(np.diff(R["ED"]) > 0)
+    T = np.linspace(180, 250, 8)
+    X = np.column_stack([T, np.full(8, 45.0), np.full(8, 7.5), np.full(8, 0.4), np.full(8, 0.3), np.full(8, 0.8)])
+    R = model.evaluate(X, p)
+    assert np.all(np.diff(R["Y_daf"]) < 0) and np.all(np.diff(R["ED"]) > 0) and np.all(R["EY"] < 1)
+
+
+def test_vectorizacion_igual_a_punto_a_punto():
+    cfg, p, lo, hi = _setup({"process": {"fixed": {"external_heat_source": "natural_gas", "steam_credit": True}}})
+    X = lo + np.random.default_rng(3).random((25, 6)) * (hi - lo)
+    R = model.evaluate(X, p)
+    for i in range(25):
+        Ri = model.evaluate(X[i:i + 1], p)
+        for k in ("LCC", "GWP", "ECOTOX", "Y_daf", "W_el_kWh_h"):
+            assert np.isclose(R[k][i], Ri[k][0], rtol=1e-12)
+    # parámetros como arrays (Monte Carlo) también equivalen al escalar
+    pa = dict(p)
+    pa["electricity_USD_kWh"] = np.linspace(0.05, 0.3, 25)
+    Ra = model.evaluate(X, pa)
+    for i in (0, 12, 24):
+        ps = dict(p)
+        ps["electricity_USD_kWh"] = float(pa["electricity_USD_kWh"][i])
+        assert np.isclose(Ra["LCC"][i], model.evaluate(X[i:i + 1], ps)["LCC"][0], rtol=1e-12)
+
+
+def test_validador_residuo():
+    props = dict(catalog.FEEDSTOCKS["rice_husk"]["props"])
+    assert model.validate_feedstock(props)[0] == []
+    props["VM_pct"] = 50.0
+    assert model.validate_feedstock(props)[0]
+
+
+def test_humedad_torta_y_cge_monotonas_con_severidad():
+    cfg, p, lo, hi = _setup()
+    T = np.linspace(180, 250, 8)
+    X = np.column_stack([T, np.full(8, 45.0), np.full(8, 7.5), np.full(8, 0.4), np.full(8, 0.3), np.full(8, 0.8)])
+    R = model.evaluate(X, p)
+    assert np.all(np.diff(R["cake_moisture"]) < 0)       # más severidad -> mejor filtrado
+    assert np.all(np.diff(R["m_evap_kg_h"] / R["m_char_dry_kg_h"]) < 0)
+    assert np.all(np.diff(R["CGE"]) > 0) or np.all(R["CGE"] >= 0.4)
+    assert np.all((R["CGE"] >= 0.4) & (R["CGE"] <= 0.82))
+    assert R["cake_moisture"].max() <= 0.70 and R["cake_moisture"].min() >= 0.45
+
+
+def test_eficiencia_de_tratamiento_no_lineal():
+    cfg, p, lo, hi = _setup()
+    base = [215.0, 45.0, 7.5, 0.4, 0.3]
+    X = np.array([base + [e] for e in (0.5, 0.8, 0.95, 0.99)])
+    R = model.evaluate(X, p)
+    assert abs(R["f_eta"][1] - 1.0) < 1e-12
+    assert np.all(np.diff(R["W_tr_kWh_h"]) > 0) and np.all(np.diff(R["org_res_kg_h"]) < 0)
+    assert R["W_tr_kWh_h"][3] / R["W_tr_kWh_h"][2] > 1.3  # crece sin límite cerca de 1
+
+
+def _mid(p_over=None, user=None):
+    cfg, p, lo, hi = _setup(user)
+    p = dict(p)
+    p.update(p_over or {})
+    return p, ((lo + hi) / 2)[None, :], lo, hi
+
+
+def test_cierre_elemental_y_coherencia_por_defecto():
+    p, x, lo, hi = _mid()
+    R = model.evaluate(lo + np.random.default_rng(5).random((300, 6)) * (hi - lo), p)
+    assert np.max(R["elem_err_pct"]) < 0.1
+    assert np.all(R["elem_liq_min"] >= 0)                       # (c) fracciones del líquido >= 0
+    assert np.max(R["HHV_coh_err"]) < p["tol_HHV_liq"]          # (b) coherencia energética real
+    assert model.check_balances(R)["closed"] or all("agua" in m or "Caudales" in m
+                                                    for m in model.check_balances(R)["messages"])
+
+
+def test_balance_de_energia_con_dH_distinto_de_cero():
+    for dh in (-1.0, 0.0, 1.0):
+        p, x, lo, hi = _mid({"dH_r_MJ_kg": dh})
+        R = model.evaluate(lo + np.random.default_rng(2).random((100, 6)) * (hi - lo), p)
+        assert np.max(np.abs(R["energy_err_pct"])) < 1.0, dh
+
+
+def test_parametros_inconsistentes_no_cierran():
+    # C_char_max alto y d1 grande: el hidrochar retiene más C del que entra -> líquido con C < 0
+    p, x, lo, hi = _mid({"d1": 4.0, "C_char_max": 0.99})
+    res = model.check_balances(model.evaluate(x, p))
+    assert not res["closed"] and any("negativo" in m or "EY" in m or "HHV" in m for m in res["messages"])
+    # tolerancia de coherencia del HHV imposible: la comprobación (b) SÍ falla y nombra los parámetros a revisar
+    p, x, lo, hi = _mid({"tol_HHV_liq": 1e-6})
+    res = model.check_balances(model.evaluate(x, p))
+    assert not res["closed"] and any("HHV del líquido" in m and "d₁" in m for m in res["messages"])
+    # retención de N mayor que la alimentada
+    p, x, lo, hi = _mid({"n_ret": 3.0})
+    assert not model.check_balances(model.evaluate(x, p))["closed"]
+
+
+def test_traci_2_2_y_especiacion_ecotox():
+    import csv
+    from circula import catalog, lca
+    rows = {r["substance"]: r for r in csv.DictReader(open(Path(__file__).resolve().parents[1] / "docs/data/traci_2_2_subset.csv"))}
+    cf = catalog.TRACI
+    assert cf["ECOTOX"]["cf"]["phenol"] == float(rows["PHENOL"]["ECOTOX_freshwater_emission_CTUe_kg"])
+    assert cf["SMOG"]["cf"]["NOx"] == float(rows["NITROGEN OXIDES"]["SMOG_kgO3eq_kg"])
+    assert cf["PM"]["cf"]["SO2"] == float(rows["SULFUR DIOXIDE"]["PM_kgPM25eq_kg"])
+    assert all(v for c in ("GWP", "AP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
+    assert not any(cf["EP"]["verified"].values())
+    p = _setup()[1]
+    assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
+    mix = 0.7 * 49.839125665778596 + 0.2 * 386.8174421197062 + 0.1 * 933.0530804389432
+    assert abs(float(lca.ecotox_cf_mix(p)) - mix) < 1e-9
+    bad = pipeline.Session().validate({"params": {"f_acids": 0.9}})
+    assert not bad["ok"] and any("especiación" in e for e in bad["errors"])

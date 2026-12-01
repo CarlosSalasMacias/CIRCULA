@@ -1,0 +1,70 @@
+{
+  "config_version": 1,
+  "feedstock": {
+    "id": "benchmark_mix",
+    "overrides": {}
+  },
+  "process": {
+    "functional_unit": "1 h",
+    "feed_kg_h": 300,
+    "operating_h_y": 7920,
+    "bounds": {
+      "T_htc_C": [
+        180,
+        250
+      ],
+      "t_htc_min": [
+        30,
+        60
+      ],
+      "water_ratio": [
+        5,
+        10
+      ],
+      "heat_recovery": [
+        0,
+        0.85
+      ],
+      "water_recycle": [
+        0,
+        0.7
+      ],
+      "eta_tr": [
+        0.5,
+        0.95
+      ]
+    },
+    "fixed": {
+      "ER": 0.3,
+      "external_heat_source": "electricity",
+      "steam_credit": false
+    }
+  },
+  "lca": {
+    "grid": "benchmark",
+    "grid_overrides": {},
+    "transport_km": 300
+  },
+  "lcca": {
+    "electricity_USD_kWh": 0.21
+  },
+  "optimization": {
+    "objective2": "ECOTOX",
+    "pop": 80,
+    "gens": 120,
+    "seed": 42,
+    "topsis_w_lcc": 0.5
+  },
+  "uncertainty": {
+    "n_mc": 2000,
+    "default_pm": 0.15,
+    "pm": {}
+  },
+  "meta": {
+    "title": "CIRCULA: caso de ejemplo (mezcla de referencia, 300 kg/h, 300 km)",
+    "authors": "",
+    "affiliation": "",
+    "location": "",
+    "dpi": 300
+  }
+}

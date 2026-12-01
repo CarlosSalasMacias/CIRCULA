@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+resultados/
+_site/
+*.pkl
+.DS_Store
+.pytest_cache/
+e2e-out/
+node_modules/

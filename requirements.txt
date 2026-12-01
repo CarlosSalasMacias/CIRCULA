@@ -1,0 +1,8 @@
+# Solo para la ejecución local opcional (run_cli.py y los tests). La versión web no necesita instalar nada:
+# todo corre en el navegador con Pyodide.
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+python-docx>=1.1
+pytest>=8.0

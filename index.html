@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIRCULA</title>
+<meta name="description" content="Plataforma abierta de ACV, LCCA y optimización multiobjetivo (NSGA-II) con incertidumbre Monte Carlo para la valorización de residuos agropecuarios por HTC y gasificación.">
+<link rel="stylesheet" href="css/style.css?v=0.1.0">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>CIRCULA</h1>
+    <p class="sub">ACV · LCCA · NSGA-II · Monte Carlo</p>
+    <p class="top-links">
+      <a class="btnlike" href="docs/guia_rapida.html" target="_blank" rel="noopener">Guía rápida</a>
+      <a href="https://github.com/CarlosSalasMacias/CIRCULA" target="_blank" rel="noopener">Repositorio en GitHub</a>
+    </p>
+    <div id="env" class="env"><span class="dot"></span><span id="env-msg">Preparando el entorno…</span>
+      <div class="bar small"><div id="env-bar"></div></div></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="privacy">Todo se ejecuta en su navegador: ningún dato se envía a un servidor. La primera vez la carga
+    tarda cerca de 1 minuto (descarga de Python y sus librerías); después queda en caché.</p>
+
+  <!-- 1. CONFIGURACIÓN -->
+  <section class="card" id="s-config">
+    <h2><span class="n">1</span> Configurar el sistema</h2>
+    <p class="hint">Elija el residuo y ajuste los parámetros. Cada valor muestra su unidad y su fuente. Los grupos se
+      generan desde el catálogo del modelo; sus valores por defecto son un caso de partida, no una recomendación.</p>
+    <div class="row">
+      <button type="button" id="b-defaults" disabled>Restablecer valores por defecto</button>
+      <button type="button" id="b-export-cfg" disabled>Exportar config.json</button>
+      <label class="btnlike">Importar config.json
+        <input type="file" id="f-cfg" accept=".json,application/json" hidden disabled></label>
+    </div>
+    <div id="form"></div>
+  </section>
+
+  <!-- 2. VALIDACIÓN Y EJECUCIÓN -->
+  <section class="card" id="s-run">
+    <h2><span class="n">2</span> Validar y ejecutar</h2>
+    <div class="row">
+      <button id="b-validate" type="button" disabled>Validar</button>
+      <button id="b-run" class="primary" type="button" disabled>Ejecutar análisis</button>
+    </div>
+    <div id="vbox" class="vbox"></div>
+    <div id="run-status" hidden>
+      <p id="stage" class="stage"></p>
+      <div class="bar big"><div id="bar"></div></div>
+      <p id="pmsg" class="pmsg"></p>
+    </div>
+    <div id="errbox" class="warn err" hidden></div>
+  </section>
+
+  <!-- 3. RESULTADOS -->
+  <section class="card" id="s-results" hidden>
+    <h2><span class="n">3</span> Resultados</h2>
+    <div id="kpis" class="kpis"></div>
+    <div id="balance"></div>
+    <div id="warnings"></div>
+    <div id="tables"></div>
+    <h3>Figuras</h3>
+    <div id="gallery" class="gallery"></div>
+    <div id="texts"></div>
+  </section>
+
+  <!-- 4. DESCARGAS -->
+  <section class="card" id="s-down">
+    <h2><span class="n">4</span> Descargar</h2>
+    <div class="row">
+      <button id="b-docx" type="button" disabled>Descargar borrador Word</button>
+      <button id="b-zip" type="button" disabled>Descargar paquete de publicación (.zip)</button>
+    </div>
+    <p class="hint">El borrador (.docx) y el paquete (figuras, tablas CSV, <code>results.json</code>,
+      <code>config.json</code> y un script de reproducción) se generan con el último análisis ejecutado.</p>
+  </section>
+  <div id="toast" hidden></div>
+</main>
+
+<footer class="wrap">CIRCULA · código abierto (MIT) en
+  <a href="https://github.com/CarlosSalasMacias/CIRCULA">GitHub</a> · Diseñado por
+  <a href="https://orcid.org/0000-0002-1641-1571">Carlos Salas-Macías</a> · <a href="docs/guia_rapida.html">Guía rápida</a></footer>
+<script type="module" src="js/app.js?v=0.1.0"></script>
+</body>
+</html>

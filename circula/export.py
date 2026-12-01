@@ -1,0 +1,308 @@
+"""Paquete de reproducibilidad (.zip): figuras, tablas, resultados, configuración efectiva y script de reproducción.
+
+Contenido:
+  figures/               Figure_1..3 en PNG (300 y 600 dpi) y SVG
+  tables/                tablas 1-4 y tablas auxiliares en CSV
+  results.json           resultados numéricos (los que verifica reproduce_analysis.py)
+  config.json            configuración efectiva (con versión de CIRCULA y semilla)
+  circula/               copia del paquete que produjo el análisis
+  reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9)
+  requirements.txt, LEEME.md, borrador_circula.docx
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import zipfile
+from pathlib import Path
+
+from . import catalog, model, plotting, report
+
+_PKG_DIR = Path(__file__).resolve().parent
+
+REPRODUCE = r'''"""Reproduce el análisis de CIRCULA en tres niveles y lo compara con results.json.
+
+Uso:
+    pip install -r requirements.txt
+    python reproduce_analysis.py                 # los tres niveles
+    python reproduce_analysis.py --salida otra   # carpeta de salida (figuras y borrador regenerados)
+
+Niveles:
+  1. Reevaluación determinista del modelo en las X guardadas (frente completo, compromiso y caso base):
+     objetivos, impactos por etapa y costos; tolerancia relativa 1e-9. Debe coincidir en cualquier plataforma.
+  2. Monte Carlo y Spearman en el compromiso guardado, con la misma semilla; tolerancia relativa 1e-6.
+  3. Reejecución completa de NSGA-II: se informa si el frente es idéntico (misma plataforma); si no, se compara
+     el hipervolumen relativo y la distancia del nuevo compromiso al frente original, normalizada por el rango de cada objetivo (tolerancia 2 %) y se declara «equivalente dentro de
+     la tolerancia del algoritmo estocástico» (las diferencias de último bit en exp/log entre plataformas pueden
+     desviar la trayectoria del algoritmo genético).
+
+Código de salida: 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia; 1 en otro caso.
+"""
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+BASE = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE))          # usa la copia de circula/ incluida en este paquete
+
+from circula import model, optimizer, pipeline  # noqa: E402
+
+TOL1, TOL2, TOL3 = 1e-9, 1e-6, 0.02
+
+
+def comparar(a, b, ruta, diffs, tol):
+    """Compara recursivamente dos estructuras JSON; los números con tolerancia relativa y absoluta."""
+    if isinstance(b, dict):
+        if not isinstance(a, dict) or set(a) != set(b):
+            diffs.append(f"{ruta}: claves distintas")
+            return
+        for k in b:
+            comparar(a[k], b[k], f"{ruta}.{k}", diffs, tol)
+    elif isinstance(b, list):
+        if not isinstance(a, list) or len(a) != len(b):
+            diffs.append(f"{ruta}: longitud distinta")
+            return
+        for i, (x, y) in enumerate(zip(a, b)):
+            comparar(x, y, f"{ruta}[{i}]", diffs, tol)
+    elif isinstance(b, (bool, str)) or b is None:
+        if a != b:
+            diffs.append(f"{ruta}: {a!r} != {b!r}")
+    elif a is None or not math.isclose(a, b, rel_tol=tol, abs_tol=tol):
+        diffs.append(f"{ruta}: {a!r} != {b!r}")
+
+
+def nivel(nombre, diffs, extra=""):
+    if diffs:
+        print(f"  {nombre}: FALLA ({len(diffs)} diferencias){extra}")
+        for d in diffs[:8]:
+            print("     -", d)
+    else:
+        print(f"  {nombre}: OK{extra}")
+    return not diffs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--salida", default=str(BASE / "resultados_reproduccion"))
+    args = ap.parse_args()
+    config = json.loads((BASE / "config.json").read_text(encoding="utf-8"))
+    esp = json.loads((BASE / "results.json").read_text(encoding="utf-8"))
+    print(f"CIRCULA {pipeline.__version__}; el análisis original usó la versión {config.get('circula_version')} "
+          f"y la semilla {config['optimization']['seed']}.")
+    cfg = pipeline.merge_config(config)
+    p = model.build_params(cfg)
+    obj2 = esp["objective2"]
+    print("Resumen de la reproducción:")
+
+    # ---- nivel 1: reevaluación determinista en las X guardadas
+    X = np.array(esp["pareto"]["X"], float)
+    Rf = model.evaluate(X, p)
+    xc = np.array(esp["compromise"]["x"], float)
+    Rc = model.evaluate(xc[None, :], p)
+    xb = np.array(esp["base_case"]["x"], float)
+    Rb = model.evaluate(xb[None, :], p)
+    d1 = []
+    comparar(np.column_stack([Rf["LCC"], Rf[obj2]]).tolist(), esp["pareto"]["F"], "pareto.F", d1, TOL1)
+    comparar(json.loads(json.dumps(pipeline._pt(Rc, 0))), esp["compromise"]["out"], "compromise.out", d1, TOL1)
+    comparar(pipeline._stage(Rc, 0), esp["compromise"]["stage_FU"], "compromise.stage_FU", d1, TOL1)
+    comparar(pipeline._cost(Rc, 0), esp["compromise"]["cost_FU"], "compromise.cost_FU", d1, TOL1)
+    comparar(json.loads(json.dumps(pipeline._pt(Rb, 0))), esp["base_case"]["out"], "base_case.out", d1, TOL1)
+    ok1 = nivel("Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9)", d1,
+                f"; {len(X)} soluciones del frente, compromiso y caso base")
+
+    # ---- nivel 2: Monte Carlo y Spearman en el compromiso guardado
+    mc = pipeline.monte_carlo_at(cfg, p, xc, obj2)
+    d2 = []
+    comparar(json.loads(json.dumps(mc["stats"])), esp["monte_carlo"]["stats"], "monte_carlo.stats", d2, TOL2)
+    comparar(mc["sens"].values.tolist(), esp["spearman"]["rho"], "spearman.rho", d2, TOL2)
+    if list(mc["sens"].index) != esp["spearman"]["parameters"]:
+        d2.append("spearman.parameters: orden distinto")
+    ok2 = nivel(f"Nivel 2 (Monte Carlo n = {cfg['uncertainty']['n_mc']} y Spearman, tol. 1e-6)", d2)
+
+    # ---- nivel 3: reejecución de NSGA-II
+    S = pipeline.Session()
+    S.run(config, lambda q, m: None)
+    new = json.loads(json.dumps(S.results()))
+    F0, F1 = np.array(esp["pareto"]["F"], float), np.array(new["pareto"]["F"], float)
+    identico = F0.shape == F1.shape and np.allclose(np.array(esp["pareto"]["X"]), np.array(new["pareto"]["X"]),
+                                                    rtol=1e-12, atol=1e-12)
+    ok3 = True
+    if identico:
+        print("  Nivel 3 (reejecución de NSGA-II): OK, frente idéntico (misma plataforma y versiones)")
+    else:
+        allF = np.vstack([F0, F1])
+        ref = allF.max(axis=0) + 0.1 * (allF.max(axis=0) - allF.min(axis=0)) + 1e-12
+        h0, h1 = optimizer.hypervolume_2d(F0, ref), optimizer.hypervolume_2d(F1, ref)
+        dhv = abs(h1 - h0) / max(abs(h0), 1e-300)
+        # El compromiso TOPSIS puede desplazarse a lo largo de un frente plano aunque el frente sea el mismo; por
+        # eso se exige que el nuevo compromiso esté SOBRE el frente original: distancia mínima normalizada por el
+        # rango de cada objetivo (y, como información, se indica cuánto se desplazó).
+        span = np.maximum(allF.max(axis=0) - allF.min(axis=0), 1e-300)
+        c0, c1 = esp["compromise"]["out"], new["compromise"]["out"]
+        p1 = np.array([c1["LCC"], c1[obj2]], float)
+        dist = float(np.min(np.linalg.norm((F0 - p1) / span, axis=1)))
+        dobj = {k: abs(c1[k] - c0[k]) / max(abs(c0[k]), 1e-300) for k in ("LCC", obj2)}
+        ok3 = dhv <= TOL3 and dist <= TOL3
+        estado = ("equivalente dentro de la tolerancia del algoritmo estocástico" if ok3
+                  else "SUPERA la tolerancia del algoritmo estocástico")
+        print(f"  Nivel 3 (reejecución de NSGA-II): {'OK' if ok3 else 'FALLA'}, frente distinto; {estado}: "
+              f"HV relativo {dhv:.2e}; distancia del nuevo compromiso al frente original {dist:.2e} "
+              f"(fracción del rango; tol. {TOL3:.0%} en ambos). El compromiso se desplazó a lo largo del frente "
+              f"{dobj['LCC']:.1%} en LCC y {dobj[obj2]:.1%} en {obj2}.")
+    salida = Path(args.salida)
+    (salida / "figures").mkdir(parents=True, exist_ok=True)
+    for nombre, datos in S.figures().items():
+        (salida / "figures" / f"{nombre}.png").write_bytes(datos)
+    (salida / "borrador_circula.docx").write_bytes(S.report_docx())
+    (salida / "results_reproducido.json").write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
+    if ok1 and ok2 and ok3:
+        print("RESULTADO: reproducción correcta.")
+        return 0
+    print("RESULTADO: la reproducción NO coincide (ver los niveles que fallan).")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+LEEME = """# Paquete de reproducibilidad de CIRCULA v{version}
+
+Este paquete contiene lo necesario para reproducir el análisis y revisar sus resultados.
+
+## Contenido
+
+| Elemento | Descripción |
+|---|---|
+| `figures/` | Figure 1 (frente de Pareto), Figure 2 (puntos críticos por etapa) y Figure 3 (tornado de Spearman) en PNG a 300 y 600 dpi y en SVG |
+| `tables/` | Tablas 1-4 del borrador y tablas auxiliares en CSV (frente completo, sensibilidad, costos, parámetros con su estado de verificación) |
+| `results.json` | Resultados numéricos del análisis |
+| `config.json` | Configuración efectiva (versión de CIRCULA {version}, semilla {seed}) |
+| `circula/` | Copia exacta del paquete Python que produjo el análisis |
+| `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json` |
+| `borrador_circula.docx` | Borrador del manuscrito (APA 7) |
+
+## Cómo reproducir
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python reproduce_analysis.py
+```
+
+El script comprueba tres niveles y escribe un resumen en español:
+
+1. **Reevaluación determinista** del modelo en las X guardadas (frente, compromiso y caso base): objetivos,
+   impactos por etapa y costos con tolerancia relativa 1e-9. Debe coincidir en cualquier plataforma.
+2. **Monte Carlo y Spearman** en el compromiso guardado con la misma semilla (tolerancia relativa 1e-6).
+3. **Reejecución de NSGA-II**: informa si el frente es idéntico (misma plataforma). Si no lo es (por ejemplo, si el
+   análisis se hizo en el navegador con WebAssembly y se reproduce en CPython nativo, donde las diferencias de
+   último bit en exp/log desvían la trayectoria del algoritmo genético), compara el hipervolumen relativo y la
+   distancia del nuevo compromiso al frente original (normalizada por el rango de cada objetivo), con tolerancia de 2 % y lo declara «equivalente dentro de la tolerancia del algoritmo
+   estocástico».
+
+El código de salida es 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia. Regenera las figuras y
+el borrador en `resultados_reproduccion/`.
+
+## Aviso sobre los datos
+
+Los valores marcados `verified = false` en `tables/parameters.csv` y `tables/unverified_items.csv` son indicativos
+y deben sustituirse por datos verificados antes de publicar.
+"""
+
+
+def _csv(rows, header):
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(header)
+    w.writerows(rows)
+    return buf.getvalue().encode("utf-8")
+
+
+def _versions():
+    out = []
+    try:
+        from importlib import metadata
+        for pkg in ("numpy", "scipy", "pandas", "matplotlib", "python-docx"):
+            try:
+                out.append(f"{pkg}=={metadata.version(pkg)}")
+            except Exception:  # noqa: BLE001
+                out.append(pkg)
+    except Exception:  # noqa: BLE001
+        out = ["numpy", "scipy", "pandas", "matplotlib", "python-docx"]
+    return "\n".join(out) + "\n"
+
+
+def tables_csv(R):
+    """{nombre de archivo: bytes CSV}."""
+    out = {}
+    for key, t in R["tables"].items():
+        out[f"{key}.csv"] = _csv(t["rows"], t["columns"])
+    fr = R["front"]
+    cols = list(model.DECISION_NAMES) + ["LCC", R["obj2"], "closeness",
+            "Y_daf", "EY", "ED", "HHV_liq_MJ_kg"]
+    rows = []
+    for i in range(len(fr["F"])):
+        rows.append(list(fr["X"][i]) + [fr["F"][i, 0], fr["F"][i, 1], fr["closeness"][i], fr["out"]["Y_daf"][i],
+                                        fr["out"]["EY"][i], fr["out"]["ED"][i], fr["out"]["HHV_liq_MJ_kg"][i]])
+    out["pareto_front_full.csv"] = _csv(rows, cols)
+    sens = R["sens"]
+    out["sensitivity_spearman.csv"] = _csv(
+        [[k] + list(sens.loc[k].values) for k in sens.index], ["parameter"] + list(sens.columns))
+    st = R["comp"]["stage_FU"]
+    out["hotspots_by_stage.csv"] = _csv([[c] + [st[c][s] for s in catalog.STAGES] for c in catalog.CATEGORIES],
+                                        ["category"] + [catalog.STAGE_LABELS[s] for s in catalog.STAGES])
+    cf = R["comp"]["cost_FU"]
+    out["cost_breakdown.csv"] = _csv([[catalog.COST_LABELS[k], v] for k, v in cf.items()],
+                                     ["item", f"USD per {plotting.fu_label(R['fu'])}"])
+    out["parameters.csv"] = _csv(
+        [[k, R["p"][k], pr["unit"], pr["label_en"], pr["source"], pr["verified"], pr["uncertain"],
+          R["mc"]["pm"].get(k, "")] for k, pr in catalog.PARAMS.items()],
+        ["parameter", "value_used", "unit", "label", "source", "verified", "uncertain", "pm_used"])
+    out["unverified_items.csv"] = _csv(R["unverified"], ["kind", "key", "label", "source"])
+    return out
+
+
+def build_zip(R):
+    """Bytes del .zip de reproducibilidad a partir del resultado R de `Session.run`."""
+    from . import pipeline  # noqa: F401  (comprueba que el paquete es importable)
+
+    S = _SessionView(R)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in plotting.render_all(R["plot"], dpi=300, fmt="png").items():
+            z.writestr(f"figures/{name}_300dpi.png", data)
+        for name, data in plotting.render_all(R["plot"], dpi=600, fmt="png").items():
+            z.writestr(f"figures/{name}_600dpi.png", data)
+        for name, data in plotting.render_all(R["plot"], fmt="svg").items():
+            z.writestr(f"figures/{name}.svg", data)
+        for name, data in tables_csv(R).items():
+            z.writestr(f"tables/{name}", data)
+        z.writestr("results.json", json.dumps(S.results(), ensure_ascii=False, indent=1))
+        z.writestr("config.json", json.dumps(R["cfg"], ensure_ascii=False, indent=2))
+        for f in sorted(_PKG_DIR.glob("*.py")):
+            z.writestr(f"circula/{f.name}", f.read_text(encoding="utf-8"))
+        z.writestr("reproduce_analysis.py", REPRODUCE)
+        z.writestr("requirements.txt", _versions())
+        z.writestr("LEEME.md", LEEME.format(version=R["version"], seed=R["cfg"]["optimization"]["seed"]))
+        z.writestr("borrador_circula.docx", report.build_docx(R))
+    return buf.getvalue()
+
+
+class _SessionView:
+    """Adaptador mínimo para reutilizar `Session.results` sin crear otra sesión."""
+
+    def __init__(self, R):
+        from .pipeline import Session
+        self._s = Session()
+        self._s.R = R
+
+    def results(self):
+        return self._s.results()
