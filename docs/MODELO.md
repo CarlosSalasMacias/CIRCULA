@@ -1,0 +1,153 @@
+# Modelo del Módulo 1: HTC + gasificación (especificación v0.1)
+
+Este documento es la especificación que implementa `circula/model.py`, `lca.py` y `lcca.py`. También es la base
+del apartado *Materials and Methods* que genera `report.py`. Cada coeficiente tiene una clave en
+`catalog.PARAMS` con valor por defecto, unidad, fuente y estado (`verified: true/false`).
+
+## Diferencia con el estudio de referencia
+
+Leiva-González et al. (2025) usan un modelo **lineal** (LP) construido en Aspen HYSYS, sin ecuaciones de balance
+explícitas ni hiperparámetros de NSGA-II publicados, y sin CAPEX ni análisis de incertidumbre. CIRCULA no intenta
+reproducir su simulación. Usa correlaciones abiertas, no lineales, con cada coeficiente trazable y editable, y
+compara su caso equivalente con los resultados publicados solo en orden de magnitud: 300 kg/h, 300 km,
+0.21 USD/kWh y red de 2.05 × 10⁻⁴ kg CO₂-eq/kJ (0.738 kg/kWh). El costo publicado es 167.05 USD/h y el GWP es
+179 kg CO₂-eq/h (p. 15).
+
+## 1. Variables de decisión (vector `x`, 5 componentes)
+
+| Símbolo | Clave | Rango por defecto | Unidad |
+|---|---|---|---|
+| T | `T_htc_C` | 180–250 | °C |
+| t | `t_htc_min` | 30–60 | min |
+| R_w | `water_ratio` | 5–10 | kg agua / kg biomasa seca (≙ biomasa:agua 0.1–0.2) |
+| ε | `heat_recovery` | 0.0–0.85 | eficacia del intercambiador alimentación/producto |
+| r | `water_recycle` | 0.0–0.7 | fracción del agua de proceso recirculada |
+
+## 2. Caracterización del residuo
+
+Entrada: humedad `M` (% b.h.); materia volátil, carbono fijo y cenizas (% b.s.); C, H, O, N, S (% b.s.);
+`HHV` (MJ/kg b.s., opcional). Si falta `HHV`, se estima con Channiwala & Parikh (2002), con porcentajes en base
+seca:
+`HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − 0.0211 A`.
+
+El validador exige: VM + FC + A = 100 ± 1; C + H + O + N + S + A = 100 ± 2 (si O falta, se calcula por
+diferencia); 0 ≤ M < 95.
+
+## 3. HTC
+
+**Severidad** (Overend & Chornet, 1987): `log R0 = log10( t · exp((T − 100)/14.75) )`, con t en min y T en °C.
+
+**Rendimiento de hidrochar orgánico** (base seca sin cenizas), función exponencial decreciente de la severidad,
+aumentada por la recirculación de agua:
+`Y_daf = y_inf + (y_0 − y_inf) · exp(−k_y · (log R0 − 3)) + b_r · r`
+con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y b_r = 0.05 (calibrables). En el rango por defecto,
+Y_daf ≈ 0.43–0.68, coherente con el 50–60 % de rendimiento másico del estudio de referencia.
+
+**Cenizas:** una fracción `a_ret` = 0.5 queda en el hidrochar y el resto pasa al agua de proceso.
+
+**Gas HTC** (CO₂ principalmente): `g = g_0 + g_1 · (log R0 − 3)` en kg/kg daf (0.02 y 0.015 por defecto).
+CO₂ biogénico.
+
+**Orgánicos disueltos:** `L = 1 − Y_daf − g` (kg/kg daf). El validador exige L ≥ 0.
+
+**Densificación energética** (no lineal): `ED = 1 + d_1 · (1 − Y_daf)^d_2`, con d_1 = 0.9 y d_2 = 1.2.
+`HHV_char,daf = ED · HHV_daf`. El rendimiento energético es `EY = Y_daf · ED` y el validador exige EY < 1.
+
+**Cierre energético de la conversión:** la energía química de los orgánicos disueltos se obtiene por diferencia
+(`E_feed + ΔH_r = E_char + E_liq`; ΔH_r = 0 por defecto, conservador). El validador comprueba que el HHV implícito
+de los orgánicos disueltos (E_liq / masa_liq) esté entre 5 y 30 MJ/kg. Si no lo está, la combinación de parámetros
+es físicamente inconsistente y se rechaza.
+
+**Composición del hidrochar** (para aire estequiométrico y NOx/SO₂): C_char = min(0.80, C_daf · ED);
+H_char = 0.95 · H_daf; N_char = n_ret · N_daf (n_ret = 0.6); S_char = S_daf; O_char por diferencia (≥ 0).
+
+**Presión:** saturación del agua según IAPWS (ecuación de Wagner y Pruss) más un margen de 10 %:
+`p = 1.1 · p_sat(T)`.
+
+## 4. Energía del HTC e integración térmica
+
+- Calor sensible de la suspensión: `Q_s = (m_w · cp_w + m_ds · cp_b) · (T − T_0)`, con cp_w = 4.25 kJ/kg·K
+  (promedio entre 25 y 250 °C), cp_b = 1.5 kJ/kg·K y T_0 = 25 °C. m_w incluye la humedad del residuo.
+- Recuperación: el intercambiador contracorriente (capacidades caloríficas equilibradas) recupera `ε · Q_s`.
+  NTU = ε / (1 − ε), `UA = NTU · C_min` y `A_HX = UA / U` (U = 0.5 kW/m²·K). Este término, no lineal, penaliza la
+  inversión cerca del pinch.
+- Restricción de aproximación: `(1 − ε)(T − T_0) ≥ ΔT_min` (10 K) → g₁(x) ≤ 0.
+- Pérdidas del reactor: `Q_loss = f_loss · Q_s · (t / 30)` (f_loss = 0.03).
+- Calor neto del HTC: `Q_htc = (1 − ε) · Q_s + Q_loss`.
+- Separación y secado: filtrado hasta 50 % de humedad (b.h.) y secado hasta 10 %;
+  `Q_dry = m_evap · 2.6 MJ/kg / η_dry` (η_dry = 0.8).
+- Electricidad: bomba de alta presión `W_p = (m_slurry / ρ) · (p − p_0) / η_p` (ρ = 1000 kg/m³, η_p = 0.6);
+  equipos auxiliares `e_aux` = 25 kWh/t b.s.; soplante de aire de gasificación 0.02 kWh/kg aire; tratamiento de
+  efluentes (sección 6).
+
+## 5. Gasificación, quemador y generación de vapor
+
+- Hidrochar seco al gasificador, con aire y ER = 0.3 (parámetro). Aire estequiométrico (kg/kg char, fracciones
+  másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
+- Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char` (CGE = 0.70).
+- El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
+- Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
+  elegida (electricidad con η = 0.98, o gas natural con η = 0.90). Si sobra, se exporta como vapor y se acredita
+  solo si `steam_credit = true` (sustitución de una caldera de gas natural).
+- Emisiones de combustión por kg de hidrochar: CO₂ biogénico (no se cuenta en el GWP; se informa aparte);
+  SO₂ = 2 · S_char · (1 − s_capt); NOx (como NO₂) = (46/14) · N_char · f_NOx (f_NOx = 0.2); CH₄ y N₂O según IPCC
+  (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.02 kg/GJ (con ciclón); CO = 0.1 kg/GJ.
+- Cenizas a disposición (residuo; transporte a 20 km).
+
+## 6. Efluente líquido
+
+- Agua de proceso total `W = m_w`; purga `P = W · (1 − r)`; agua de reposición = purga − humedad del residuo
+  (≥ 0).
+- Carga orgánica de la purga: `DOC_kg = L · m_daf · (1 − r · k_acc)`, donde k_acc = 0.5 es la fracción que se
+  reabsorbe al recircular. COD = 1.33 · masa orgánica (kg O₂/kg). N en la purga = (1 − n_ret) · N_daf.
+- Tratamiento (ultrafiltración + oxidación), con eficiencia de eliminación η_tr = 0.80. Electricidad = 1.2 kWh/kg
+  COD eliminada; reactivos = 0.15 USD/kg COD eliminada; CAPEX escalado con el caudal de purga.
+- Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad usa un factor
+  `CF_ecotox_DOC` (CTUe/kg de orgánicos residuales). Es un **proxy** con estado `verified: false`; debe
+  sustituirse por factores USEtox de los compuestos medidos (fenoles, furanos, ácidos orgánicos).
+
+## 7. ACV: TRACI 2.1, siete categorías
+
+Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
+segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
+de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
+electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
+(si aplica). Estas son las *hotspots* de la Figura 2.
+
+## 8. LCCA (USD por unidad funcional)
+
+- OPEX: compra y acopio de biomasa (USD/t b.h.), transporte (USD/t·km × km), agua de reposición (USD/m³),
+  electricidad (USD/kWh), calor externo, tratamiento de efluentes, disposición de cenizas y mano de obra
+  (USD/año ÷ producción anual).
+- CAPEX por regla de escala (`C = C_ref · (S / S_ref)^n`, n = 0.6) para: reactor HTC (volumen = caudal
+  volumétrico de suspensión × t / 0.8 de llenado), intercambiador (área), gasificador + caldera (potencia térmica
+  del char), filtro + secador (agua evaporada) y planta de efluentes (caudal de purga). El CAPEX se anualiza con
+  `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (3 %). Los costos de
+  referencia son indicativos y se marcan como tales.
+- Crédito opcional por vapor exportado.
+
+## 9. Objetivos y restricciones
+
+- f₁ = LCC (USD/UF), siempre.
+- f₂ = GWP (kg CO₂-eq/UF) o Ecotox (CTUe/UF), según `optimization.objective2`.
+- Restricciones g(x) ≤ 0: aproximación del intercambiador (sección 4); HHV implícito de los orgánicos en rango;
+  L ≥ 0; sólidos en la suspensión ≤ 25 %.
+
+## 10. Validador físico (se ejecuta en el caso base, en todo el frente de Pareto y en el compromiso)
+
+- Cierre de masa: entradas (residuo húmedo + agua de reposición + aire) = salidas (gas HTC + gases de combustión
+  + cenizas + purga + vapor del secado), con error < 0.1 %. Cada salida se calcula de forma independiente.
+- Cierre de energía: energía química del residuo + electricidad + calor externo = vapor útil + vapor exportado +
+  energía de los orgánicos de la purga + pérdidas declaradas (pérdidas del reactor, del gasificador (1 − CGE), de
+  la caldera (1 − η_b), del secado y calor sensible no recuperado), con error < 1 %.
+- Comprobaciones de plausibilidad: rendimientos entre 0 y 1; EY < 1; HHV de los orgánicos disueltos entre 5 y
+  30 MJ/kg; presión ≤ 50 bar; caudales no negativos.
+- Cada incumplimiento devuelve un mensaje en español que dice qué parámetro revisar.
+
+## 11. Incertidumbre y sensibilidad
+
+Monte Carlo con distribuciones triangulares sobre los parámetros escalares de `catalog.PARAMS` marcados
+`uncertain: true`. Cada parámetro tiene su propio ±% por defecto según su fuente: precios ±20 %; factores de
+emisión de la red ±15 %; coeficientes de rendimiento ±10 %; proxy de ecotoxicidad ±50 %. El análisis se evalúa en
+la solución de compromiso de TOPSIS y reporta media, DE e IC 95 % (percentiles 2.5 y 97.5) de LCC, GWP, Ecotox y
+las demás categorías. La sensibilidad global usa el ρ de Spearman de cada parámetro frente a f₁ y f₂.

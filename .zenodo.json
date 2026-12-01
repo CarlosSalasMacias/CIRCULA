@@ -1,0 +1,14 @@
+{
+  "title": "CIRCULA: open browser-based platform for life-cycle assessment, life-cycle costing and multi-objective optimization of agricultural residue valorization",
+  "description": "CIRCULA is an open-source web application that runs entirely in the browser (Pyodide). For agricultural residues valorized by hydrothermal carbonization (HTC) and gasification, it characterizes the feedstock, validates mass and energy balances, performs life-cycle assessment (TRACI 2.1) and life-cycle costing (annualized CAPEX, OPEX, credits), runs NSGA-II multi-objective optimization with TOPSIS selection, quantifies uncertainty with Monte Carlo simulation (triangular distributions) and Spearman rank sensitivity, and exports a Word manuscript draft and a reproducibility package (figures, tables, results.json, config.json and a standalone Python script).",
+  "upload_type": "software",
+  "license": "MIT",
+  "version": "0.1.0",
+  "creators": [
+    {"name": "Salas-Macías, Carlos Alfredo", "affiliation": "Universidad Técnica de Manabí, Ecuador", "orcid": "0000-0002-1641-1571"}
+  ],
+  "keywords": ["life-cycle assessment", "life-cycle costing", "multi-objective optimization", "NSGA-II", "Monte Carlo", "hydrothermal carbonization", "gasification", "agricultural residues"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/CarlosSalasMacias/CIRCULA", "relation": "isSupplementTo", "scheme": "url"}
+  ]
+}

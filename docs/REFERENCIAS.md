@@ -1,0 +1,15 @@
+# Referencias metodológicas núcleo (APA 7, verificadas por búsqueda; pendiente confirmación final vía Crossref)
+
+- Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental impacts 2.0. *Clean Technologies and Environmental Policy, 13*(5), 687–696. https://doi.org/10.1007/s10098-010-0338-9
+- Bare, J. (2012). *Tool for the Reduction and Assessment of Chemical and other Environmental Impacts (TRACI): User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci
+- Channiwala, S. A., & Parikh, P. P. (2002). A unified correlation for estimating HHV of solid, liquid and gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4
+- Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation, 6*(2), 182–197. https://doi.org/10.1109/4235.996017
+- Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods and applications. A state-of-the-art survey* (Lecture Notes in Economics and Mathematical Systems, Vol. 186). Springer. https://doi.org/10.1007/978-3-642-48318-9
+- International Organization for Standardization. (2006a). *Environmental management — Life cycle assessment — Principles and framework* (ISO Standard No. 14040:2006). https://www.iso.org/standard/37456.html
+- International Organization for Standardization. (2006b). *Environmental management — Life cycle assessment — Requirements and guidelines* (ISO Standard No. 14044:2006). https://www.iso.org/standard/38498.html
+- Leiva-González, J., Araya, C., Palacios, J., Vargas, S., Cubillos, F., Diaz-Robles, L., & Vallejo, F. (2025). Multi-objective optimization using life cycle assessment for biomass utilization in hydrothermal carbonization and gasification. *Clean Energy Science and Technology, 3*(4), Article 493. https://doi.org/10.18686/cest493
+- Overend, R. P., & Chornet, E. (1987). Fractionation of lignocellulosics by steam-aqueous pretreatments. *Philosophical Transactions of the Royal Society of London. Series A, 321*(1561), 523–536. https://doi.org/10.1098/rsta.1987.0029
+- Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* (5th ed.). McGraw-Hill.
+- Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159
+- Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. https://doi.org/10.1063/1.1461829  (NO VERIFICADO en esta sesión)
+- IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy*. IGES.  (NO VERIFICADO en esta sesión)

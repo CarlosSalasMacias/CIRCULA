@@ -1,0 +1,27 @@
+name: release
+# Al publicar un tag vX.Y.Z se crea la GitHub Release con las notas del CHANGELOG.
+# La integración de Zenodo con GitHub archiva cada release y le asigna un DOI automáticamente.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraer las notas de la versión
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '
+            $0 ~ "^## " && found { exit }
+            $0 ~ "^## " v "([ ]|$)" { found=1; next }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Versión $v" > notes.md; fi
+          cat notes.md
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "CIRCULA $GITHUB_REF_NAME" --notes-file notes.md
