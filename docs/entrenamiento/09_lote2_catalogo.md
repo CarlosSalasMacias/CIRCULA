@@ -35,7 +35,7 @@ contrastaron con el PDF (AP-42, Tabla 1.6-1, p. 1.6-6, revisada visualmente). RE
 
 **Humedad de la torta.** A la severidad de Oliveira (180 °C, 4 h: log R0 = 4.74, dentro del dominio de CIRCULA
 3.83-6.19), CIRCULA predice 53.8 % (cake_m_lo + (cake_m_hi − cake_m_lo)·e^(−k_f·1.74)). Oliveira mide tras prensar
-a 15 bar 28.5-72.0 % (mediana 50.6 %, n = 10 residuos; 100 − DM de la Tabla 3). Es coherente, pero un solo nivel de
+a 15 bar 38.6-72.0 % (mediana 52.6 %, n = 10 residuos; 100 − DM de la Tabla 3). Es coherente, pero un solo nivel de
 severidad no calibra k_f: `cake_m_hi`, `cake_m_lo` y `cake_k_f` siguen «indicativos».
 
 **Composición de residuos del catálogo.** Cáscara de cacao: Landázuri da cenizas 16.5 % y N 0.79 % frente a 10 % y
