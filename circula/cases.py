@@ -217,8 +217,7 @@ CASES = {
         "reported": [
             {"key": "cost_opex_h", "label_en": "OPEX-only cost at the compromise", "label": "Costo (solo OPEX) del compromiso", "value": 167.05, "unit": "USD/h",
              "basis": "por hora", "page": "p. 15, ec. 4", "circula_output": "OPEX_equiv_h", "point": "compromise",
-             "equivalence": "Comparable: el artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); "
-                            "CIRCULA se compara con transporte + agua + electricidad + calor externo."},
+             "equivalence": "Comparable: el artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); CIRCULA se compara con transporte + agua + electricidad + calor externo (con heat_integration = none, todo el calor es eléctrico)."},
             {"key": "cost_total_h", "label_en": "Compromise cost vs. CIRCULA total LCC", "label": "Costo del compromiso frente al LCC total de CIRCULA",
              "value": 167.05, "unit": "USD/h", "basis": "por hora", "page": "p. 15, ec. 4",
              "circula_output": "LCC_h", "point": "compromise", "like_for_like": False,
@@ -226,49 +225,38 @@ CASES = {
                             "mano de obra, mantenimiento y CAPEX anualizado, que el artículo no incluye."},
             {"key": "gwp_compromise_h", "label_en": "GWP at the compromise", "label": "GWP del compromiso", "value": 179.0, "unit": "kg CO2-eq/h",
              "basis": "por hora", "page": "p. 15, ec. 5", "circula_output": "GWP_h", "point": "compromise",
-             "equivalence": "Comparable en definición (TRACI, cuna a puerta); la red eléctrica se interpreta a "
-                            "partir de 2.05e-4 kg CO2-eq/kJ (p. 8)."},
+             "equivalence": "Discrepancia (c), diferencia del modelo: el GWP de la red sí viene del artículo (p. 8); la brecha proviene de la demanda eléctrica. CIRCULA calcula el calor del HTC (calentar suspensión de razón agua/biomasa 5-10 hasta T, sin recuperación) y añade secado del hidrochar y tratamiento del efluente, etapas cuyo equivalente el artículo no desglosa."},
             {"key": "gwp_total_h", "label_en": "Total process GWP", "label": "GWP total del proceso", "value": 182.38, "unit": "kg CO2-eq/h",
              "basis": "por hora", "page": "p. 10", "circula_output": "GWP_h", "point": "base",
-             "equivalence": "El artículo no indica a qué punto del frente corresponde este valor; se compara con el "
-                            "compromiso de CIRCULA."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (c), diferencia del modelo: el GWP de la red viene del artículo (p. 8); CIRCULA suma HTC, secado y tratamiento del efluente con su propio balance de energía (con una demanda eléctrica mayor que la que implica el artículo)."},
             {"key": "gwp_e2_h", "label_en": "GWP of stage E2", "label": "GWP de la etapa E2", "value": 152.0, "unit": "kg CO2-eq/h",
              "basis": "por hora (83 % del GWP total)", "page": "p. 10", "circula_output": "GWP_h@htc",
              "point": "base",
-             "equivalence": "Correspondencia supuesta: E2 se asocia a la etapa HTC (calor + electricidad) de "
-                            "CIRCULA; las etapas del artículo no coinciden una a una con las de CIRCULA."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. E2 (p. 10) es la entrada de energía durante la transformación de la biomasa (Sistema 1, HTC; p. 5, Fig. 1); se compara con la electricidad de calentamiento y operación del HTC de CIRCULA (etapa HTC con heat_integration = none, clave GWP_h@htc; incluye bombeo y equipos auxiliares). Discrepancia (c), diferencia del modelo: la demanda térmica y eléctrica del HTC sale de los balances de CIRCULA, no del LP del artículo."},
             {"key": "ap_h", "label_en": "Acidification", "label": "Acidificación", "value": 0.27, "unit": "kg SO2-eq/h", "basis": "por hora",
              "page": "p. 11", "circula_output": "AP_h", "point": "base",
-             "equivalence": "El TRACI del artículo no indica el factor de red de esta categoría; el de CIRCULA es "
-                            "un supuesto."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (a), factor de segundo plano indicativo no verificado: ~77 % de la AP de CIRCULA es electricidad de la red con un factor AP/kWh inventado (la red «benchmark» solo tiene verificado el GWP); el resto es combustión (SO2, NOx)."},
             {"key": "ep_h", "label_en": "Eutrophication", "label": "Eutrofización", "value": 0.0391, "unit": "kg N-eq/h", "basis": "por hora",
              "page": "p. 11", "circula_output": "EP_h", "point": "base",
-             "equivalence": "El TRACI del artículo no indica el factor de red de esta categoría; el de CIRCULA es "
-                            "un supuesto."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (b), diferencia de alcance: ~80 % de la EP de CIRCULA son las emisiones al agua (N y DQO del efluente) que CIRCULA caracteriza y el artículo no declara; el resto es electricidad con un factor EP/kWh indicativo (a)."},
             {"key": "odp_h", "label_en": "Ozone depletion", "label": "Agotamiento del ozono", "value": 1.10e-8, "unit": "kg CFC-11-eq/h",
              "basis": "por hora", "page": "p. 11", "circula_output": "ODP_h", "point": "base",
-             "equivalence": "El TRACI del artículo no indica el factor de red de esta categoría; el de CIRCULA es "
-                            "un supuesto."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (a), factor de segundo plano indicativo no verificado: ~97 % del ODP de CIRCULA es electricidad de la red con el factor ODP/kWh indicativo de la red «benchmark» (1.5e-8 kg CFC-11-eq/kWh, inventado) y el resto, segundo plano indicativo. Con cualquier demanda eléctrica plausible ese factor ya supera el valor publicado."},
             {"key": "pm_h", "label_en": "Respiratory effects (PM2.5)", "label": "Material particulado (efectos respiratorios)", "value": 0.0592,
              "unit": "kg PM2.5-eq/h", "basis": "por hora", "page": "p. 12", "circula_output": "PM_h",
              "point": "base",
-             "equivalence": "El TRACI del artículo no indica el factor de red de esta categoría; el de CIRCULA es "
-                            "un supuesto."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (a) en su mayor parte: ~71 % del PM de CIRCULA es electricidad con un factor PM/kWh indicativo; el resto es la combustión (factor de emisión de PM2.5 de CIRCULA, 0.02 kg/GJ, supuesto) y la combustión sola ya supera el valor publicado (c)."},
             {"key": "smog_h", "label_en": "Smog formation", "label": "Formación de smog", "value": 12.8, "unit": "kg O3-eq/h",
              "basis": "por hora", "page": "p. 12", "circula_output": "SMOG_h", "point": "base",
-             "equivalence": "El TRACI del artículo no indica el factor de red de esta categoría; el de CIRCULA es "
-                            "un supuesto."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (a) en su mayor parte: ~68 % del smog de CIRCULA es electricidad con un factor smog/kWh indicativo; el resto es combustión y transporte, con factores de segundo plano indicativos."},
             {"key": "ecotox_purge_h", "label_en": "Ecotoxicity of the purge", "label": "Ecotoxicidad de la purga", "value": 114.0, "unit": "CTUe/h",
              "basis": "por hora", "page": "p. 12", "circula_output": "ECOTOX_h@effluent_emissions",
              "point": "base",
-             "equivalence": "CIRCULA caracteriza los orgánicos residuales con una especiación supuesta (ácido "
-                            "acético, furfural, fenol) y USEtox de TRACI 2.2; la composición de la purga del "
-                            "artículo no se publica."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (b), diferencia de alcance: CIRCULA caracteriza los orgánicos del efluente (~19 kg/h tras el tratamiento) con una especiación supuesta (70 % ácido acético, 20 % furfural, 10 % fenol) y USEtox de TRACI 2.2; el artículo no declara la composición de la purga ni sus factores. La especiación es un supuesto de CIRCULA no verificado."},
             {"key": "ecotox_gas_h", "label_en": "Ecotoxicity of the flue gas", "label": "Ecotoxicidad de los gases", "value": 21.1, "unit": "CTUe/h",
              "basis": "por hora", "page": "p. 12", "circula_output": "ECOTOX_h@gasification",
              "point": "base",
-             "equivalence": "La etapa «gasificación y combustión» de CIRCULA incluye además la electricidad del "
-                            "soplante, las cenizas y su transporte; solo las emisiones al aire son equivalentes."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. La etapa «gasificación y combustión» de CIRCULA incluye además la electricidad del soplante, las cenizas y su transporte; solo las emisiones al aire son equivalentes."},
         ],
         "scope_notes": [
             "El artículo es un modelo lineal (LP) en Aspen HYSYS; CIRCULA usa correlaciones no lineales abiertas.",

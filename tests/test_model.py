@@ -148,3 +148,28 @@ def test_traci_2_2_y_especiacion_ecotox():
     assert abs(float(lca.ecotox_cf_mix(p)) - mix) < 1e-9
     bad = pipeline.Session().validate({"params": {"f_acids": 0.9}})
     assert not bad["ok"] and any("especiación" in e for e in bad["errors"])
+
+
+def test_heat_integration_none_cubre_todo_el_calor_con_la_fuente_externa():
+    """heat_integration = none: Q_ext = Q_htc + Q_dry y todo el vapor se exporta; los balances siguen cerrando."""
+    import numpy as np
+    from circula import model, pipeline
+    base = {"process": {"bounds": {"heat_recovery": [0, 0], "water_recycle": [0, 0]}}}
+    res = {}
+    for mode in ("internal", "none"):
+        cfg = pipeline.merge_config({**base, "process": {**base["process"], "fixed": {"heat_integration": mode,
+                                                                                       "steam_credit": True}}})
+        p = model.build_params(cfg)
+        lo, hi = pipeline.decision_bounds(cfg)
+        R = model.evaluate(((lo + hi) / 2)[None, :], p)
+        assert model.check_balances(R)["closed"]
+        res[mode] = R
+    n_, i_ = res["none"], res["internal"]
+    assert np.allclose(n_["Q_ext_MJ_h"], n_["Q_htc_MJ_h"] + n_["Q_dry_MJ_h"])
+    assert np.allclose(n_["Q_exp_MJ_h"], n_["Q_steam_MJ_h"])
+    assert n_["Q_ext_MJ_h"][0] > i_["Q_ext_MJ_h"][0] and n_["W_el_kWh_h"][0] > i_["W_el_kWh_h"][0]
+    # lo que cambia entre modos es solo el enrutamiento: Q_ext − Q_exp es el mismo
+    assert np.allclose(n_["Q_ext_MJ_h"] - n_["Q_exp_MJ_h"], i_["Q_ext_MJ_h"] - i_["Q_exp_MJ_h"])
+    # el crédito de vapor se aplica al vapor exportado
+    assert n_["cost_h"]["steam_credit"][0] < i_["cost_h"]["steam_credit"][0] <= 0
+    assert pipeline.Session().validate({"process": {"fixed": {"heat_integration": "x"}}})["ok"] is False
