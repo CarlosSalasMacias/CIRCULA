@@ -20,7 +20,7 @@ cuadruplicado (Parr 6400, ASTM D5468-02).
 | C / H / N / S | 40.5 / 5.5 / 1.3 / 0.2 | 39.09 / 4.75 / 1.58 / 0.06 | verificado |
 | O (por diferencia, incluye cenizas) | 38.5 | 28.60 (Tabla 6: 28.593) | verificado |
 | HHV | Channiwala-Parikh (14.6) | Channiwala-Parikh con la nueva composición (15.7) | derivado |
-| Humedad (% b.h.) | 75.0 | 75.0 | **pendiente** |
+| Humedad (% b.h.) | 75.0 | 90.41 ± 0.42 (residuo fresco) | verificado |
 | Densidad aparente | 120 | 120 | **pendiente** (sin dato) |
 
 - Base seca: cenizas + VM + CF = 99.999 % y C + H + O + N + S + cenizas = 99.993 % en la Tabla 6.
@@ -30,11 +30,16 @@ cuadruplicado (Parr 6400, ASTM D5468-02).
   que da su composición difieren más que la tolerancia (`tol_HHV_liq` = 15 %) en todo el dominio: el modelo no tendría
   diseños factibles. Se usa Channiwala-Parikh (15.7, +15 % sobre la bomba; los autores obtienen 15.72 en la Fig. 2). Es
   un sesgo conocido hacia más energía en la materia prima y debe tratarse como sensibilidad.
-- **Humedad fresca no adoptada.** El raquis fresco tiene 90.41 ± 0.42 % (Tabla 6): 9.4 kg de agua por kg seco, por
-  encima de la razón agua/biomasa del dominio (5-10) una vez descontada la recirculación. Con ese valor, el 99.5 % de
-  3000 diseños aleatorios del dominio viola `water_makeup` (agua de reposición negativa). El 75 % del catálogo supone
-  un escurrido o secado parcial previo y queda pendiente; adoptar el 90 % exige ampliar la razón agua/biomasa o
-  modelar el desaguado.
+- **Humedad fresca y residuos muy húmedos.** El raquis fresco tiene 9.4 kg de agua por kg seco, más que la razón
+  agua/biomasa de buena parte del dominio (5-10) una vez descontada la recirculación: con el modelo anterior el 99.5 % de
+  3000 diseños aleatorios violaba `water_makeup` (agua de reposición negativa). Decisión: el residuo se carboniza tal
+  cual, sin desaguado previo ni agua añadida, como hace Benavente et al. (2015) con alcachofa (86 %) y naranja (79 %).
+  En `model.evaluate` la razón y la recirculación efectivas son Rw_ef = máx(Rw, M/(1 − M)) y
+  r_ef = mín(r, 1 − M/((1 − M)·Rw_ef)); salidas `water_ratio_eff`, `water_recycle_eff` y `wet_feed_adjusted`. Los puntos
+  antes factibles no cambian (en los residuos con M ≤ 75 % solo cambian los que antes eran infactibles; los casos de
+  validación no cambian). Se prefirió a una etapa de prensado previo porque esta exigiría parámetros nuevos sin fuente
+  (consumo, humedad de salida, DQO del escurrido). Efecto en la verificación: la banda de Owsianiak para restos de comida
+  (84 %) pasa a cerrar los balances.
 
 ## 2. Cáscara de mazorca de cacao (no se cambia)
 

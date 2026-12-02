@@ -164,6 +164,14 @@ def evaluate(X, p, with_lca_lcca=True):
     A = ch["ash"] / 100.0
     m_ds = F * (1 - M)                      # sólidos secos (kg/h)
     m_moist = F * M                         # humedad del residuo (kg/h)
+    # Residuo húmedo: la suspensión no puede ser más seca que el propio residuo (sin desaguado previo) ni recircular
+    # agua que no hace falta. Razón y recirculación efectivas: Rw ≥ M/(1 − M) y r ≤ 1 − M/((1 − M)·Rw). Los puntos en
+    # los que el agua del residuo cabe en la suspensión nominal (antes factibles) no cambian; en los demás el residuo
+    # se procesa tal cual, sin agua de reposición (Benavente et al., 2015: residuos con 70-86 % sin agua añadida).
+    Rw_nom, r_nom = Rw, r
+    Mr = M / (1.0 - M)
+    Rw = np.maximum(Rw, Mr)
+    r = np.clip(np.minimum(r, 1.0 - Mr / Rw), 0.0, None)
     m_ash = m_ds * A
     m_daf = m_ds - m_ash
     HHV_daf = ch["HHV_daf"]
@@ -351,6 +359,7 @@ def evaluate(X, p, with_lca_lcca=True):
     }
 
     R.update(dict(
+        water_ratio_eff=Rw, water_recycle_eff=r, wet_feed_adjusted=(Rw > Rw_nom) | (r < r_nom),
         F_wet_kg_h=F, m_ds_kg_h=m_ds, m_moist_kg_h=m_moist, m_ash_kg_h=m_ash, m_daf_kg_h=m_daf,
         HHV_db_MJ_kg=ch["HHV_db"], HHV_daf_MJ_kg=HHV_daf, E_feed_MJ_h=E_feed,
         logR0=logR0, Y_daf=Y, gas_frac=gas_f, L_frac=L, ED=ED, EY=EY, HHV_liq_MJ_kg=HHV_liq,

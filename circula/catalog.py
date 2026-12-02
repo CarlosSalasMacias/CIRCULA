@@ -333,21 +333,21 @@ _BFL_COMP = ["VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct", 
 
 # Residuos tropicales medidos: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046
 # (Tabasco, México). Tabla 6, p. 994 (próximo; elemental CHNS por cuadruplicado, O por diferencia) y Fig. 2, p. 996
-# (HHV por bomba Parr 6400, ASTM D5468-02, cuadruplicado). Se adoptan próximo y elemental; humedad, HHV y densidad no
+# (HHV por bomba Parr 6400, ASTM D5468-02, cuadruplicado). Se adoptan humedad, próximo y elemental; HHV y densidad no
 # (docs/entrenamiento/11_residuos_tropicales.md).
 _DM = ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, Tabla 6 (p. 994) y Fig. 2 "
        "(p. 996); docs/entrenamiento/11_residuos_tropicales.md: {}")
-_DM_COMP = [k for k in _BFL_COMP if k != "HHV_MJ_kg"]
+_DM_COMP = [k for k in _BFL_COMP if k != "HHV_MJ_kg"] + ["moisture_pct"]
 
 
 FEEDSTOCKS = {
-    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 75.0, 69.83, 4.25, 25.92,
+    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 90.41, 69.83, 4.25, 25.92,
                          39.09, 4.75, 28.60, 1.58, 0.06, 120.0,
                          source=_DM.format("raquis de banano «PPl», Cunduacán; FC y O por diferencia. HHV por "
                                            "Channiwala-Parikh (15.7 MJ/kg): el medido en bomba, 13.68 ± 3.22, es 13 % "
                                            "menor y con él la coherencia energética del líquido falla en todo el dominio. "
-                                           "Humedad: el residuo fresco tiene 90.41 %, que excede la razón agua/biomasa "
-                                           "del dominio (5-10); 75 % sigue pendiente (supone escurrido previo)"),
+                                           "Humedad del residuo fresco, 90.41 ± 0.42 %: se carboniza tal cual (razón "
+                                           "agua/biomasa efectiva ≥ 9.4)"),
                          verified_props=_DM_COMP),
     "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 75.0, 72.0, 18.0, 10.0,
                           41.0, 5.6, 41.45, 1.8, 0.15, 200.0),

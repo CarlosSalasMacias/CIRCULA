@@ -210,8 +210,8 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-9
     assert pr["HHV_MJ_kg"] is None      # el medido (13.68) rompe la coherencia del líquido: Channiwala-Parikh
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "banana_rachis", "overrides": {}}})
-    assert sorted(k for t, k, *_ in items if t == "residuo") == ["banana_rachis.bulk_density_kg_m3",
-                                                                   "banana_rachis.moisture_pct"]
+    assert [k for t, k, *_ in items if t == "residuo"] == ["banana_rachis.bulk_density_kg_m3"]
+    assert pr["moisture_pct"] == 90.41
     # Zeng et al. (2021), Tabla 2: CGE = HHVg·Yg/HHVs reproduce la columna CGE; 0.5 entre las pendientes ajustadas.
     hhv_s = [19.41, 20.06, 21.53, 23.21, 26.85]
     cge = [hg * yg / hs for hg, yg, hs in zip([13.41, 14.16, 14.29, 14.48, 13.31], [1.11, 1.18, 1.28, 1.50, 1.76], hhv_s)]
@@ -221,3 +221,19 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
     c = catalog.PARAMS["c_ED_CGE"]
     assert lo < c["value"] < hi and c["status"] == "literature" and c["pm"] == 0.50
+
+
+def test_residuo_humedo_se_carboniza_tal_cual():
+    """Con M/(1 − M) > razón nominal, la razón y la recirculación efectivas evitan el agua de reposición negativa;
+    los puntos antes factibles no cambian."""
+    rng = np.random.default_rng(1)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((400, 6))
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": "banana_rachis"}}))
+    R = model.evaluate(X, p, with_lca_lcca=False)
+    assert np.all(np.vstack(list(R["cons"].values())) <= 1e-9)
+    assert np.all(R["W_mu_kg_h"] >= -1e-9) and np.all(R["water_ratio_eff"] >= 0.9041 / 0.0959 - 1e-9)
+    p2 = model.build_params(pipeline.merge_config({"feedstock": {"id": "corn_stover"}}))
+    R2 = model.evaluate(X, p2, with_lca_lcca=False)
+    assert not R2["wet_feed_adjusted"].any()
+    assert np.array_equal(R2["water_ratio_eff"], X[:, 2]) and np.array_equal(R2["water_recycle_eff"], X[:, 4])
