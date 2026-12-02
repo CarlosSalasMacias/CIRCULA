@@ -7,7 +7,8 @@ Contenido:
                          incluye case_id, case_modified y la tabla de validación
   config.json            configuración efectiva (con versión de CIRCULA, semilla, case_id y case_modified)
   circula/               copia del paquete que produjo el análisis
-  reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9)
+  reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9;
+                         --estricto: identidad, 1e-12)
   requirements.txt, LEEME.md, borrador_circula.docx
 """
 from __future__ import annotations
@@ -27,6 +28,7 @@ REPRODUCE = r'''"""Reproduce el análisis de CIRCULA en tres niveles y lo compar
 Uso:
     pip install -r requirements.txt
     python reproduce_analysis.py                 # los tres niveles
+    python reproduce_analysis.py --estricto      # exige identidad con results.json (diferencia relativa <= 1e-12)
     python reproduce_analysis.py --salida otra   # carpeta de salida (figuras y borrador regenerados)
 
 Niveles:
@@ -39,6 +41,13 @@ Niveles:
      desviar la trayectoria del algoritmo genético).
 
 Código de salida: 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia; 1 en otro caso.
+
+Modo --estricto: sustituye el nivel 3 por una exigencia de identidad. NSGA-II cuantiza las variables de decisión
+(rejilla diádica de 2^30 divisiones del rango) y los objetivos (mantisa de 40 bits) tras cada operador, de modo que
+las diferencias de último bit de pow/exp/log entre la libm de WebAssembly (navegador) y la de glibc (CPython) no
+alteran la trayectoria. Con la misma semilla, el frente de Pareto (X y F), el compromiso y los intervalos de
+Monte Carlo deben coincidir con results.json con diferencia relativa máxima <= 1e-12; se imprime la diferencia
+máxima en %. Código de salida: 0 solo si esto se cumple (y los niveles 1 y 2 coinciden).
 """
 import argparse
 import json
@@ -54,6 +63,7 @@ sys.path.insert(0, str(BASE))          # usa la copia de circula/ incluida en es
 from circula import model, optimizer, pipeline  # noqa: E402
 
 TOL1, TOL2, TOL3 = 1e-9, 1e-6, 0.02
+TOL_ESTRICTO = 1e-12
 
 
 def comparar(a, b, ruta, diffs, tol):
@@ -77,6 +87,23 @@ def comparar(a, b, ruta, diffs, tol):
         diffs.append(f"{ruta}: {a!r} != {b!r}")
 
 
+def difmax(a, b):
+    """Diferencia relativa máxima |a-b| / max(|a|, |b|) entre dos estructuras numéricas (listas/dicts anidados).
+    Forma o claves distintas, o None frente a número, cuentan como 1 (100 %); 0/0 cuenta como 0."""
+    if isinstance(b, dict):
+        if not isinstance(a, dict) or set(a) != set(b):
+            return 1.0
+        return max([difmax(a[k], b[k]) for k in b] + [0.0])
+    if isinstance(b, list):
+        if not isinstance(a, list) or len(a) != len(b):
+            return 1.0
+        return max([difmax(x, y) for x, y in zip(a, b)] + [0.0])
+    if isinstance(b, (bool, str)) or b is None or a is None or isinstance(a, (bool, str)):
+        return 0.0 if a == b else 1.0
+    esc = max(abs(a), abs(b))
+    return 0.0 if esc == 0 else abs(a - b) / esc
+
+
 def nivel(nombre, diffs, extra=""):
     if diffs:
         print(f"  {nombre}: FALLA ({len(diffs)} diferencias){extra}")
@@ -90,6 +117,8 @@ def nivel(nombre, diffs, extra=""):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--salida", default=str(BASE / "resultados_reproduccion"))
+    ap.add_argument("--estricto", action="store_true",
+                    help="exige identidad con results.json (frente, compromiso y Monte Carlo; dif. relativa <= 1e-12)")
     args = ap.parse_args()
     config = json.loads((BASE / "config.json").read_text(encoding="utf-8"))
     esp = json.loads((BASE / "results.json").read_text(encoding="utf-8"))
@@ -129,11 +158,29 @@ def main():
     S = pipeline.Session()
     S.run(config, lambda q, m: None)
     new = json.loads(json.dumps(S.results()))
+    ok3 = True
+    if args.estricto:
+        # identidad: misma semilla -> mismo frente, compromiso e intervalos de Monte Carlo en cualquier plataforma
+        d_frente = max(difmax(new["pareto"]["X"], esp["pareto"]["X"]), difmax(new["pareto"]["F"], esp["pareto"]["F"]))
+        d_comp = max(difmax(new["compromise"]["x"], esp["compromise"]["x"]),
+                     difmax(new["compromise"]["out"], esp["compromise"]["out"]),
+                     difmax(new["pareto"]["idx_compromise"], esp["pareto"]["idx_compromise"]))
+        d_mc = difmax(new["monte_carlo"]["stats"], esp["monte_carlo"]["stats"])
+        d_sp = difmax(new["spearman"]["rho"], esp["spearman"]["rho"])
+        print(f"  Modo estricto (identidad, diferencia relativa máxima admitida {TOL_ESTRICTO:.0e}):")
+        for nombre_, d_ in (("Frente de Pareto", d_frente), ("Compromiso TOPSIS", d_comp),
+                            ("Intervalos de Monte Carlo", d_mc), ("Sensibilidad de Spearman", d_sp)):
+            ok_ = d_ <= TOL_ESTRICTO
+            ok3 = ok3 and ok_
+            print(f"    {nombre_}: diferencia máxima {100 * d_:.2f} % ({d_:.1e} relativa) {'OK' if ok_ else 'FALLA'}")
+        print(f"  Nivel 3 estricto (reejecución idéntica de NSGA-II): {'OK' if ok3 else 'FALLA'}; "
+              f"{len(esp['pareto']['F'])} soluciones guardadas, {len(new['pareto']['F'])} reproducidas.")
     F0, F1 = np.array(esp["pareto"]["F"], float), np.array(new["pareto"]["F"], float)
     identico = F0.shape == F1.shape and np.allclose(np.array(esp["pareto"]["X"]), np.array(new["pareto"]["X"]),
                                                     rtol=1e-12, atol=1e-12)
-    ok3 = True
-    if identico:
+    if args.estricto:
+        pass
+    elif identico:
         print("  Nivel 3 (reejecución de NSGA-II): OK, frente idéntico (misma plataforma y versiones)")
     else:
         allF = np.vstack([F0, F1])
@@ -185,7 +232,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 | `results.json` | Resultados numéricos del análisis |
 | `config.json` | Configuración efectiva (versión de CIRCULA {version}, semilla {seed}) |
 | `circula/` | Copia exacta del paquete Python que produjo el análisis |
-| `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json` |
+| `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json`; con `--estricto`, exige identidad |
 | `borrador_circula.docx` | Borrador del manuscrito (APA 7) |
 
 ## Cómo reproducir
@@ -203,14 +250,33 @@ El script comprueba tres niveles y escribe un resumen en español:
 1. **Reevaluación determinista** del modelo en las X guardadas (frente, compromiso y caso base): objetivos,
    impactos por etapa y costos con tolerancia relativa 1e-9. Debe coincidir en cualquier plataforma.
 2. **Monte Carlo y Spearman** en el compromiso guardado con la misma semilla (tolerancia relativa 1e-6).
-3. **Reejecución de NSGA-II**: informa si el frente es idéntico (misma plataforma). Si no lo es (por ejemplo, si el
-   análisis se hizo en el navegador con WebAssembly y se reproduce en CPython nativo, donde las diferencias de
-   último bit en exp/log desvían la trayectoria del algoritmo genético), compara el hipervolumen relativo y la
-   distancia del nuevo compromiso al frente original (normalizada por el rango de cada objetivo), con tolerancia de 2 % y lo declara «equivalente dentro de la tolerancia del algoritmo
-   estocástico».
+3. **Reejecución de NSGA-II**: informa si el frente es idéntico (misma plataforma). Si no lo es, compara el
+   hipervolumen relativo y la distancia del nuevo compromiso al frente original (normalizada por el rango de cada
+   objetivo), con tolerancia de 2 % y lo declara «equivalente dentro de la tolerancia del algoritmo estocástico».
 
 El código de salida es 0 si los niveles 1 y 2 coinciden y el nivel 3 no supera su tolerancia. Regenera las figuras y
 el borrador en `resultados_reproduccion/`.
+
+### Modo estricto (identidad entre plataformas)
+
+```bash
+python reproduce_analysis.py --estricto
+```
+
+Con la misma semilla ({seed}), el análisis del navegador (WebAssembly/Pyodide) y el de CPython nativo deben dar el
+mismo resultado. Las diferencias de último bit en `pow`/`exp`/`log` entre la libm de WebAssembly y la de glibc
+alterarían la trayectoria de NSGA-II; por eso el algoritmo cuantiza las variables de decisión a una rejilla diádica
+del rango (2^30 divisiones) y los objetivos y la violación de restricciones a una mantisa de 40 bits tras cada
+operador (cruce, mutación, recorte y pulido), usando solo operaciones IEEE exactas (suma, resta, producto, cociente,
+redondeo, `frexp`/`ldexp`). Los ordenamientos son estables con desempate por índice y las sumas del Monte Carlo y de
+Spearman son exactas (`math.fsum`). Los valores de `results.json` son los cuantizados.
+
+El modo estricto sustituye el nivel 3 por una exigencia de identidad: la diferencia relativa máxima entre la
+reejecución y `results.json` debe ser ≤ 1e-12 en el frente de Pareto completo (X y F), en el compromiso TOPSIS y en
+los intervalos de Monte Carlo (y en Spearman). Imprime la diferencia máxima en % (por ejemplo,
+«Frente de Pareto: diferencia máxima 0.00 %») y devuelve código de salida 0 solo si se cumple. Limitación: una
+variable o un objetivo situado justo en el borde de una celda de la rejilla puede redondearse de forma distinta en otra
+plataforma; es improbable, y el modo estricto lo detecta.
 
 ## Aviso sobre los datos
 

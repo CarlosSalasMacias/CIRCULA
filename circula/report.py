@@ -448,10 +448,17 @@ def _methods(R):
         "El paquete exportado incluye reproduce_analysis.py, que verifica tres niveles: (1) reevaluación "
         "determinista del modelo en las X guardadas (frente y compromiso), con tolerancia relativa 1e-9, válida en "
         "cualquier plataforma; (2) Monte Carlo y Spearman en el compromiso guardado con la misma semilla "
-        "(tolerancia relativa 1e-6); (3) reejecución de NSGA-II, que es idéntica en la misma plataforma y, si "
-        "difiere por diferencias de último bit en exp/log entre plataformas, se acepta como equivalente dentro de "
-        "la tolerancia del algoritmo estocástico (hipervolumen relativo y la distancia del nuevo compromiso al frente original, normalizada por el rango de cada objetivo, 2 %). El código "
-        "de salida depende de los niveles 1 y 2, y del nivel 3 solo si se supera esa tolerancia."]))
+        "(tolerancia relativa 1e-6); (3) reejecución de NSGA-II. Para que la reejecución sea idéntica entre el "
+        "navegador (WebAssembly) y CPython nativo, cuyas bibliotecas matemáticas difieren en el último bit de "
+        "pow/exp/log, NSGA-II cuantiza las variables de decisión a una rejilla diádica de 2^30 divisiones del "
+        "rango y los objetivos y la violación de restricciones a una mantisa de 40 bits tras cada operador, con "
+        "ordenamientos estables, desempates por índice y sumas exactas en Monte Carlo y Spearman; los valores "
+        "reportados son los cuantizados. Con la opción --estricto, el script exige que, con la misma semilla, el "
+        "frente de Pareto (X y F), el compromiso y los intervalos de Monte Carlo coincidan con results.json con "
+        "diferencia relativa máxima de 1e-12 e imprime la diferencia máxima en porcentaje. Sin esa opción, si el "
+        "frente difiere, se acepta como equivalente dentro de la tolerancia del algoritmo estocástico "
+        "(hipervolumen relativo y distancia del nuevo compromiso al frente original, normalizada por el rango de "
+        "cada objetivo, 2 %)."]))
     if _case(R):
         sec.append(_provenance_section(R))
     return sec

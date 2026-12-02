@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Reproducibilidad exacta entre plataformas con la misma semilla: NSGA-II cuantiza las variables de decisión (rejilla diádica de 2^30) y los objetivos (mantisa de 40 bits) tras cada operador, con ordenamientos estables y sumas exactas (`math.fsum`) en Monte Carlo y Spearman. `reproduce_analysis.py --estricto` exige identidad (diferencia relativa ≤ 1e-12) en el frente, el compromiso y los intervalos de Monte Carlo; la CI lo usa sobre los paquetes generados en el navegador (caso por defecto y `leiva2025`). Los resultados numéricos de NSGA-II cambian ligeramente respecto de versiones anteriores (hipervolumen del ejemplo −0.07 %).
 - Casos de validación frente a estudios publicados (`circula/cases.py`, solo datos): selector en la interfaz que carga todos los parámetros del artículo con su procedencia, tabla «CIRCULA frente al estudio publicado» con veredicto por métrica, aviso de caso modificado, Table 5 y sección 3.7 en el borrador, y tabla de validación en el paquete. Primer caso: `leiva2025` (Leiva-González et al., 2025).
 - Nueva opción de proceso `process.fixed.heat_integration` (`internal` por defecto, `none`: todo el calor del HTC y del secado es externo y todo el vapor se exporta); el caso `leiva2025` usa `none`.
 - `config_benchmark.json` se elimina: su contenido, el residuo `benchmark_mix` y la red `benchmark` pasan al caso `leiva2025` (`python run_cli.py --caso leiva2025`).

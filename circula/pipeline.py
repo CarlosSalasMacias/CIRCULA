@@ -383,7 +383,6 @@ def degeneracy(F, rho_min_pts=5, rel_tol=0.02, F_space=None):
     El ρ de Spearman entre f1 y f2 se calcula sobre ``F_space`` (una muestra de diseños factibles del espacio de
     decisión), no sobre el frente: en un frente de Pareto de dos objetivos ρ = −1 por construcción y no informa
     del grado de conflicto. ρ > 0 en el espacio de diseño indica objetivos alineados (sin conflicto)."""
-    from scipy.stats import spearmanr
     F = np.asarray(F, float)
     sc = np.maximum(np.abs(F).max(axis=0), 1e-300)
     n_distinct = len({tuple(np.round(r / sc, 9)) for r in F})
@@ -391,7 +390,7 @@ def degeneracy(F, rho_min_pts=5, rel_tol=0.02, F_space=None):
     rho = None
     S = np.asarray(F_space, float) if F_space is not None else F
     if len(S) > 2 and np.ptp(S[:, 0]) > 0 and np.ptp(S[:, 1]) > 0:
-        rho = float(spearmanr(S[:, 0], S[:, 1])[0])
+        rho = uncertainty.spearman_rho(S[:, 0], S[:, 1])
     flag = bool(n_distinct < rho_min_pts or min(rng_rel) < rel_tol)
     return {"degenerate": flag, "n_distinct": int(n_distinct), "range_rel_f1": rng_rel[0],
             "range_rel_f2": rng_rel[1], "spearman_f1_f2": rho}

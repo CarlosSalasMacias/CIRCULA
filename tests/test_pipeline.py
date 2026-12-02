@@ -50,6 +50,12 @@ def test_zip_y_reproduccion(sess, tmp_path):
     z.extractall(tmp_path)
     r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+    # modo estricto: misma plataforma -> identidad (frente, compromiso e intervalos de Monte Carlo)
+    r = subprocess.run([sys.executable, "reproduce_analysis.py", "--estricto"], cwd=tmp_path, capture_output=True,
+                       text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Frente de Pareto: diferencia máxima 0.00 %" in r.stdout
+    assert "Intervalos de Monte Carlo: diferencia máxima 0.00 %" in r.stdout
 
 
 def test_ecotox_da_frente_con_conflicto():

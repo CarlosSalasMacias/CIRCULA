@@ -100,6 +100,10 @@ const srv = http.createServer((req, res) => {
   const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /Word/ }).click()]);
   const f2 = path.join(OUT, 'borrador_caso.docx'); await dl2.saveAs(f2);
   console.log('downloaded borrador_caso.docx', fs.statSync(f2).size);
+  // paquete del caso leiva2025 generado en el navegador (CI lo reproduce en CPython con --estricto)
+  const [dl3] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /zip/ }).click()]);
+  const f3 = path.join(OUT, 'paquete_leiva2025.zip'); await dl3.saveAs(f3);
+  console.log('downloaded paquete_leiva2025.zip', fs.statSync(f3).size);
   // editar un campo marca el caso como modificado
   await page.evaluate(() => document.querySelectorAll('details.group').forEach((d) => (d.open = true)));
   await page.locator('input[data-key="process.feed_kg_h"]').fill('350');

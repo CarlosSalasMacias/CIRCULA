@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from circula.optimizer import hypervolume_2d, nsga2, topsis
+from circula.optimizer import hypervolume_2d, nsga2, quantize_f, quantize_x, topsis
 
 
 def zdt1(X):
@@ -82,3 +82,18 @@ def test_hipervolumen():
     # puntos dominados o fuera de la referencia no suman
     assert hypervolume_2d(np.vstack([F, [3.0, 3.0], [5.0, 0.0]]), [4, 4]) == pytest.approx(6.0)
     assert hypervolume_2d(np.empty((0, 2)), [1, 1]) == 0.0
+
+
+def test_cuantizacion_robusta_al_ultimo_bit():
+    lo, hi = np.array([0.0, 100.0]), np.array([1.0, 300.0])
+    rng = np.random.default_rng(0)
+    X = lo + rng.random((500, 2)) * (hi - lo)
+    Q = quantize_x(X, lo, hi)
+    assert np.all(Q >= lo) and np.all(Q <= hi)
+    assert np.array_equal(quantize_x(Q, lo, hi), Q)                       # idempotente
+    assert np.array_equal(quantize_x(np.nextafter(X, np.inf), lo, hi), Q)  # un ulp de ruido no cambia la rejilla
+    F = rng.random((500, 2)) * 1e5 + 1.0
+    QF = quantize_f(F)
+    assert np.array_equal(quantize_f(QF), QF)
+    assert np.all(np.abs(QF - F) <= 2.0 ** -40 * np.abs(F) * 2)
+    assert np.array_equal(quantize_x(np.array([[3.0, 5.0]]), np.array([3.0, 0.0]), np.array([3.0, 10.0]))[0, :1], [3.0])
