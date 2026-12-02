@@ -184,8 +184,10 @@ def test_sin_caso_no_hay_validacion_ni_table5():
     S = pipeline.Session()
     out = S.run({"optimization": {"pop": 20, "gens": 10}, "uncertainty": {"n_mc": 100}})
     assert out["validation"] is None and out["case_id"] is None and "table5_validation" not in out["tables"]
-    texto = "\n".join(p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs)
-    assert "3.7" not in texto and "Table 5." not in texto
+    parrafos = [p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs]
+    texto = "\n".join(parrafos)
+    # la sección 3.7 (validación) no existe: se busca como encabezado, no como subcadena (p. ej., «203.7 °C»)
+    assert not any(t.strip().startswith("3.7") for t in parrafos) and "Table 5." not in texto
     assert S.results()["case_id"] is None and S.results()["case_modified"] is False
 
 

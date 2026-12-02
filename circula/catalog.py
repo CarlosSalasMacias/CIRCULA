@@ -95,8 +95,6 @@ _S_SPEC = ("Especiación informada por datos publicados (suma de fracciones = 1)
            "proceso propia.")
 _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
-_S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
-          f"CGE máx. ≈ 80 % con hidrochar), doi:10.1021/ef402342e. {PENDING}")
 _S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
           "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
@@ -179,16 +177,32 @@ PARAMS = {
     "ER": _p(0.30, "-", "Razón de equivalencia del gasificador (ER)", "Gasifier equivalence ratio (ER)",
              f"{MODELO} §5", 0.10, verified=True),
     "CGE_0": _p(0.60, "-", "Eficiencia de gas frío con hidrochar sin densificar (CGE₀)",
-                "Cold-gas efficiency at ED = 1 (CGE0)", _S_GUN, 0.10),
-    "c_ED_CGE": _p(0.5, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
-                   "Zeng et al. (2021), Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2 "
-                   "(pp. 3 y 6): serrín de álamo crudo e hidrochar (180-240 °C, 2 h), gasificación con vapor a 900 °C en "
-                   "lecho fijo; CGE 76.65 % (crudo) a 93.57 % (220 °C). Pendiente ajustada ΔCGE/(ED − 1) = 0.77 hasta "
-                   "220 °C y 0.25 con 240 °C (no monótona); 0.5 queda dentro. Gasificación con vapor y calor externo, "
-                   "no con aire: solo respalda la pendiente, no CGE₀ (docs/entrenamiento/11_residuos_tropicales.md §3)",
-                   0.50, status="literature"),
+                "Cold-gas efficiency at ED = 1 (CGE0)",
+                "CGE medidas con aire (o aire + vapor) en gasificadores autotérmicos, biomasa sin pretratar: 0.56-0.57 con aire "
+                "solo y 0.53-0.69 con aire + vapor (cáscara de almendra, updraft piloto; Cerone y Zimbardi, 2018, Energies "
+                "11:1280, doi:10.3390/en11051280, Tabla 4); 0.675 (eucalipto, aire + vapor, updraft piloto; Cerone et al., 2016, "
+                "Energy Fuels 30:4034-4043, doi:10.1021/acs.energyfuels.6b00126, calculada de la Tabla 3); 0.59-0.68 (orujo de "
+                "oliva, downdraft piloto; Carmo-Calado et al., 2023, Hydrogen 4:726-745, doi:10.3390/hydrogen4040046, Tabla 2); "
+                "0.51 y ~0.62 (cascarilla de arroz, downdraft y TLUD; Ma et al., 2015, BioResources 10:2888-2902, "
+                "doi:10.15376/biores.10.2.2888-2902; Carmona et al., 2024, Heliyon 10:e34781, doi:10.1016/j.heliyon.2024.e34781). "
+                "0.60 ± 15 % cubre 0.51-0.69. CGE en PCI en las fuentes; en PCS la diferencia es ≲ 2 % "
+                "(docs/entrenamiento/21_cge_aire.md)", 0.15, status="literature"),
+    "c_ED_CGE": _p(0.25, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
+                   "Intervalo 0-0.5 (0.25 ± 100 %). Límite inferior, con aire: el pretratamiento no sube la CGE (eucalipto "
+                   "torrefactado frente a crudo, aire + vapor, 0.670 frente a 0.675 con ED = 1.12; Cerone et al., 2016, "
+                   "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; pino torrefactado 0.52 frente a 0.66 en lecho fluidizado; "
+                   "Kulkarni et al., 2016, Renew. Energy 93:460-468, doi:10.1016/j.renene.2016.03.006, Tabla 5). Límite superior, "
+                   "con vapor y calor externo: hidrochar de álamo frente a crudo, pendiente 0.25-0.77 (Zeng et al., 2021, "
+                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2). No hay comparación con aire "
+                   "de hidrochar y su biomasa cruda (docs/entrenamiento/21_cge_aire.md)",
+                   1.0, status="literature"),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
-    "CGE_max": _p(0.82, "-", "CGE máxima", "Maximum CGE", f"{MODELO} §5 (Gunarathne et al., 2014)"),
+    "CGE_max": _p(0.75, "-", "CGE máxima", "Maximum CGE",
+                  "Máximo de las CGE medidas con aire solo: 0.747 (madera residual, lecho fluidizado piloto; Guerrero et al., "
+                  "2025, Sustain. Chem. Clim. Action 7:100150, doi:10.1016/j.scca.2025.100150, Tabla 5) y 0.735 (pino "
+                  "torrefactado, 790 °C; Kulkarni et al., 2016, Tabla 3). Se excluye 0.70-0.90 del lecho burbujeante de "
+                  "Carmo-Calado et al. (2023): su CGE supera la conversión de carbono (0.895 frente a 0.758). Antes 0.82, que "
+                  "corresponde a O2 + vapor (docs/entrenamiento/21_cge_aire.md)", status="literature"),
     "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
                         "Overall air ratio (gasifier + burner)", f"{MODELO} (supuesto de CIRCULA v0.1). {PENDING}"),

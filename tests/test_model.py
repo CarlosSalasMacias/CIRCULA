@@ -220,7 +220,27 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     lo = np.polyfit(ed, np.array(cge), 1)[0]
     hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
     c = catalog.PARAMS["c_ED_CGE"]
-    assert lo < c["value"] < hi and c["status"] == "literature" and c["pm"] == 0.50
+    # intervalo de Monte Carlo 0-0.5: límite superior dentro de las pendientes con vapor de Zeng; límite inferior 0 (aire)
+    assert c["status"] == "literature" and c["pm"] == 1.0
+    assert abs(c["value"] * (1 - c["pm"])) < 1e-12 and lo < c["value"] * (1 + c["pm"]) < hi
+
+
+def test_cge_con_aire_cerone_kulkarni_guerrero():
+    # Cerone et al. (2016), Tablas 1 y 3: CGE = gas seco y limpio (m3/kg) · PCI del gas / PCI de la alimentación (b.s.)
+    cge = {k: y * l / f for k, (y, l, f) in {"WE1": (1.96, 5.79, 16.8), "TE1": (2.19, 5.75, 18.8),
+                                             "TS1": (2.09, 5.35, 18.9)}.items()}
+    # la potencia térmica publicada (kW) = alimentación (kg/h) · gas · PCI / 3.6 confirma la lectura de la tabla
+    assert abs(18.8 * 2.19 * 5.75 / 3.6 - 65.9) < 0.5 and abs(9.4 * 2.09 * 5.35 / 3.6 - 29.1) < 0.5
+    assert abs(cge["WE1"] - cge["TE1"]) < 0.01          # torrefactado ≈ crudo con aire + vapor (ED = 18.8/16.8 = 1.12)
+    p = catalog.PARAMS
+    assert p["CGE_0"]["status"] == "literature" and p["CGE_0"]["pm"] == 0.15
+    lo0, hi0 = p["CGE_0"]["value"] * (1 - p["CGE_0"]["pm"]), p["CGE_0"]["value"] * (1 + p["CGE_0"]["pm"])
+    aire_crudo = [0.56, 0.57, cge["WE1"], 0.59, 0.668, 0.5085, 0.62]   # Cerone 2018, 2016; Carmo-Calado; Ma; Carmona
+    assert lo0 <= min(aire_crudo) + 0.01 and max(aire_crudo) <= hi0 + 0.01
+    # CGE_max: máximo de las medidas con aire solo (Guerrero 2025, E11: 74.69 %; Kulkarni 2016, 790 °C: 73.50 %)
+    assert p["CGE_max"]["value"] == 0.75 and p["CGE_max"]["value"] >= max(0.7469, 0.7350, cge["TS1"])
+    # con los valores centrales, el techo no se alcanza en el dominio (ED ≤ 1.40): 0.60 + 0.25·0.40 = 0.70
+    assert p["CGE_0"]["value"] + p["c_ED_CGE"]["value"] * 0.40 < p["CGE_max"]["value"]
 
 
 def test_residuo_humedo_se_carboniza_tal_cual():

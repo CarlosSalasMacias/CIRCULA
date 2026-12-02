@@ -23,6 +23,9 @@ REFERENCES = [
     "User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
     "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci "
     "[verificar]",
+    "Cerone, N., Zimbardi, F., Villone, A., Strjiugas, N., & Kiyikci, E. G. (2016). Gasification of wood and "
+    "torrefied wood with air, oxygen, and steam in a fixed-bed pilot plant. *Energy & Fuels, 30*(5), 4034–4043. "
+    "https://doi.org/10.1021/acs.energyfuels.6b00126",
     "Channiwala, S. A., & Parikh, P. P. (2002). A unified correlation for estimating HHV of solid, liquid and "
     "gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4",
     "Corvalán, C., Espinoza, A., Díaz-Robles, L. A., Cubillos, F., Vallejo, F., Gómez, J., … Figueroa Meriño, J. "
@@ -53,6 +56,9 @@ REFERENCES = [
     "Jeder, A., Sanchez-Sanchez, A., Gadonneix, P., Masson, E., Ouederni, A., & Celzard, A. (2018). The severity "
     "factor as a useful tool for producing hydrochars and derived carbon materials. *Environmental Science and "
     "Pollution Research, 25*(2), 1497–1507. https://doi.org/10.1007/s11356-017-0366-7",
+    "Kulkarni, A., Baker, R., Abdoulmomine, N., Adhikari, S., & Bhavnani, S. (2016). Experimental study of "
+    "torrefied pine as a gasification fuel using a bubbling fluidized bed gasifier. *Renewable Energy, 93*, "
+    "460–468. https://doi.org/10.1016/j.renene.2016.03.006",
     "Leiva-González, J., Araya, C., Palacios, J., Vargas, S., Cubillos, F., Diaz-Robles, L., & Vallejo, F. (2025). "
     "Multi-objective optimization using life cycle assessment for biomass utilization in hydrothermal "
     "carbonization and gasification. *Clean Energy Science and Technology, 3*(4), Article 493. "
@@ -399,7 +405,7 @@ def _methods(R):
         f"aire global λ = {n(p['lambda_burner'])} (el rango habitual de ER con aire, 0.20-0.34, es coherente con "
         f"Pandey et al., 2019). La energía del gas es E_syn = CGE · E_hidrochar "
         f"(CGE = CGE₀ + c_ED·(ED − 1), con CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
-        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014; CGE₀ y el techo corresponden a CGE medidas con aire, y c_ED va de 0, porque la biomasa torrefactada no mejora la CGE con aire, a 0.5, la pendiente medida con vapor; Cerone et al., 2016; Kulkarni et al., 2016) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
         f"se cubre con {heat}; el excedente se exporta "
         f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
         f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx (como NO₂) = (46/14) · N · f_NOx "

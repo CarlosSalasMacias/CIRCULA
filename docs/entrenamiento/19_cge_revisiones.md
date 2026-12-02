@@ -11,7 +11,7 @@ El de Zeng et al. (2021) era otra copia del ya usado para `c_ED_CGE` (`11_residu
 
 Lectura para CIRCULA (gasificación autotérmica con aire de hidrochar, ER 0.30):
 
-- **`CGE_0` = 0.60** queda dentro de lo que citan las fuentes con aire (67 % medido con biomasa cruda en lecho fijo;
+- (Superado por el lote 14, `21_cge_aire.md`.) **`CGE_0` = 0.60** queda dentro de lo que citan las fuentes con aire (67 % medido con biomasa cruda en lecho fijo;
   60-75 % como intervalo práctico), en el extremo bajo: es conservador. Sigue indicativo porque ninguna de las tres es
   fuente primaria con CGE medida y aire.
 - **`CGE_max` = 0.82** coincide con el extremo de gasificación con O2 y vapor (78-83 %, Frigo et al., citado en Fluids);

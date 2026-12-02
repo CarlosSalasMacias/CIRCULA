@@ -103,8 +103,11 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Hidrochar seco al gasificador, con aire y ER = 0.3 (parámetro). Aire estequiométrico (kg/kg char, fracciones
   másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
 - Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char`, con la eficiencia de gas frío
-  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60, c_ED = 0.5, acotada a
-  [0.4, 0.82] (`verified: false`; Gunarathne et al., 2014, reportan CGE máxima ≈ 80 % con hidrochar [verificar]).
+  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60 (±15 %), c_ED = 0.25
+  (intervalo 0-0.5), acotada a [0.4, 0.75]. La forma funcional es un supuesto de CIRCULA (Gunarathne et al., 2014).
+  Los valores salen de CGE medidas con aire en gasificadores autotérmicos (estado «literatura»), y c_ED va de 0 (la
+  biomasa torrefactada no mejora la CGE con aire) a 0.5 (pendiente con vapor de Zeng et al., 2021). Detalle en
+  docs/entrenamiento/21_cge_aire.md.
 - El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
   elegida (electricidad con η = 0.98, o gas natural con η = 0.90). Si sobra, se exporta como vapor y se acredita
