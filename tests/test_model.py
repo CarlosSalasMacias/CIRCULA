@@ -144,9 +144,9 @@ def test_traci_2_2_y_especiacion_ecotox():
     assert not any(cf["EP"]["verified"].values())
     p = _setup()[1]
     assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
-    mix = 0.7 * 49.839125665778596 + 0.2 * 386.8174421197062 + 0.1 * 933.0530804389432
+    mix = 0.90 * 49.839125665778596 + 0.05 * 386.8174421197062 + 0.05 * 933.0530804389432
     assert abs(float(lca.ecotox_cf_mix(p)) - mix) < 1e-9
-    bad = pipeline.Session().validate({"params": {"f_acids": 0.9}})
+    bad = pipeline.Session().validate({"params": {"f_acids": 0.8}})
     assert not bad["ok"] and any("especiación" in e for e in bad["errors"])
 
 

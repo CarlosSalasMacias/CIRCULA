@@ -39,6 +39,12 @@ jobs:
       - run: |
           mkdir -p e2e-out/repro_leiva && cd e2e-out/repro_leiva && unzip -q ../paquete_leiva2025.zip
           python -I reproduce_analysis.py --estricto
+      - run: |
+          mkdir -p e2e-out/repro_urbanowska && cd e2e-out/repro_urbanowska && unzip -q ../paquete_urbanowska2020.zip
+          python -I reproduce_analysis.py --estricto
+      - run: |
+          mkdir -p e2e-out/repro_benavente && cd e2e-out/repro_benavente && unzip -q ../paquete_benavente2017.zip
+          python -I reproduce_analysis.py --estricto
       - uses: actions/upload-artifact@v4
         if: always()
         with:

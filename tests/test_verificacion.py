@@ -1,0 +1,175 @@
+"""Verificaciones del entrenamiento (circula/verificacion.py, docs/ENTRENAMIENTO.md §3) y ajustes de parámetros.
+
+Los umbrales son los de ENTRENAMIENTO.md: MAPE < 10 %, ecotoxicidad del efluente > 90 %, energía como mayor etapa del
+GWP, GWP por t dentro de un factor 3 y Ec. 23 de Golecha y Gan con 0.00 % de diferencia. Todo se calcula con los
+valores de ``catalog.PARAMS``: ningún coeficiente se ajusta aquí.
+"""
+import itertools
+
+import numpy as np
+import pytest
+
+from circula import catalog, cases, lcca, model, pipeline, verificacion as V
+
+
+@pytest.fixture(scope="module")
+def bal():
+    return V.balances()
+
+
+@pytest.fixture(scope="module")
+def hier():
+    return V.hierarchy()
+
+
+# ---------------------------------------------------------------- 1. balances y proceso
+def test_mape_de_balances_bajo_10_por_ciento(bal):
+    assert bal["n"] == 5 and len(bal["rows"]) == 5
+    assert bal["mape"] < V.MAPE_GOAL
+    assert bal["mape_loo"] < V.MAPE_GOAL            # d₁ ajustado con el otro estudio
+    assert bal["n_trend"] == 2 and bal["mape_trend"] < V.MAPE_GOAL
+
+
+def test_d1_final_es_el_promedio_de_los_dos_estudios(bal):
+    d1 = list(bal["d1_by_study"].values())
+    assert abs(bal["d1_final"] - 0.47) < 1e-12
+    assert abs(np.mean(d1) - 0.47) < 0.01 and min(d1) < 0.47 < max(d1)
+
+
+def test_gomez_y_owsianiak_figuran_como_no_evaluables(bal):
+    names = [n for n, _ in bal["no_evaluable"]]
+    assert any("Gómez" in n for n in names) and any("Owsianiak" in n for n in names)
+    assert all(len(why) > 40 for _, why in bal["no_evaluable"])
+
+
+# ---------------------------------------------------------------- 2. jerarquía de etapas críticas
+def test_ecotoxicidad_del_efluente_supera_90_por_ciento_en_los_tres(hier):
+    assert set(hier["studies"]) and len(hier["studies"]) == 3
+    for name, r in hier["studies"].items():
+        assert r["balance_ok"], name
+        assert r["eco_share"] > V.ECOTOX_MIN_SHARE and r["pass_eco"], name
+
+
+def test_la_energia_es_la_mayor_etapa_de_proceso_del_gwp(hier):
+    for name, r in hier["studies"].items():
+        assert r["energy_top"] and r["pass_gwp"], name
+        assert r["energy_share"] > 0.5, name
+
+
+def test_gwp_por_t_de_mendecka_dentro_de_un_factor_3(hier):
+    m = hier["mendecka_gwp"]
+    assert len(m["rows"]) == 2 and 0.43 <= m["reduction"] <= 0.53
+    for r in m["rows"]:
+        assert 1 / V.GWP_FACTOR <= r["ratio"] <= V.GWP_FACTOR and r["pass"]
+    assert m["without"] > m["with"]
+
+
+def test_ranking_de_energia_es_robusto_al_factor_de_red(hier):
+    for name, sw in hier["sweep"].items():
+        assert [s["grid"] for s in sw] == V.GRID_SWEEP
+        assert all(s["energy_top"] for s in sw), name
+    # la ecotoxicidad del efluente es > 90 % en todo el barrido para España y la UE; para Arabia Saudí (calor eléctrico)
+    # lo es hasta 0.6 kg CO2-eq/kWh y baja a ~88-89 % con 0.7-0.8 (se informa en docs/VALIDACION.md, no se fuerza)
+    for name, sw in hier["sweep"].items():
+        if "Yin" in name:
+            assert all(s["pass_eco"] for s in sw if s["grid"] <= 0.6)
+            assert all(s["eco_share"] > 0.85 for s in sw)
+        else:
+            assert all(s["pass_eco"] for s in sw), name
+
+
+# ---------------------------------------------------------------- 3. LCCA
+def test_ec23_de_golecha_con_diferencia_cero():
+    g = V.golecha()
+    assert [r["R"] for r in g["rows"]] == [23.0, 50.0, 70.0]
+    for r in g["rows"]:
+        assert abs(r["diff_exact_pct"]) < 1e-9                # frente a 4/3 (el 1.33 del artículo es su redondeo)
+        assert abs(r["diff_1p33_pct"] - 100 * (4 / 3 / 1.33 - 1)) < 1e-6      # 0.25 % frente al 1.33 literal
+    assert abs(g["leiva_USD_t"] - 64.29) < 1e-9                # τ = 1 y sin retorno reproducen a Leiva-González
+
+
+def test_reparto_del_lcc_es_coherente():
+    c = V.cost_split(fast=True)
+    assert abs(sum(c["share"].values()) - 100.0) < 1e-9
+    assert c["pass"] == (c["raw_plus_capital"] >= 50.0)       # verificación cualitativa e informativa
+    assert c["raw_plus_capital"] == pytest.approx(c["share"]["CAPEX anualizado"] + c["share"]["Acopio + transporte (residuo)"])
+
+
+def test_transporte_con_tortuosidad_y_retorno():
+    base = pipeline.merge_config({})
+    p = model.build_params(base)
+    assert (p["transport_fixed_USD_t"], p["transport_USD_tkm"], p["tortuosity"], p["transport_roundtrip"]) == (4.29, 0.2, 1.35, True)
+    assert lcca.transport_cost_USD_t(p) == pytest.approx(4.29 + 0.2 * 1.35 * 30 * 2)
+    leiva = model.build_params(pipeline.merge_config(cases.config_for("leiva2025")))
+    assert lcca.transport_cost_USD_t(leiva) == pytest.approx(64.29)
+    # las emisiones de transporte usan t·km de ida con tortuosidad (τ·d), sin duplicar por el retorno
+    x = np.array([[200.0, 45.0, 7.5, 0.3, 0.2, 0.8]])
+    r1 = model.evaluate(x, p)
+    tkm = r1["F_wet_kg_h"][0] / 1000 * 30 * 1.35
+    assert r1["impact_h"]["GWP"]["transport"][0] == pytest.approx(catalog.BACKGROUND["truck"]["factors"]["GWP"] * tkm)
+
+
+# ---------------------------------------------------------------- ajustes de parámetros con evidencia (§2)
+def test_parametros_calibrados_y_su_estado():
+    P = catalog.PARAMS
+    assert P["d1"]["value"] == 0.47 and P["d1"]["status"] == "calibrated" and not P["d1"]["verified"]
+    assert "Urbanowska" in P["d1"]["source"] and "Mendecka" in P["d1"]["source"]
+    assert (P["f_acids"]["value"], P["f_furans"]["value"], P["f_phenolics"]["value"]) == (0.90, 0.05, 0.05)
+    assert P["f_furans"]["pm"] == 1.0 and P["f_phenolics"]["pm"] == 0.5
+    assert P["e_tr_kWh_kgCOD"]["value"] == 1.2 and P["e_tr_kWh_kgCOD"]["pm"] == 0.7
+    assert "0.33" in P["e_tr_kWh_kgCOD"]["source"] and "Lombardi" in P["e_tr_kWh_kgCOD"]["source"]
+    for k in ("transport_fixed_USD_t", "transport_USD_tkm", "tortuosity", "transport_roundtrip"):
+        assert P[k]["status"] == "literature" and "Golecha" in P[k]["source"]
+    bg = catalog.BACKGROUND
+    assert bg["truck"]["factors"]["GWP"] == 0.13 and bg["natural_gas"]["factors"]["GWP"] == 0.067
+    assert bg["truck"]["literature_cats"] == ["GWP"] and "Taskhiri" in bg["natural_gas"]["source"]
+    assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative"}
+    assert catalog.STATUS_LABELS["calibrated"] == "calibrado con datos publicados"
+    cat = pipeline.Session().catalog()
+    assert {"d1", "f_acids", "tortuosity"} <= set(cat["backed_params"])
+
+
+def test_monte_carlo_mantiene_la_suma_de_especiacion():
+    cfg = pipeline.merge_config({"uncertainty": {"n_mc": 400}})
+    p = model.build_params(cfg)
+    x = np.array([200.0, 45.0, 7.5, 0.3, 0.2, 0.8])
+    r = pipeline.monte_carlo_at(cfg, p, x, "GWP")
+    s = r["samples"]
+    assert r["pm"]["f_furans"] == 1.0 and r["pm"]["f_phenolics"] == 0.5
+    assert np.all(1.0 - s["f_furans"] - s["f_phenolics"] >= 0) and r["infeasible_frac"] <= 0.05
+
+
+@pytest.mark.parametrize("fid", list(catalog.FEEDSTOCKS))
+def test_d1_calibrado_no_rompe_la_coherencia_energetica_en_el_dominio(fid):
+    """Con d₁ = 0.47 la coherencia del HHV del líquido y los balances elementales pasan en todo el dominio."""
+    rng = np.random.default_rng(0)
+    lo = np.array([180, 30, 5, 0, 0, 0.5])
+    hi = np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = np.vstack([lo + (hi - lo) * rng.random((500, 6)), np.array(list(itertools.product(*zip(lo, hi))))])
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": fid}}))
+    assert p["d1"] == 0.47
+    R = model.evaluate(X, p, with_lca_lcca=False)
+    assert np.all(R["cons"]["HHV_coherence"] <= 1e-9), fid
+    assert np.all(R["cons"]["liq_elements"] <= 1e-9) and np.all(R["cons"]["HHV_liq_low"] <= 1e-9)
+    assert np.all(R["cons"]["HHV_liq_high"] <= 1e-9) and np.all(R["cons"]["EY"] <= 1e-9)
+    assert R["elem_err_pct"].max() < 0.1 and R["comp_sum_err"].max() < 1e-6
+
+
+def test_eta_tr_cero_es_efluente_sin_tratar():
+    cfg = pipeline.merge_config({"process": {"bounds": {"eta_tr": [0, 0]}}})
+    assert pipeline.validate_config(cfg)[0] == []
+    p = model.build_params(cfg)
+    R = model.evaluate(np.array([[200.0, 45.0, 7.5, 0.3, 0.2, 0.0]]), p)
+    assert R["W_tr_kWh_h"][0] == 0 and R["COD_removed_kg_h"][0] == 0 and R["capex_USD"]["effluent_plant"][0] == 0
+    assert R["cost_h"]["effluent_reagents"][0] == 0 and R["org_res_kg_h"][0] == pytest.approx(R["DOC_kg_h"][0])
+    assert model.check_balances(R)["closed"]
+
+
+# ---------------------------------------------------------------- informe
+def test_main_escribe_validacion_md(tmp_path):
+    out = tmp_path / "VALIDACION.md"
+    assert V.main(out, fast=True, with_repro=False) == 0
+    txt = out.read_text(encoding="utf-8")
+    for s in ("## 1. Balances y proceso", "## 2. Jerarquía de etapas críticas", "## 3. LCCA", "## 4. Reproducibilidad",
+              "MAPE", "Gómez et al. (2019)", "Owsianiak et al. (2016)", "Golecha", "Wang", "indicativas"):
+        assert s in txt, s

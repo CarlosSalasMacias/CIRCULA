@@ -16,7 +16,8 @@ gasificación.
 ## Qué hace
 
 1. **Residuo:** siete residuos precargados y editables (raquis de banano, cáscara de cacao, cascarilla de café,
-   cascarilla de arroz, estiércol bovino, gallinaza y la mezcla del caso de validación Leiva-González et al., 2025). Si falta la
+   cascarilla de arroz, estiércol bovino, gallinaza y la mezcla del caso de validación Leiva-González et al., 2025), más el
+   digestato agrícola del caso Urbanowska et al. (2020) y el proxy de orujo de oliva del caso Benavente et al. (2017). Si falta la
    calorimetría, el HHV se estima con Channiwala & Parikh (2002).
 2. **Modelo no lineal de proceso:** severidad hidrotermal (log R₀), rendimiento y densificación energética del
    hidrochar, presión de saturación (IAPWS), integración térmica con penalización del área del intercambiador
@@ -53,9 +54,19 @@ muestra su cita con DOI, las diferencias de alcance y la procedencia de cada par
 supuesto de CIRCULA). Al ejecutar, los resultados y el borrador incluyen la tabla **CIRCULA frente al estudio
 publicado** (Table 5), con la razón CIRCULA/publicado y un veredicto ✓/✗ según un factor de tolerancia. Si se edita
 cualquier campo después de cargar el caso, la configuración queda marcada como **modificada** y la comparación se
-informa sin veredicto, porque ya no es una validación. En la línea de comandos: `python run_cli.py --caso leiva2025`.
+informa sin veredicto, porque ya no es una validación. En la línea de comandos: `python run_cli.py --caso leiva2025` (también `urbanowska2020` y `benavente2017`).
 
-Casos disponibles: `leiva2025` (Leiva-González et al., 2025; ficha en [docs/CASOS.md](docs/CASOS.md)).
+Casos disponibles (exactamente tres; fichas en [docs/CASOS.md](docs/CASOS.md)):
+
+| Caso | Qué valida | Residuo |
+|---|---|---|
+| `leiva2025` | ACV + LCCA de HTC + gasificación (Chile); costo e impactos por hora | mezcla de referencia |
+| `urbanowska2020` | el proceso HTC y su efluente (HHV del hidrochar, humedad tras prensado, DQO), 200 °C y 270 min, punto único | digestato agrícola |
+| `benavente2017` | energía por kg y etapas críticas del ACV (calor, electricidad, ecotoxicidad por la descarga líquida, energía como etapa dominante del GWP) | orujo de almazara (proxy de orujo de oliva) |
+
+Cada métrica publicada se compara con uno de tres criterios: razón CIRCULA/publicado dentro de un factor (`ratio`), participación
+de una etapa por encima de un umbral (`min_share`) o etapa de mayor impacto (`top_stage`); la interfaz, la Table 5 del borrador y el
+paquete muestran el criterio y el veredicto.
 
 Un caso es **solo datos** en `circula/cases.py`; la interfaz, el pipeline y el borrador lo leen del catálogo.
 Plantilla para añadir otro:
@@ -91,6 +102,21 @@ Plantilla para añadir otro:
 `point` admite `compromise`, `base`, `min_f1` y `min_f2`. `tests/test_casos.py` recorre todos los casos de `CASES`
 (esquema, validez de la configuración y ejecución completa), de modo que un caso nuevo queda cubierto sin escribir
 tests.
+
+## Entrenamiento y validación
+
+CIRCULA se calibró y se verifica con 12 estudios publicados (diseño y decisiones en [docs/ENTRENAMIENTO.md](docs/ENTRENAMIENTO.md); las
+extracciones, con su página, en `docs/entrenamiento/`). Solo se aplicaron los ajustes con evidencia: el coeficiente de
+densificación energética d₁ = 0.47 (Urbanowska et al., 2020, y Mendecka et al., 2020), la especiación del efluente 0.90/0.05/0.05
+(Urbanowska y Corvalán et al., 2021), el transporte con tortuosidad e ida y vuelta (Golecha y Gan, 2016) y los factores de
+camión y gas natural (Taskhiri et al., 2019). Esos parámetros se muestran como **«calibrado con datos publicados»** (o «de literatura»)
+en la interfaz y en la Table 2 del borrador. Los estudios que no son casos del selector (Mendecka, Lombardi, Yin, Corvalán,
+Gómez, Owsianiak, Golecha, Wang, Taskhiri y Pandey) son bibliografía de entrenamiento.
+
+`python run_cli.py --verificar` calcula las verificaciones y escribe [docs/VALIDACION.md](docs/VALIDACION.md): balances y proceso
+(MAPE con validación cruzada), jerarquía de etapas críticas de Benavente, Mendecka y Yin, LCCA (Ec. 23 de Golecha y Gan y reparto del
+LCC) y la salida de `reproduce_analysis.py --estricto`. `tests/test_verificacion.py` aplica los umbrales. Lo que no coincide o no
+se puede evaluar se declara en ese documento.
 
 ## Trazabilidad de los datos
 
@@ -141,7 +167,9 @@ git push origin v0.1.0
 - [docs/PLAN.md](docs/PLAN.md): plan del proyecto (revisado).
 - [docs/MODELO.md](docs/MODELO.md): ecuaciones y supuestos del Módulo 1.
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): arquitectura y contrato interno.
-- [docs/CASOS.md](docs/CASOS.md): casos de validación frente a estudios publicados.
+- [docs/CASOS.md](docs/CASOS.md): casos de validación frente a estudios publicados (tres).
+- [docs/ENTRENAMIENTO.md](docs/ENTRENAMIENTO.md): diseño del entrenamiento y la validación (papel de cada estudio, ajustes, verificaciones).
+- [docs/VALIDACION.md](docs/VALIDACION.md): resultados de las verificaciones (generado con `python run_cli.py --verificar`).
 - [docs/REFERENCIAS.md](docs/REFERENCIAS.md): referencias metodológicas (APA 7).
 
 ## Cómo citar

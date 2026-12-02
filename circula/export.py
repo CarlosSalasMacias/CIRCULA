@@ -330,9 +330,9 @@ def tables_csv(R):
     out["cost_breakdown.csv"] = _csv([[catalog.COST_LABELS[k], v] for k, v in cf.items()],
                                      ["item", f"USD per {plotting.fu_label(R['fu'])}"])
     out["parameters.csv"] = _csv(
-        [[k, R["p"][k], pr["unit"], pr["label_en"], pr["source"], pr["verified"], pr["uncertain"],
+        [[k, R["p"][k], pr["unit"], pr["label_en"], pr["source"], pr["verified"], pr["status"], pr["uncertain"],
           R["mc"]["pm"].get(k, "")] for k, pr in catalog.PARAMS.items()],
-        ["parameter", "value_used", "unit", "label", "source", "verified", "uncertain", "pm_used"])
+        ["parameter", "value_used", "unit", "label", "source", "verified", "status", "uncertain", "pm_used"])
     out["unverified_items.csv"] = _csv(R["unverified"], ["kind", "key", "label", "source"])
     val = R.get("validation")
     if val:      # comparación con el estudio publicado del caso de validación (cifras completas, sin redondeo)

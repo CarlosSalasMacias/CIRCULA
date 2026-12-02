@@ -64,3 +64,42 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
    al. (2013) como verificación cualitativa (materia prima + capital ≈ 80 % del costo), en USD.
 4. **Reproducibilidad.** Con seed = 42, la aplicación web y `reproduce_analysis.py --estricto` deben dar 0.00 % de
    diferencia en el frente de Pareto y en los intervalos de Monte Carlo (CI).
+
+## 4. Estado de la implementación
+
+Todo lo anterior está implementado: parámetros en `circula/catalog.py` (con estado `calibrated` y `literature`), los tres casos
+del selector en `circula/cases.py`, las verificaciones en `circula/verificacion.py` (`python run_cli.py --verificar`) y sus
+umbrales en `tests/test_verificacion.py`. Los resultados están en [VALIDACION.md](VALIDACION.md) y la ficha de cada caso en
+[CASOS.md](CASOS.md). Aclaraciones surgidas al implementar:
+
+- **ED y d₁.** ED se compara con el cociente de HHV publicado (23.63/19.74 y 27.82/21.83) con la ED daf del modelo, que es con lo
+  que se calibró d₁; el rendimiento másico de Mendecka se compara en base seca con las cenizas retenidas (`Y_db`).
+- **Ec. 23 de Golecha y Gan.** El coeficiente 1.33 del artículo es el redondeo de 4/3: la diferencia es 0.00 % frente a 4/3 y
+  0.25 % frente al 1.33 literal (`VALIDACION.md` §3.1).
+- **Condiciones de los casos de un solo punto.** Urbanowska y Benavente fijan los seis rangos a un punto; el «frente» tiene una
+  solución y el borrador lo dice (no «frente degenerado»).
+- **Redes ES, EU y SA** (0.17, 0.25 y 0.57 kg CO2-eq/kWh): indicativas, con fuente pendiente, solo para la verificación de la
+  jerarquía; las demás categorías de cada red se escalan con el GWP.
+
+## 5. Cifras contrastadas con los PDF (implementación)
+
+Al implementar se contrastaron con el PDF original las cifras que usan los parámetros, los casos y las verificaciones (`pdftotext` y
+lectura de la imagen de la Fig. 3 de Urbanowska). Las cifras de los casos siguen con `verified: false` hasta que el revisor las
+contraste por su cuenta.
+
+| Estudio | Cifra | Resultado |
+|---|---|---|
+| Urbanowska (2020), Tabla 1, p. 5 | 91.34, 59.67, 63.6, 8.1, 19.74, C/H/O 44.63/6.99/44.52 (crudo); 51.32, 9.7, 23.63 (tras HTC) | coincide; la base del HHV no se declara |
+| Urbanowska (2020), pp. 3 y 5 | 270 min (p. 3) y 150 min (p. 5); agua/biomasa seca 12:1 (p. 3) | coincide; **el HTC se hizo con digestato SECO y agua destilada** (p. 3) |
+| Urbanowska (2020), Tabla 2, p. 6 y Fig. 3, p. 7 | DQO 31 650 mg/L, N-NH4 700 mg/L, pH 6.3; ácido acético ~0.65, hidroxiacetona ~0.16, 3-piridinol ~0.26, fenol ~0.005, guayacol ~0.03 g/L; UF de 10 kDa hasta 30 % | coincide |
+| Benavente (2017), Tabla 4, p. 2642 | T.3.225: calor consumido 2.01 MJ/kg, electricidad consumida 0.03 kWh/kg | coincide; el calor total incluye el secado (T.1 sin HTC: 3 MJ/kg) |
+| Benavente (2017), p. 2637 y p. 2644 | «> 65 %» de agua; 99 % de la ecotoxicidad por los metales Zn y Cu del líquido; electricidad del HTC 8.3 % del GWP | coincide (el 99 % es de metales, que CIRCULA no modela) |
+| Benavente (2017), Tabla 3, p. 2641 | «recuperación de calor 56 %» | **no coincide con el uso del diseño**: es la eficiencia de recuperación de calor de referencia del incinerador (SA3), no un ε del HTC |
+| Mendecka (2020), Tablas 2 y 3, p. 5508 | C/H/N/O 52.47/6.25/1.53/36.75; HHV 21.83 y 27.82; SY 0.422; 260 °C, 180 min, 1:6 | coincide (las dos tablas están en la p. 5508, no en la 5509) |
+| Mendecka (2020), p. 5513 | GWP 0.468–1.024 kg CO2-eq/kg OP | coincide; es el rango sobre 260–305 °C y con/sin recuperación, sin asignar extremos a escenarios |
+| Golecha y Gan (2016), Tabla 2, p. 325 y Ec. 23, p. 326 | FC 4.29 USD/t, β 0.20, τ₀ 1.35; VTC = 1.33·τ₀·β·R(1−ρR)/(1−δR) | coincide |
+| Taskhiri (2019), Tabla 7, p. 309 | camión 0.13 kg CO2-eq/t·km, gas natural 0.067 kg CO2-eq/MJ | coincide |
+| Lombardi (2023), Tabla 1, p. 186 | hidrochar 450/430/422, 408/403/368, 384 kg/t | coincide |
+| Corvalán (2021), inventario (p. 30 del PDF) | acético 29.07 kg, fenol 1.95 kg, DQO 444.6 kg por t | coincide (la extracción decía p. 31–32) |
+
+No contrastadas (no se usan en ningún parámetro ni verificación): Gómez (2019), Owsianiak (2016), Yin (2023), Wang (2013) y Pandey (2019).

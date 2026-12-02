@@ -192,3 +192,70 @@ def test_sin_caso_no_hay_validacion_ni_table5():
 def test_caso_desconocido_da_error():
     r = pipeline.Session().validate({"case_id": "no_existe"})
     assert not r["ok"] and any("Caso de validación desconocido" in e for e in r["errors"])
+
+
+# ---------------------------------------------------------------- entrenamiento: los tres casos del selector
+def test_el_selector_tiene_exactamente_tres_casos():
+    assert IDS == ["leiva2025", "urbanowska2020", "benavente2017"]
+    assert set(pipeline.Session().catalog()["cases"]) == set(IDS)
+
+
+def test_leiva_fija_transporte_sin_tortuosidad_ni_retorno_y_lo_dice():
+    c = cases.CASES["leiva2025"]
+    cfg = pipeline.merge_config(cases.config_for("leiva2025"))
+    assert cfg["lca"]["tortuosity"] == 1.0 and cfg["lca"]["transport_roundtrip"] is False
+    pv = {p["key"]: p for p in c["provenance"]}
+    assert "64.29" in pv["lca.tortuosity"]["note"] and "Golecha" in pv["lca.tortuosity"]["note"]
+    assert any("Golecha" in t and "64.29" in t for t in c["scope_notes"])
+    assert pipeline.Session().catalog()["cases"]["leiva2025"]["provenance"][0]["key"]
+
+
+def test_urbanowska_punto_unico_y_datos_del_articulo():
+    c = cases.CASES["urbanowska2020"]
+    cfg = pipeline.merge_config(cases.config_for("urbanowska2020"))
+    b = cfg["process"]["bounds"]
+    assert all(v[0] == v[1] for v in b.values())
+    assert (b["T_htc_C"][0], b["t_htc_min"][0], b["water_ratio"][0], b["eta_tr"][0]) == (200, 270, 12, 0)
+    props = pipeline.effective_feedstock_props(cfg)
+    assert props["moisture_pct"] == 91.34 and props["VM_pct"] == 63.6 and props["ash_pct"] == 8.1
+    assert abs(props["FC_pct"] - 28.3) < 1e-9 and props["HHV_MJ_kg"] == 19.74
+    daf = 1 - 0.081
+    assert abs(props["C_pct"] - 44.63 * daf) < 1e-6 and abs(props["N_pct"] + props["S_pct"] - 3.86 * daf) < 1e-6
+    assert not c["verified"] and c["tolerance"] > 1
+    notes = " ".join(c["scope_notes"])
+    for s in ("270 min en la p. 3 y 150 min en la p. 5", "log R₀ = 5.38", "30 % de la DQO", "supone seca"):
+        assert s in notes, s
+    tm = {r["key"]: r for r in c["reported"]}
+    assert (tm["hhv_char"]["value"], tm["cake_moisture"]["value"], tm["cod_purge"]["value"]) == (23.63, 51.32, 31650.0)
+    assert tm["nh4_purge"]["like_for_like"] is False
+    out = pipeline.Session().run(_fast_cfg("urbanowska2020"))
+    assert any("Punto de operación único" in w for w in out["warnings"])
+    assert not any("degenerado" in w for w in out["warnings"])
+
+
+def test_benavente_metricas_de_jerarquia_y_veredicto():
+    c = cases.CASES["benavente2017"]
+    kinds = {r["key"]: r.get("kind", "ratio") for r in c["reported"]}
+    assert kinds["ecotox_effluent_share"] == "min_share" and kinds["gwp_top_stage"] == "top_stage"
+    S = pipeline.Session()
+    out = S.run(_fast_cfg("benavente2017"))
+    rows = {r["key"]: r for r in out["validation"]["rows"]}
+    assert rows["ecotox_effluent_share"]["within"] is True and rows["ecotox_effluent_share"]["circula"] >= 0.99
+    assert rows["gwp_top_stage"]["within"] is True and rows["gwp_top_stage"]["circula"] == 1.0
+    assert rows["gwp_top_stage"]["detail"] and rows["ecotox_effluent_share"]["ratio"] is None
+    assert rows["heat_consumed"]["unit"] == "MJ/kg" and rows["elec_consumed"]["unit"] == "kWh/kg"
+    t5 = out["tables"]["table5_validation"]
+    assert "Comparison" in t5["columns"] and any("stage ranked first" in str(r) for r in t5["rows"])
+    assert S.R["p"]["moisture_pct"] == 65.0
+    assert S.R["cfg"]["process"]["bounds"]["eta_tr"] == [0, 0] and S.R["cfg"]["process"]["bounds"]["heat_recovery"] == [0, 0]
+
+
+def test_el_esquema_valida_los_tipos_de_comparacion(monkeypatch):
+    base = copy.deepcopy(cases.CASES["benavente2017"])
+    bad = copy.deepcopy(base)
+    next(r for r in bad["reported"] if r["key"] == "ecotox_effluent_share")["denominator"] = "NO_EXISTE"
+    next(r for r in bad["reported"] if r["key"] == "gwp_top_stage")["stages"] = ["transport"]
+    bad["reported"][0]["kind"] = "otro"
+    monkeypatch.setitem(cases.CASES, "x", bad)
+    errs = pipeline.check_case("x")
+    assert any("denominator" in e for e in errs) and any("top_stage" in e for e in errs) and any("kind" in e for e in errs)

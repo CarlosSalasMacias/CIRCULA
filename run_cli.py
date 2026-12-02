@@ -1,6 +1,7 @@
 """Ejecución local de CIRCULA: python run_cli.py config_ejemplo.json [--salida resultados]
 
 Caso de validación publicado:  python run_cli.py --caso leiva2025   (ids en circula/cases.py)
+Verificaciones del entrenamiento: python run_cli.py --verificar   (escribe docs/VALIDACION.md)
 
 Guarda en la carpeta de salida: resumen.json, figuras PNG, borrador .docx y el paquete .zip de reproducibilidad.
 """
@@ -18,7 +19,12 @@ def main():
     ap.add_argument("--salida", default="resultados", help="carpeta de salida (por defecto: resultados)")
     ap.add_argument("--caso", default=None, choices=list(cases.CASES),
                     help="caso de validación (estudio publicado): carga todos sus parámetros y compara los resultados")
+    ap.add_argument("--verificar", action="store_true",
+                    help="ejecuta las verificaciones del entrenamiento y escribe docs/VALIDACION.md (circula/verificacion.py)")
     args = ap.parse_args()
+    if args.verificar:
+        from circula import verificacion
+        return verificacion.main()
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if args.config else {}
     if args.caso:
         cfg = {**cases.config_for(args.caso), **{k: v for k, v in cfg.items() if k in ("case_modified",)}}

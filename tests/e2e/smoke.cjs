@@ -1,7 +1,7 @@
 // Prueba de humo en un navegador real (Chromium + Playwright): carga la aplicación, espera a que Pyodide esté
-// listo, ejecuta el análisis por defecto y descarga el borrador Word y el paquete .zip. Después elige el caso de
-// validación leiva2025, comprueba la tarjeta del caso, ejecuta y exige la tabla «CIRCULA frente al estudio publicado»
-// con veredictos; edita un campo y comprueba el aviso de caso modificado.
+// listo, ejecuta el análisis por defecto y descarga el borrador Word y el paquete .zip. Después recorre los tres casos del
+// selector (leiva2025, urbanowska2020, benavente2017): comprueba la tarjeta del caso, ejecuta y exige la tabla «CIRCULA
+// frente al estudio publicado» con veredictos; edita un campo y comprueba el aviso de caso modificado.
 //   node tests/e2e/smoke.cjs [carpeta_del_sitio]
 // En CI usa el CDN de Pyodide y PyPI reales. Si se define PYODIDE_DIR (distribución completa de Pyodide 0.27.7) y
 // WHEELS_DIR (rueda de python-docx), sirve ambos en local, sin red.
@@ -67,43 +67,61 @@ const srv = http.createServer((req, res) => {
     const size = fs.statSync(f).size; console.log('downloaded', out, size);
     if (size < 10000) { console.log('FAIL: archivo demasiado pequeño'); process.exit(1); }
   }
-  // ---- caso de validación (todo viene de catalog().cases)
+  // ---- casos de validación (todo viene de catalog().cases): el selector tiene exactamente los tres casos
   const sel = page.locator('#case-select');
   const opts = await sel.locator('option').allInnerTexts();
-  if (!opts.some((o) => /Ninguno/.test(o)) || !opts.some((o) => /Leiva/.test(o))) { console.log('FAIL: selector de casos', opts); process.exit(1); }
+  if (!opts.some((o) => /Ninguno/.test(o)) || opts.length !== 4 || !opts.some((o) => /Leiva/.test(o))
+      || !opts.some((o) => /Urbanowska/.test(o)) || !opts.some((o) => /Benavente/.test(o))) { console.log('FAIL: selector de casos', opts); process.exit(1); }
+  const CASES = [
+    { id: 'leiva2025', short: /Leiva-González et al\. \(2025\)/, doi: '10.18686/cest493', feed: 300, minRows: 10 },
+    { id: 'urbanowska2020', short: /Urbanowska et al\. \(2020\)/, doi: '10.3390/en13010262', feed: 1000, minRows: 4 },
+    { id: 'benavente2017', short: /Benavente et al\. \(2017\)/, doi: '10.1016/j.jclepro.2016.11.013', feed: 1000, minRows: 5 },
+  ];
+  for (const C of CASES) {
+    await sel.selectOption(C.id);
+    await page.waitForSelector('#case-card:not([hidden])', { timeout: 10000 });
+    const card = await page.locator('#case-card').innerText();
+    if (!C.short.test(card) || !/Diferencias de alcance/.test(card) || !/Procedencia/.test(card) || !/calibrados con datos publicados/.test(card)) { console.log('FAIL: tarjeta del caso', C.id, card.slice(0, 400)); process.exit(1); }
+    if (!(await page.locator(`#case-card a[href="https://doi.org/${C.doi}"]`).count())) { console.log('FAIL: DOI enlazado', C.id); process.exit(1); }
+    if (await page.locator('#case-mod').isVisible()) { console.log('FAIL: el caso recién cargado figura como modificado', C.id); process.exit(1); }
+    const feed = await page.locator('input[data-key="process.feed_kg_h"]').inputValue();
+    if (Number(feed) !== C.feed) { console.log('FAIL: no se aplicó la alimentación del caso', C.id, feed); process.exit(1); }
+    await page.locator('#case-card details summary').first().click();
+    await page.screenshot({ path: path.join(OUT, `case_card_${C.id}.png`), fullPage: true });
+    await page.waitForTimeout(1500);
+    const t2 = Date.now();
+    await run.click();
+    try {
+      await page.waitForFunction((short) => {
+        const h = document.querySelector('#validation .validation h3');
+        return h && h.innerText.includes(short) && document.querySelectorAll('#validation tbody tr').length > 0;
+      }, C.short.source.includes('Leiva') ? 'Leiva' : C.short.source.includes('Urbanowska') ? 'Urbanowska' : 'Benavente', { timeout: 300000 });
+    } catch (e) { console.log('NO VALIDATION TABLE', C.id); console.log(logs.slice(-30).join('\n')); await page.screenshot({ path: path.join(OUT, `fail_${C.id}.png`), fullPage: true }); process.exit(1); }
+    console.log(C.id, 'run in', (Date.now() - t2) / 1000, 's');
+    const nrows = await page.locator('#validation tbody tr').count();
+    const marks = await page.locator('#validation .vok, #validation .vno').count();
+    const vtxt = await page.locator('#validation').innerText();
+    if (nrows < C.minRows || marks < C.minRows - 1 || !/dentro|fuera/.test(vtxt) || !/Equivalencia/.test(vtxt) || !/Avisos de alcance/.test(vtxt)) { console.log('FAIL: tabla de validación', C.id, nrows, marks); process.exit(1); }
+    if (/modificada por el usuario/.test(vtxt)) { console.log('FAIL: caso sin modificar presentado como modificado', C.id); process.exit(1); }
+    if (C.id === 'benavente2017' && (!/participación ≥ umbral publicado/.test(vtxt) || !/etapa de mayor impacto/.test(vtxt))) { console.log('FAIL: métricas de jerarquía sin criterio', vtxt.slice(0, 600)); process.exit(1); }
+    console.log(C.id, 'validation table rows', nrows, 'with verdict', marks);
+    await page.locator('#validation').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, `validation_${C.id}.png`), fullPage: true });
+    await page.locator('#validation').screenshot({ path: path.join(OUT, `validation_table_${C.id}.png`) });
+    const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /Word/ }).click()]);
+    const f2 = path.join(OUT, `borrador_${C.id}.docx`); await dl2.saveAs(f2);
+    console.log('downloaded', `borrador_${C.id}.docx`, fs.statSync(f2).size);
+    // paquete generado en el navegador (CI lo reproduce en CPython con --estricto)
+    const [dl3] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /zip/ }).click()]);
+    const f3 = path.join(OUT, `paquete_${C.id}.zip`); await dl3.saveAs(f3);
+    console.log('downloaded', `paquete_${C.id}.zip`, fs.statSync(f3).size);
+  }
+  // el estado «calibrado» se muestra en los parámetros avanzados del formulario
+  await page.evaluate(() => document.querySelectorAll('details.group').forEach((d) => (d.open = true)));
+  const adv = await page.locator('.field[data-key="params.d1"]').innerText();
+  if (!/calibrado con datos publicados/.test(adv)) { console.log('FAIL: estado calibrado de d1 no visible', adv); process.exit(1); }
   await sel.selectOption('leiva2025');
   await page.waitForSelector('#case-card:not([hidden])', { timeout: 10000 });
-  const card = await page.locator('#case-card').innerText();
-  if (!/Leiva-González et al\. \(2025\)/.test(card) || !/Diferencias de alcance/.test(card) || !/Procedencia/.test(card)) { console.log('FAIL: tarjeta del caso', card); process.exit(1); }
-  if (!(await page.locator('#case-card a[href="https://doi.org/10.18686/cest493"]').count())) { console.log('FAIL: DOI enlazado'); process.exit(1); }
-  if (await page.locator('#case-mod').isVisible()) { console.log('FAIL: el caso recién cargado figura como modificado'); process.exit(1); }
-  const feed = await page.locator('input[data-key="process.feed_kg_h"]').inputValue();
-  if (Number(feed) !== 300) { console.log('FAIL: no se aplicó la alimentación del caso', feed); process.exit(1); }
-  await page.locator('#case-card details summary').click();
-  await page.screenshot({ path: path.join(OUT, 'case_card.png'), fullPage: true });
-  await page.waitForTimeout(1500);
-  const t2 = Date.now();
-  await run.click();
-  try {
-    await page.waitForSelector('#validation .validation table tbody tr', { timeout: 300000 });
-  } catch (e) { console.log('NO VALIDATION TABLE'); console.log(logs.slice(-30).join('\n')); await page.screenshot({ path: path.join(OUT, 'fail_case.png'), fullPage: true }); process.exit(1); }
-  console.log('case run in', (Date.now() - t2) / 1000, 's');
-  const nrows = await page.locator('#validation tbody tr').count();
-  const marks = await page.locator('#validation .vok, #validation .vno').count();
-  const vtxt = await page.locator('#validation').innerText();
-  if (nrows < 10 || marks < 10 || !/dentro|fuera/.test(vtxt) || !/Equivalencia/.test(vtxt) || !/Avisos de alcance/.test(vtxt)) { console.log('FAIL: tabla de validación', nrows, marks); process.exit(1); }
-  if (/modificada por el usuario/.test(vtxt)) { console.log('FAIL: caso sin modificar presentado como modificado'); process.exit(1); }
-  console.log('validation table rows', nrows, 'with verdict', marks);
-  await page.locator('#validation').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(OUT, 'validation.png'), fullPage: true });
-  await page.locator('#validation').screenshot({ path: path.join(OUT, 'validation_table.png') });
-  const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /Word/ }).click()]);
-  const f2 = path.join(OUT, 'borrador_caso.docx'); await dl2.saveAs(f2);
-  console.log('downloaded borrador_caso.docx', fs.statSync(f2).size);
-  // paquete del caso leiva2025 generado en el navegador (CI lo reproduce en CPython con --estricto)
-  const [dl3] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: /zip/ }).click()]);
-  const f3 = path.join(OUT, 'paquete_leiva2025.zip'); await dl3.saveAs(f3);
-  console.log('downloaded paquete_leiva2025.zip', fs.statSync(f3).size);
   // editar un campo marca el caso como modificado
   await page.evaluate(() => document.querySelectorAll('details.group').forEach((d) => (d.open = true)));
   await page.locator('input[data-key="process.feed_kg_h"]').fill('350');

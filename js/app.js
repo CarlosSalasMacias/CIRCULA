@@ -220,8 +220,13 @@ function renderCaseCard() {
     const o = f && f.type === "select" ? optionsFor(f).find((x) => String(x.value) === String(p.value)) : null;
     return o ? o.label : p.value;
   };
+  const sl = state.catalog.status_labels || {};
+  const chip = (p) => p.param_status ? ` <span class="tag ok">${esc(sl[p.param_status] || p.param_status)}</span>` : "";
   const rows = c.provenance.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${esc(fmtVal(shown(p), units[p.key] || ""))}</td>
-    <td>${p.origin === "article" ? `Artículo: ${esc(p.source)}` : "Supuesto de CIRCULA"}</td><td>${esc(p.note || "")}</td></tr>`).join("");
+    <td>${p.origin === "article" ? `Artículo: ${esc(p.source)}` : "Supuesto de CIRCULA"}${chip(p)}</td><td>${esc(p.note || "")}</td></tr>`).join("");
+  const bp = Object.values(state.catalog.backed_params || {});
+  const brows = bp.map((q) => `<tr><td>${esc(q.label)}</td><td class="num">${esc(fmtVal(q.value, q.unit))}</td>
+    <td><span class="tag ok">${esc(sl[q.status] || q.status)}</span></td><td>${esc(q.source)}</td></tr>`).join("");
   card.innerHTML = `<h3>${esc(c.short)}</h3>
     <p>${esc(c.title)}</p>
     <p class="cite">${citeHtml(c.citation)}<br>DOI: <a href="https://doi.org/${esc(c.doi)}" target="_blank" rel="noopener">${esc(c.doi)}</a>
@@ -230,7 +235,9 @@ function renderCaseCard() {
     <b>Diferencias de alcance</b><ul>${c.scope_notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
     <details><summary>Procedencia de los parámetros (${art} del artículo, ${c.provenance.length - art} supuestos de CIRCULA)</summary>
       <div class="tbl"><table><thead><tr><th>Parámetro</th><th>Valor cargado</th><th>Origen</th><th>Nota</th></tr></thead><tbody>${rows}</tbody></table></div></details>
-    <p class="hint">Se comparan ${c.reported.length} resultados publicados (factor de tolerancia ${esc(c.tolerance)}).</p>`;
+    <details><summary>Parámetros del modelo calibrados con datos publicados o de literatura (${bp.length}; comunes a todos los casos)</summary>
+      <div class="tbl"><table><thead><tr><th>Parámetro</th><th>Valor</th><th>Estado</th><th>Fuente</th></tr></thead><tbody>${brows}</tbody></table></div></details>
+    <p class="hint">Se comparan ${c.reported.length} resultados publicados (factor de tolerancia ${esc(c.tolerance)} en las métricas de magnitud).</p>`;
   card.hidden = false;
 }
 
@@ -341,13 +348,15 @@ function renderValidation(v) {
   const box = $("validation");
   if (!v) { box.innerHTML = ""; return; }
   const verdict = (r) => r.within === true ? `<span class="vok">✓ dentro</span>` : r.within === false ? `<span class="vno">✗ fuera</span>` : `<span class="vna">sin veredicto</span>`;
+  const crit = (r) => r.kind === "min_share" ? "participación ≥ umbral publicado" : r.kind === "top_stage" ? "etapa de mayor impacto"
+    : `razón dentro de un factor ${fmtNum(r.tolerance ?? v.tolerance)}`;
   const rows = v.rows.map((r) => `<tr><td>${esc(r.label)}${r.like_for_like ? "" : " <i>(no equivalente)</i>"}</td>
     <td class="num">${esc(fmtNum(r.circula))}</td><td class="num">${esc(fmtNum(r.published))}</td><td>${esc(r.unit)}</td>
-    <td class="num">${r.ratio == null ? "—" : esc(fmtNum(r.ratio))}</td><td>${verdict(r)}</td>
+    <td class="num">${r.ratio == null ? "—" : esc(fmtNum(r.ratio))}</td><td>${verdict(r)}<br><small>${esc(crit(r))}${r.detail ? `: ${esc(r.detail)}` : ""}</small></td>
     <td class="eq">${esc(r.equivalence)}</td><td>${esc(r.page)}</td></tr>`).join("");
   box.innerHTML = `<div class="validation"><h3>CIRCULA frente al estudio publicado: ${esc(v.short)}</h3>
-    <div class="banner ${v.modified ? "mod" : ""}">${esc(v.message)}${v.modified ? "" : ` Criterio: razón CIRCULA/publicado entre 1/${esc(v.tolerance)} y ${esc(v.tolerance)}.`}</div>
-    <div class="tbl"><table><thead><tr><th>Métrica (por hora)</th><th>CIRCULA</th><th>Publicado</th><th>Unidad</th><th>Razón</th><th>Veredicto</th><th>Equivalencia</th><th>Página</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="banner ${v.modified ? "mod" : ""}">${esc(v.message)}</div>
+    <div class="tbl"><table><thead><tr><th>Métrica (base indicada)</th><th>CIRCULA</th><th>Publicado</th><th>Unidad</th><th>Razón</th><th>Veredicto</th><th>Equivalencia</th><th>Página</th></tr></thead><tbody>${rows}</tbody></table></div>
     <b>Avisos de alcance</b><ul>${v.scope_notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
     <p class="hint">${citeHtml(v.citation)}</p></div>`;
 }

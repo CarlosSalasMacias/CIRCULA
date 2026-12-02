@@ -90,9 +90,11 @@ def unverified_items(cfg):
                 items.append(("TRACI", f"{cat}.{sub}", f"TRACI {cat}: {sub}", info["source"]))
     for k, b in catalog.BACKGROUND.items():
         if not b["verified"]:
-            items.append(("segundo plano", k, b["label"], b["source"]))
+            lit = b.get("literature_cats") or []
+            lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "")
+            items.append(("segundo plano", k, lab, b["source"]))
     for k, pr in catalog.PARAMS.items():
-        if not pr["verified"]:
+        if pr["status"] == "indicative":     # los calibrados o de literatura tienen respaldo y no se señalan aquí
             items.append(("parámetro", k, pr["label"], pr["source"]))
     return items
 
@@ -130,6 +132,8 @@ def validate_config(cfg):
         errs.append("La temperatura HTC debe estar entre 100 y 300 °C.")
     if float(cfg["lca"].get("transport_km", 0)) < 0:
         errs.append("La distancia de transporte no puede ser negativa.")
+    if float(cfg["lca"].get("tortuosity", 1.0)) < 1.0:
+        errs.append("La tortuosidad de la red vial debe ser ≥ 1.")
     if not errs:
         p_margin = float((cfg.get('params') or {}).get('p_margin', catalog.PARAMS['p_margin']['value']))
         p_hi = p_margin * float(model.p_sat(hi[0]))
@@ -140,8 +144,8 @@ def validate_config(cfg):
             warns.append("Con razón agua/biomasa < 3 la suspensión supera 25 % de sólidos (restricción activa).")
         if lo[3] < 0 or hi[3] >= 1 or lo[4] < 0 or hi[4] > 0.95:
             errs.append("ε debe estar en [0, 1) y la recirculación en [0, 0.95].")
-        if lo[5] <= 0 or hi[5] > 0.99:
-            errs.append("La eficiencia de tratamiento del efluente debe estar en (0, 0.99].")
+        if lo[5] < 0 or hi[5] > 0.99:
+            errs.append("La eficiencia de tratamiento del efluente debe estar en [0, 0.99] (0 = efluente sin tratar).")
         if lo[1] <= 0:
             errs.append("El tiempo de residencia debe ser positivo.")
     if not errs:
@@ -191,11 +195,21 @@ def _unverified_warnings(cfg):
 _OPEX_ITEMS = ("transport", "water", "electricity", "external_heat")   # lo que el artículo de referencia costea
 
 
+# salidas escalares adicionales (por hora o intensivas) que los casos pueden comparar (circula/cases.py)
+_EXTRA_OUTPUTS = ("F_wet_kg_h", "Y_db", "ED", "ED_db", "HHV_char_db_MJ_kg", "COD_conc_mg_L", "N_conc_mg_L",
+                  "Q_htc_MJ_h", "Q_dry_MJ_h", "Q_ext_MJ_h", "W_el_htc_kWh_h", "W_el_kWh_h")
+_DERIVED_OUTPUTS = ("cake_moisture_pct", "Q_htcdry_MJ_h")
+
+
 def point_outputs(Rv, i=0):
     """Métricas por hora de un punto de un resultado de `model.evaluate`, con el vocabulario de
     ``reported[].circula_output`` (circula/cases.py). Salen de las mismas variables que el resto de resultados."""
     out = {"LCC_h": float(Rv["cost_total_USD_h"][i]),
            "OPEX_equiv_h": float(sum(Rv["cost_h"][k][i] for k in _OPEX_ITEMS))}
+    for k in _EXTRA_OUTPUTS:
+        out[k] = float(Rv[k][i])
+    out["cake_moisture_pct"] = 100.0 * float(Rv["cake_moisture"][i])
+    out["Q_htcdry_MJ_h"] = float(Rv["Q_htc_MJ_h"][i] + Rv["Q_dry_MJ_h"][i])
     for c in catalog.CATEGORIES:
         out[f"{c}_h"] = float(Rv["impact_total"][c][i])
         for s in catalog.STAGES:
@@ -205,7 +219,7 @@ def point_outputs(Rv, i=0):
 
 def point_outputs_keys():
     """Todas las claves válidas de ``circula_output``."""
-    keys = ["LCC_h", "OPEX_equiv_h"]
+    keys = ["LCC_h", "OPEX_equiv_h"] + list(_EXTRA_OUTPUTS) + list(_DERIVED_OUTPUTS)
     for c in catalog.CATEGORIES:
         keys += [f"{c}_h"] + [f"{c}_h@{s}" for s in catalog.STAGES]
     return keys
@@ -233,8 +247,12 @@ def case_public(case_id):
     """Caso en el formato de ``catalog()['cases']``: con su configuración y el valor efectivo de cada parámetro."""
     case = copy.deepcopy(cases.get_case(case_id))
     eff = merge_config(case["config"])
+    inv = {v: k for k, v in catalog.CONFIG_PATHS.items()}
     for pv in case["provenance"]:
         pv["value"] = _jsonable(effective_value(eff, pv["key"]))
+        name = inv.get(pv["key"]) or (pv["key"].split(".", 1)[1] if pv["key"].startswith("params.") else None)
+        if name in catalog.PARAMS and catalog.PARAMS[name]["status"] in ("calibrated", "literature"):
+            pv["param_status"] = catalog.PARAMS[name]["status"]
     case["id"] = case_id
     return case
 
@@ -272,6 +290,21 @@ def check_case(case_id):
             errs.append(f"{case_id}: point desconocido en {r['key']}: {r['point']}.")
         if not isinstance(r["value"], (int, float)) or isinstance(r["value"], bool):
             errs.append(f"{case_id}: value no numérico en {r['key']}.")
+        kind = r.get("kind", "ratio")
+        if kind not in cases.KINDS:
+            errs.append(f"{case_id}: kind desconocido en {r['key']}: {kind}.")
+        elif kind == "min_share":
+            if r.get("denominator") not in keys:
+                errs.append(f"{case_id}: min_share sin denominator válido en {r['key']}.")
+            if not 0 < float(r["value"]) <= 1:
+                errs.append(f"{case_id}: el umbral de min_share debe estar en (0, 1] en {r['key']}.")
+        elif kind == "top_stage":
+            st, am = r.get("stages") or [], r.get("among") or []
+            if r.get("category") not in catalog.CATEGORIES or not st or not set(st) <= set(am) \
+                    or not set(am) <= set(catalog.STAGES):
+                errs.append(f"{case_id}: top_stage con category, stages o among no válidos en {r['key']}.")
+        if r.get("per") not in (None, "kg_wet"):
+            errs.append(f"{case_id}: per desconocido en {r['key']}: {r['per']}.")
     for pv in case["provenance"]:
         miss = [f for f in cases.REQUIRED_PROVENANCE if f not in pv]
         if miss:
@@ -310,6 +343,7 @@ def _model_view(cfg):
     return {"feedstock": {"id": cfg["feedstock"]["id"], "props": effective_feedstock_props(cfg)},
             "process": cfg["process"],
             "lca": {"grid": cfg["lca"]["grid"], "transport_km": cfg["lca"]["transport_km"],
+                    "tortuosity": cfg["lca"]["tortuosity"], "transport_roundtrip": cfg["lca"]["transport_roundtrip"],
                     "grid_props": {**catalog.get_grid(cfg["lca"]["grid"])["props"],
                                    **(cfg["lca"].get("grid_overrides") or {})}},
             "lcca": cfg["lcca"], "params": cfg.get("params") or {},
@@ -331,14 +365,40 @@ def build_validation(cfg, points):
     modified = flagged or auto
     rows = []
     for r in case["reported"]:
-        circ = points[r["point"]][r["circula_output"]]
+        kind = r.get("kind", "ratio")
+        pt = points[r["point"]]
         pub = float(r["value"])
-        ratio = circ / pub if pub else None
         rtol = float(r.get("tolerance", tol))
-        within = None if (modified or ratio is None) else bool(1.0 / rtol <= ratio <= rtol)
+        detail = ""
+        if kind == "min_share":              # la participación de una etapa debe superar el umbral publicado
+            den = pt[r["denominator"]]
+            circ = pt[r["circula_output"]] / den if den else None
+            ratio = None
+            ok = None if circ is None else bool(circ >= pub)
+            detail = f"participación {circ:.4g} frente al umbral {pub:g}" if circ is not None else ""
+        elif kind == "top_stage":            # cierta etapa (o grupo de etapas) debe ser la mayor
+            cat = r["category"]
+            vals = {s_: pt[f"{cat}_h@{s_}"] for s_ in r["among"]}
+            grp = sum(vals[s_] for s_ in r["stages"])
+            others = {s_: v for s_, v in vals.items() if s_ not in r["stages"]}
+            circ = float(1 + sum(1 for v in others.values() if v > grp))
+            tot = sum(max(v, 0.0) for v in vals.values())
+            ratio = None
+            ok = bool(circ == 1)
+            top = max(others, key=others.get) if others else None
+            detail = (f"{'+'.join(r['stages'])}: {100 * grp / tot:.1f} % de las etapas de proceso"
+                      + (f"; la siguiente es {top} ({100 * others[top] / tot:.1f} %)" if top else "")) if tot > 0 else ""
+        else:
+            circ = pt[r["circula_output"]]
+            if r.get("per") == "kg_wet":     # publicado por kg de residuo fresco; CIRCULA calcula por hora
+                circ = circ / pt["F_wet_kg_h"]
+            ratio = circ / pub if pub else None
+            ok = None if ratio is None else bool(1.0 / rtol <= ratio <= rtol)
+        within = None if (modified or ok is None) else ok
         rows.append({"key": r["key"], "label": r["label"], "circula": circ, "published": pub, "unit": r["unit"],
                      "basis": r["basis"], "ratio": ratio, "within": within, "equivalence": r["equivalence"],
-                     "page": r["page"], "point": r["point"], "output": r["circula_output"],
+                     "page": r["page"], "point": r["point"], "output": r["circula_output"], "kind": kind,
+                     "detail": detail, "tolerance": rtol if kind == "ratio" else None,
                      "like_for_like": bool(r.get("like_for_like", True))})
     judged = [x for x in rows if x["within"] is not None]
     strict = [x for x in judged if x["like_for_like"]]
@@ -347,9 +407,13 @@ def build_validation(cfg, points):
                + (" (la configuración difiere de la del caso)" if auto else "")
                + ": la comparación es solo informativa y no constituye una validación.")
     else:
-        msg = (f"CIRCULA queda dentro de un factor {tol:g} en {sum(x['within'] for x in strict)} de {len(strict)} "
+        hier = any(x["kind"] != "ratio" for x in rows)
+        msg = (f"CIRCULA cumple el criterio en {sum(x['within'] for x in strict)} de {len(strict)} "
                f"métricas comparables (y en {sum(x['within'] for x in judged)} de {len(judged)} contando las no "
-               f"equivalentes) respecto de {case['short']}.")
+               f"equivalentes) respecto de {case['short']}"
+               + (f"; criterio: razón CIRCULA/publicado dentro de un factor {tol:g} en las métricas de magnitud y "
+                  "cumplimiento del umbral o del orden de etapas en las de jerarquía." if hier else
+                  f"; criterio: razón CIRCULA/publicado dentro de un factor {tol:g}."))
     return {"case_id": cfg["case_id"], "short": case["short"], "title": case["title"],
             "citation": case["citation"], "doi": case["doi"], "modified": modified,
             "status": "modified" if modified else "validation", "message": msg, "tolerance": tol,
@@ -553,7 +617,11 @@ class Session:
         feas = cons(Xs) <= 0
         deg = degeneracy(Ff, F_space=func(Xs[feas]) if feas.sum() > 2 else None)
         deg["n_space_samples"] = int(feas.sum())
-        if deg["degenerate"]:
+        deg["fixed_point"] = bool(np.all(hi == lo))
+        if deg["fixed_point"]:
+            warnings.append("Punto de operación único (todos los rangos de decisión están fijos): no hay optimización; "
+                            "el frente tiene una solución y el «compromiso» es ese punto.")
+        elif deg["degenerate"]:
             warnings.append(
                 f"Frente de Pareto degenerado: {deg['n_distinct']} soluciones distintas y rango relativo de "
                 f"{100 * deg['range_rel_f1']:.2g} % en LCC y {100 * deg['range_rel_f2']:.2g} % en {obj2}. En el "
@@ -627,7 +695,7 @@ class Session:
         for out_ in ("LCC", obj2):
             s_ = sens[out_]
             for k_ in s_.abs().sort_values(ascending=False).index[:3]:
-                if k_ in catalog.PARAMS and not catalog.PARAMS[k_]["verified"] and abs(s_[k_]) >= 0.3:
+                if k_ in catalog.PARAMS and catalog.PARAMS[k_]["status"] == "indicative" and abs(s_[k_]) >= 0.3:
                     sens_unv.append({"parameter": k_, "output": out_, "rho": float(s_[k_])})
         R["sens_unverified"] = sens_unv
         if sens_unv:

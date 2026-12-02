@@ -13,6 +13,7 @@ CIRCULA/
 ├── circula/                núcleo científico (Python puro + numpy/scipy/pandas/matplotlib/python-docx)
 │   ├── __init__.py         __version__
 │   ├── cases.py            casos de validación (SOLO DATOS): cita, config, procedencia, resultados publicados
+│   ├── verificacion.py     verificaciones del entrenamiento (CLI: run_cli.py --verificar; escribe docs/VALIDACION.md)
 │   ├── catalog.py          residuos precargados, matrices eléctricas, factores TRACI 2.1, valores por defecto
 │   ├── model.py            caracterización (Channiwala & Parikh), validador físico, balances HTC + gasificación
 │   ├── lca.py              inventario y caracterización TRACI 2.1 (7 categorías) por etapa
@@ -70,7 +71,7 @@ CIRCULA/
 
 | Método | Devuelve | Uso |
 |---|---|---|
-| `catalog()` | dict JSON: residuos, matrices eléctricas, valores por defecto, descripción de cada campo (etiqueta en español, unidad, rango, fuente) y `cases` (casos de validación completos, con el valor efectivo de cada parámetro de `provenance`) | llenar el formulario y el selector de casos |
+| `catalog()` | dict JSON: residuos, matrices eléctricas, valores por defecto, descripción de cada campo (etiqueta en español, unidad, rango, fuente) `cases` (casos de validación completos, con el valor efectivo de cada parámetro de `provenance` y su `param_status` si es calibrado o de literatura), `status_labels` y `backed_params` (parámetros calibrados o de literatura, para la interfaz) | llenar el formulario y el selector de casos |
 | `validate(cfg)` | `{"ok": bool, "errors": [str], "warnings": [str]}` | validador físico antes de correr |
 | `run(cfg, progress)` | resumen JSON (caso base, Pareto, TOPSIS, Monte Carlo, Spearman, cierre de balances) | análisis completo |
 | `figures(dpi)` | `{nombre: bytes PNG}` | vista previa en la página |
@@ -144,7 +145,7 @@ Flujo:
    `case_modified: true` (la interfaz compara con una instantánea del formulario al cargar el caso).
 2. `pipeline.run()` calcula, con las mismas variables que el resto de resultados, `point_outputs` (`LCC_h`,
    `OPEX_equiv_h`, `<CAT>_h`, `<CAT>_h@<etapa>`) en el compromiso, el caso base y los extremos del frente, y arma
-   `summary["validation"]`: `{case_id, short, citation, doi, modified, status, message, tolerance, verified, rows,
+   `summary["validation"]` (cada fila trae `kind`: `ratio`, `min_share` o `top_stage`, y `detail`): `{case_id, short, citation, doi, modified, status, message, tolerance, verified, rows,
    scope_notes, n_within, n_total}`; cada fila: `{key, label, circula, published, unit, basis, ratio, within,
    equivalence, page, point, output, like_for_like}`. `within` es `true`/`false` si la razón está dentro de
    [1/tolerancia, tolerancia] y `null` si el caso está modificado (la comparación se informa sin veredicto). El

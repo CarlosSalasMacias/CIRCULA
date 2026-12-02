@@ -5,8 +5,19 @@ el estudio reporta. Los casos viven en `circula/cases.py` (solo datos; plantilla
 Cada comparación es por **hora de operación** y usa el factor de tolerancia del caso: la razón CIRCULA/publicado debe
 estar entre 1/factor y factor.
 
-La comparación **no se ajusta**: no se calibra ningún coeficiente de CIRCULA para acercarse al artículo. Una
-coincidencia en una métrica no implica coincidencia en sus contribuyentes.
+La comparación **no se ajusta**: no se calibra ningún coeficiente de CIRCULA para acercarse al artículo del caso. La
+única calibración (d₁ y la especiación del efluente) se hizo con datos de entrenamiento y está documentada en
+[ENTRENAMIENTO.md](ENTRENAMIENTO.md) y [VALIDACION.md](VALIDACION.md); donde un caso usa esos mismos datos
+(`urbanowska2020`), la ficha lo dice. Una coincidencia en una métrica no implica coincidencia en sus contribuyentes.
+
+El selector tiene **exactamente tres casos**: `leiva2025` (ruta idéntica a la de CIRCULA), `urbanowska2020` (validación
+del proceso y del efluente) y `benavente2017` (energía y etapas críticas). Los demás estudios del entrenamiento
+(Mendecka, Lombardi, Yin, Corvalán, Gómez, Owsianiak, Golecha, Wang, Taskhiri y Pandey) no son casos: son bibliografía de
+entrenamiento y sus verificaciones están en [VALIDACION.md](VALIDACION.md).
+
+Tipos de comparación de una métrica (`reported[].kind`): `ratio` (razón CIRCULA/publicado entre 1/f y f; por defecto),
+`min_share` (la participación de una etapa debe superar un umbral publicado) y `top_stage` (cierta etapa o grupo de
+etapas debe ser la mayor). La interfaz, el borrador (Table 5) y el paquete muestran el criterio y el veredicto de cada una.
 
 ## `leiva2025`: Leiva-González et al. (2025)
 
@@ -35,6 +46,8 @@ Parámetros que reporta el artículo:
 | Integración del calor del vapor propio | `process.fixed.heat_integration` | p. 5, Fig. 1 | Las entradas de energía E1-E2 alimentan el Sistema 1 (HTC) y E3-E4 el Sistema 2 (gasificación y vapor de alta presión); el vapor (corriente 28) es un producto que sale del sistema y no calienta el HTC: heat_integration = none. |
 | Crédito de vapor exportado | `process.fixed.steam_credit` | p. 5, Fig. 1 | El artículo no acredita el vapor de alta presión. |
 | Distancia de transporte | `lca.transport_km` | p. 7 |  |
+| Tortuosidad de la red vial | `lca.tortuosity` | p. 7 | Leiva-González usó los valores de Golecha y Gan (2016; FC = 4.29 USD/t y β = 0.20 USD/t·km, Tabla 2, p. 325) **sin tortuosidad ni retorno**: 4.29 + 0.20 × 300 = 64.29 USD/t. CIRCULA fija τ = 1 (por defecto 1.35). |
+| Transporte de ida y vuelta | `lca.transport_roundtrip` | p. 7 | Mismo motivo: se fija en falso (por defecto verdadero, k_rt = 2). |
 | Matriz eléctrica | `lca.grid` | p. 8 | Red «benchmark»: solo su GWP viene del artículo. |
 | Red: GWP | `lca.grid_overrides.GWP_kgCO2eq_kWh` | p. 8 | 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh; el artículo lo presenta como contribución a la energía requerida y CIRCULA lo interpreta como factor de red. |
 | Transporte: costo fijo | `lcca.transport_fixed_USD_t` | p. 7; Tabla 2, p. 8 |  |
@@ -91,6 +104,7 @@ vapor se exporta sin crédito.
 
 ### Diferencias de alcance
 
+- Transporte: el artículo usa los valores de Golecha y Gan (2016) sin tortuosidad ni retorno (64.29 USD/t); el caso fija τ = 1 y ida sola para reproducirlos. Con los valores por defecto de CIRCULA (τ = 1.35, ida y vuelta) el costo sería 4.29 + 0.20 × 1.35 × 300 × 2 = 166.29 USD/t.
 - El artículo es un modelo lineal (LP) en Aspen HYSYS; CIRCULA usa correlaciones no lineales abiertas.
 - El costo del artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); CIRCULA calcula además residuo, reactivos, cenizas, mano de obra, mantenimiento y CAPEX anualizado, de modo que su LCC total no es comparable con el costo publicado.
 - El artículo no publica las ecuaciones de balance ni la caracterización elemental de la mezcla; la composición elemental y los coeficientes de rendimiento de CIRCULA son supuestos.
@@ -118,50 +132,190 @@ calentamiento y operación del HTC de CIRCULA (`GWP_h@htc`, etapa HTC con `heat_
 
 Las claves `circula_output` salen de las mismas variables que el resto de resultados (`pipeline.point_outputs`).
 
+
 ### Resultados de la comparación
 
-Configuración del caso sin cambios (semilla 42, población 40, 40 generaciones, 500 simulaciones Monte Carlo).
-CIRCULA queda dentro de un factor 2 en 2 de 11 métricas comparables (y en 3 de 12 contando las no equivalentes) respecto de Leiva-González et al. (2025).
+Configuración del caso sin cambios (semilla 42, población 40, 40 generaciones, 500 simulaciones Monte Carlo), con los parámetros calibrados del entrenamiento (d₁ = 0.47, especiación 0.90/0.05/0.05). CIRCULA cumple el criterio en 2 de 11 métricas comparables (y en 3 de 12 contando las no equivalentes) respecto de Leiva-González et al. (2025); criterio: razón CIRCULA/publicado dentro de un factor 2.
 
-Clasificación de cada discrepancia: **(a)** factor de segundo plano indicativo no verificado (en particular, los
-factores por kWh de la red «benchmark» distintos del GWP, que no vienen del artículo); **(b)** diferencia de alcance
-(lo que CIRCULA calcula y el artículo no declara, p. ej. el N y los orgánicos del efluente o la especiación USEtox);
-**(c)** diferencia del modelo (balances y demanda de energía de CIRCULA frente al LP del artículo).
+Clasificación de cada discrepancia: **(a)** factor de segundo plano indicativo no verificado (en particular, los factores por kWh de la red «benchmark» distintos del GWP, que no vienen del artículo); **(b)** diferencia de alcance (lo que CIRCULA calcula y el artículo no declara, p. ej. el N y los orgánicos del efluente o la especiación USEtox); **(c)** diferencia del modelo (balances y demanda de energía de CIRCULA frente al LP del artículo).
 
-| Métrica (por hora) | Punto | CIRCULA | Publicado | Unidad | Razón | Dentro de ×2 | Clase | Página |
-|---|---|---|---|---|---|---|---|---|
-| Costo (solo OPEX) del compromiso | compromiso | 142 | 167 | USD/h | 0.847 | ✓ | — (dentro) | p. 15, ec. 4 |
-| Costo del compromiso frente al LCC total de CIRCULA | compromiso | 194 | 167 | USD/h | 1.16 | ✓ | — (no equivalente) | p. 15, ec. 4 |
-| GWP del compromiso | compromiso | 434 | 179 | kg CO2-eq/h | 2.42 | ✗ | (c) | p. 15, ec. 5 |
-| GWP total del proceso | base | 575 | 182 | kg CO2-eq/h | 3.15 | ✗ | (c) | p. 10 |
-| GWP de la etapa E2 | base | 398 | 152 | kg CO2-eq/h | 2.62 | ✗ | (c) | p. 10 |
-| Acidificación | base | 2.57 | 0.27 | kg SO2-eq/h | 9.52 | ✗ | (a) | p. 11 |
-| Eutrofización | base | 1.24 | 0.0391 | kg N-eq/h | 31.8 | ✗ | (b), con parte (a) | p. 11 |
-| Agotamiento del ozono | base | 1.16e-05 | 1.1e-08 | kg CFC-11-eq/h | 1.06e+03 | ✗ | (a) | p. 11 |
-| Material particulado (efectos respiratorios) | base | 0.321 | 0.0592 | kg PM2.5-eq/h | 5.42 | ✗ | (a), con parte (c) | p. 12 |
-| Formación de smog | base | 48.8 | 12.8 | kg O3-eq/h | 3.81 | ✗ | (a), con parte (c) | p. 12 |
-| Ecotoxicidad de la purga | base | 4.7e+03 | 114 | CTUe/h | 41.2 | ✗ | (b) | p. 12 |
-| Ecotoxicidad de los gases | base | 13.4 | 21.1 | CTUe/h | 0.635 | ✓ | — (dentro) | p. 12 |
+| Métrica | Punto | CIRCULA | Publicado | Unidad | Razón | Veredicto | Página |
+|---|---|---|---|---|---|---|---|
+| Costo (solo OPEX) del compromiso | compromise | 149.5 | 167.1 | USD/h | 0.895 | ✓ | p. 15, ec. 4 |
+| Costo del compromiso frente al LCC total de CIRCULA (no equivalente) | compromise | 204.9 | 167.1 | USD/h | 1.23 | ✓ | p. 15, ec. 4 |
+| GWP del compromiso | compromise | 462.7 | 179 | kg CO2-eq/h | 2.59 | ✗ | p. 15, ec. 5 |
+| GWP total del proceso | base | 606.8 | 182.4 | kg CO2-eq/h | 3.33 | ✗ | p. 10 |
+| GWP de la etapa E2 | base | 397.7 | 152 | kg CO2-eq/h | 2.62 | ✗ | p. 10 |
+| Acidificación | base | 2.68 | 0.27 | kg SO2-eq/h | 9.93 | ✗ | p. 11 |
+| Eutrofización | base | 1.707 | 0.0391 | kg N-eq/h | 43.7 | ✗ | p. 11 |
+| Agotamiento del ozono | base | 1.227e-05 | 1.1e-08 | kg CFC-11-eq/h | 1.12e+03 | ✗ | p. 11 |
+| Material particulado (efectos respiratorios) | base | 0.3235 | 0.0592 | kg PM2.5-eq/h | 5.46 | ✗ | p. 12 |
+| Formación de smog | base | 50.62 | 12.8 | kg O3-eq/h | 3.95 | ✗ | p. 12 |
+| Ecotoxicidad de la purga | base | 2533 | 114 | CTUe/h | 22.2 | ✗ | p. 12 |
+| Ecotoxicidad de los gases | base | 11.31 | 21.1 | CTUe/h | 0.536 | ✓ | p. 12 |
 
 Lectura:
 
-- **Costos.** El OPEX equivalente queda dentro del factor 2 (razón 0.85). El LCC total de CIRCULA (razón 1.16) también,
+- **Costos.** El OPEX equivalente queda dentro del factor 2 (razón 0.90). El LCC total de CIRCULA (razón 1.23) también,
   pero no es equivalente (incluye residuo, reactivos, cenizas, mano de obra, mantenimiento y CAPEX) y la coincidencia
-  es fortuita.
-- **GWP (c).** El factor de la red sí es el del artículo, así que la brecha (2.4× en el compromiso, 3.2× en el punto
-  base) viene de la demanda eléctrica. En el punto base, CIRCULA consume ~760 kWh/h: ~540 kWh/h en el HTC (E2 de
+  es fortuita. El transporte reproduce los 64.29 USD/t del artículo (τ = 1, sin retorno).
+- **GWP (c).** El factor de la red sí es el del artículo, así que la brecha (2.6× en el compromiso, 3.3× en el punto
+  base) viene de la demanda eléctrica. En el punto base, CIRCULA consume ~806 kWh/h: ~539 kWh/h en el HTC (E2 de
   CIRCULA: 398 kg CO₂-eq/h frente a 152 del artículo, 2.6×), más secado (98 kg CO₂-eq/h) y tratamiento del efluente
-  (62 kg CO₂-eq/h). Con el factor 0.738 kg/kWh, los 152 kg del artículo equivalen a ~206 kWh/h para E2.
+  (94 kg CO₂-eq/h, 128 kWh/h). Con el factor 0.738 kg/kWh, los 152 kg del artículo equivalen a ~206 kWh/h para E2.
+  El d₁ calibrado (0.47) sube la DQO teórica del líquido (el hidrochar es menos denso en C) y con ella la electricidad
+  del tratamiento: el GWP del punto base pasó de 575 a 607 kg CO₂-eq/h (+5.5 %).
 - **AP, ODP, PM y smog (a).** Entre 68 % y 97 % de cada categoría en CIRCULA es electricidad de la red con factores
-  por kWh indicativos e inventados (la red «benchmark» solo tiene verificado el GWP). **ODP (1058×):** viene casi por
-  completo (97 %) del factor ODP/kWh de la red `benchmark` (1.5e-8 kg CFC-11-eq/kWh); con ~760 kWh/h da 1.1e-5,
-  frente a 1.1e-8 publicado. Con cualquier demanda eléctrica plausible, el factor indicativo ya excede el valor
-  publicado: no hay información en esa razón. PM y smog tienen además parte de combustión (factores de emisión de
-  CIRCULA).
+  por kWh indicativos e inventados (la red «benchmark» solo tiene verificado el GWP). **ODP (1120×):** viene casi por
+  completo del factor ODP/kWh de la red `benchmark` (1.5e-8 kg CFC-11-eq/kWh); con ~806 kWh/h da 1.2e-5, frente a
+  1.1e-8 publicado. Con cualquier demanda eléctrica plausible, el factor indicativo ya excede el valor publicado: no hay
+  información en esa razón. PM y smog tienen además parte de combustión (factores de emisión de CIRCULA).
 - **EP (b).** ~80 % de la EP de CIRCULA son las emisiones al agua (N y DQO del efluente), que el artículo no declara.
-- **Ecotoxicidad de la purga (b).** Depende de los ~19 kg/h de orgánicos residuales y de una especiación supuesta por
-  CIRCULA (70 % ácido acético, 20 % furfural, 10 % fenol) con USEtox de TRACI 2.2; el artículo no declara la
-  composición de la purga ni sus factores. La de los gases queda dentro del factor 2.
+- **Ecotoxicidad de la purga (b).** Depende de los ~23 kg/h de orgánicos residuales y de la especiación calibrada
+  (90 % ácido acético, 5 % furfural, 5 % fenol) con USEtox de TRACI 2.2; el artículo no declara la composición de la
+  purga ni sus factores. Con la especiación anterior (70/20/10) la razón era 41×; ahora es 22×, todavía fuera del factor 2.
+  La de los gases queda dentro del factor 2.
 - Cambiar uno de los supuestos listados obliga a revisar esta tabla. Si el usuario modifica la configuración tras
   cargar el caso, la interfaz y el borrador lo declaran («modificada por el usuario») y no presentan la comparación
   como validación.
+
+
+
+## `urbanowska2020`: Urbanowska et al. (2020)
+
+> Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., … Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural digestate using membrane separation. *Energies, 13*(1), 262. https://doi.org/10.3390/en13010262
+
+- **DOI:** https://doi.org/10.3390/en13010262
+- **Descripción:** Validación del proceso HTC y de su efluente: digestato agrícola (91.34 % de humedad) carbonizado a 200 °C durante 270 min con razón agua/biomasa seca 12:1 (p. 3); el artículo mide el HHV y la humedad tras prensado del hidrochar (Tabla 1, p. 5) y la DQO del agua de proceso (Tabla 2, p. 6). Es un ensayo de laboratorio sin gasificación ni optimización: el caso fija los seis rangos de decisión a un punto.
+- **Cifras publicadas contrastadas con el PDF:** no (`verified: false` hasta que el revisor las contraste; véase la lista de cifras ya contrastadas en [ENTRENAMIENTO.md](ENTRENAMIENTO.md) §5).
+- **Tolerancia:** factor 1.5 en las métricas de magnitud.
+- **Uso:** en la aplicación, paso 1, «Caso de validación (estudio publicado)»; en la CLI, `python run_cli.py --caso urbanowska2020`.
+
+### Qué se carga y de dónde sale
+
+| Parámetro | Clave | Origen | Valor | Nota |
+|---|---|---|---|---|
+| Residuo | `feedstock.id` | Artículo: Tabla 1, p. 5 | urbanowska_digestate | Digestato agrícola crudo. |
+| Humedad tal como se recibe (b.h.) | `feedstock.overrides.moisture_pct` | Artículo: Tabla 1, p. 5 | 91.34 |  |
+| Materia volátil (b.s.) | `feedstock.overrides.VM_pct` | Artículo: Tabla 1, p. 5 | 63.6 |  |
+| Cenizas (b.s.) | `feedstock.overrides.ash_pct` | Artículo: Tabla 1, p. 5 | 8.1 |  |
+| Carbono fijo (b.s.) | `feedstock.overrides.FC_pct` | Artículo: Tabla 1, p. 5 | 28.3 | Por diferencia (100 − VM − cenizas), calculado por CIRCULA. |
+| C (b.s.) | `feedstock.overrides.C_pct` | Artículo: Tabla 1, p. 5 | 41.015 | 44.63 % daf convertido a b.s. con las cenizas (× 0.919). |
+| H (b.s.) | `feedstock.overrides.H_pct` | Artículo: Tabla 1, p. 5 | 6.42381 | 6.99 % daf convertido a b.s. con las cenizas. |
+| O (b.s.) | `feedstock.overrides.O_pct` | Artículo: Tabla 1, p. 5 | 40.9139 | 44.52 % daf convertido a b.s. con las cenizas. |
+| N (b.s.) | `feedstock.overrides.N_pct` | Supuesto de CIRCULA | 3.08784 | SUPUESTO: el resto daf (100 − 44.63 − 6.99 − 44.52 = 3.86 %) se reparte entre N (3.36) y S (0.50). |
+| S (b.s.) | `feedstock.overrides.S_pct` | Supuesto de CIRCULA | 0.4595 | SUPUESTO: véase N; el artículo no separa N y S. |
+| HHV del residuo | `feedstock.overrides.HHV_MJ_kg` | Artículo: Tabla 1, p. 5 | 19.74 | El artículo no declara la base: se supone base seca. |
+| Densidad aparente | `feedstock.overrides.bulk_density_kg_m3` | Supuesto de CIRCULA | 400 | No reportada; no afecta a las métricas comparadas. |
+| Temperatura HTC | `process.bounds.T_htc_C` | Artículo: p. 3 | [200, 200] | Punto fijo (sin optimización). |
+| Tiempo de residencia HTC | `process.bounds.t_htc_min` | Artículo: p. 3 | [270, 270] | DISCREPANCIA: p. 3 dice 270 min y p. 5 dice 150 min; se usa 270. Fuera del rango por defecto de CIRCULA (30-60 min): el modelo depende de la severidad y log R₀ = 5.38 (200 °C, 270 min) está dentro del dominio de CIRCULA (log R₀ ≈ 3.8-6.2 para 180-250 °C y 30-60 min). Con 150 min, log R₀ = 5.14. |
+| Razón agua/biomasa seca | `process.bounds.water_ratio` | Artículo: p. 3 | [12, 12] | 12:1 (p. 3). El autoclave se llenó con digestato SECO y agua destilada (p. 3), de modo que el agua total es 12 kg/kg b.s.; CIRCULA lo representa como agua total = 12 (su humedad como recibida, 91.34 %, solo define el residuo: 10.55:1 de agua propia). Fuera del rango por defecto (5-10). |
+| Recuperación de calor ε | `process.bounds.heat_recovery` | Supuesto de CIRCULA | [0, 0] | Ensayo de laboratorio sin recuperación de calor. |
+| Recirculación de agua r | `process.bounds.water_recycle` | Supuesto de CIRCULA | [0, 0] | Ensayo en lote sin recirculación. |
+| Eficiencia de tratamiento η_tr | `process.bounds.eta_tr` | Supuesto de CIRCULA | [0, 0] | 0: se compara el agua de proceso ANTES del tratamiento (la membrana del artículo es posterior). |
+| Alimentación de residuo | `process.feed_kg_h` | Supuesto de CIRCULA | 1000 | Escala de CIRCULA (1 t/h); las métricas comparadas son intensivas. |
+| Unidad funcional | `process.functional_unit` | Supuesto de CIRCULA | 1 t dry | Elección de CIRCULA. |
+| Horas de operación anuales | `process.operating_h_y` | Supuesto de CIRCULA | 7920 | No aplica a un ensayo de laboratorio. |
+| Razón de equivalencia | `process.fixed.ER` | Supuesto de CIRCULA | 0.3 | No aplica: el artículo no incluye gasificación. |
+| Fuente de calor externo | `process.fixed.external_heat_source` | Supuesto de CIRCULA | electricity | No reportada. |
+| Integración del calor del vapor propio | `process.fixed.heat_integration` | Supuesto de CIRCULA | none | Sin integración: todo el calor es externo. |
+| Crédito de vapor exportado | `process.fixed.steam_credit` | Supuesto de CIRCULA | False | No aplica. |
+| Matriz eléctrica | `lca.grid` | Supuesto de CIRCULA | EU | No reportada (el artículo no hace ACV); red indicativa de la UE, sin efecto en las métricas. |
+| Distancia de transporte | `lca.transport_km` | Supuesto de CIRCULA | 0 | No aplica (ensayo de laboratorio). |
+
+### Diferencias de alcance
+
+- Discrepancia en el artículo: el tiempo de HTC es 270 min en la p. 3 y 150 min en la p. 5; el caso usa 270 min.
+- El tiempo (270 min) y la razón agua/biomasa (12:1) quedan fuera de los rangos por defecto de CIRCULA (30-60 min y 5-10), pero la severidad log R₀ = 5.38 está dentro del dominio de CIRCULA (log R₀ ≈ 3.8-6.2 para 180-250 °C y 30-60 min). Sin optimización: el caso fija los seis rangos a un punto (el «frente» tiene una solución).
+- El N y el S del residuo no se separan en el artículo: el 3.86 % daf restante se reparte como supuesto (N 3.36, S 0.50). El HHV del digestato (19.74 MJ/kg) no declara su base; se supone seca.
+- La ultrafiltración de 10 kDa del artículo (0.20-0.45 MPa) elimina como mucho 30 % de la DQO, 10 % de la DBO y 21 % del COD; no reporta su consumo de energía. El caso compara el agua de proceso antes de ese tratamiento (η_tr = 0); el pH (6.3) y el N-NH4 son solo informativos.
+- El ensayo HTC se hizo con digestato seco y agua destilada (p. 3); CIRCULA parte del residuo húmedo y ajusta el agua total a 12 kg/kg b.s., con la misma suspensión: no afecta a HHV, humedad de la torta ni DQO, pero sí al agua de reposición (costo).
+- Ensayo de laboratorio en lote: CIRCULA modela un proceso continuo con gasificación posterior, cuyos resultados no se comparan aquí.
+
+### Qué se compara y resultado
+
+Un solo punto de operación (200 °C, 270 min, 12:1, sin recuperación, recirculación ni tratamiento): no hay optimización, el «frente» tiene una solución. d₁ se calibró con el dato de HHV del hidrochar de este artículo (junto con Mendecka et al., 2020): su HHV y su densificación no son una validación independiente; la validación cruzada está en [VALIDACION.md](VALIDACION.md). La DQO y la humedad de la torta no se calibraron con este artículo.
+
+CIRCULA cumple el criterio en 3 de 3 métricas comparables (y en 3 de 4 contando las no equivalentes) respecto de Urbanowska et al. (2020); criterio: razón CIRCULA/publicado dentro de un factor 1.5.
+
+| Métrica | Punto | CIRCULA | Publicado | Unidad | Razón | Veredicto | Página |
+|---|---|---|---|---|---|---|---|
+| HHV del hidrochar | base | 23.84 | 23.63 | MJ/kg d.b. | 1.01 | ✓ | Tabla 1, p. 5 |
+| Humedad tras prensado | base | 51.01 | 51.32 | % w.b. | 0.994 | ✓ | Tabla 1, p. 5 |
+| DQO del agua de proceso | base | 3.926e+04 | 3.165e+04 | mg/L | 1.24 | ✓ | Tabla 2, p. 6 |
+| N-NH4 del agua de proceso (informativo) (no equivalente) | base | 1075 | 700 | mg N/L | 1.54 | ✗ | Tabla 2, p. 6 |
+
+- **HHV del hidrochar**: Comparable: CIRCULA da E_hidrochar / masa seca del hidrochar (con las cenizas retenidas). La base del HHV publicado no se declara y se supone seca. d₁ se calibró con este dato (junto con Mendecka et al., 2020): no es una validación independiente; la validación cruzada está en docs/VALIDACION.md.
+- **Humedad tras prensado**: Comparable: humedad de la torta tras el filtrado (b.h.). La forma funcional con la severidad es un supuesto de CIRCULA (Funke y Ziegler, 2010); el acuerdo no es una calibración.
+- **DQO del agua de proceso**: Comparable: DQO teórica de los orgánicos disueltos de la purga ANTES del tratamiento, dividida entre el volumen del filtrado (η_tr = 0). El artículo mide DQO real (incluye compuestos no modelados) y la ultrafiltración de 10 kDa elimina como mucho 30 %.
+- **N-NH4 del agua de proceso (informativo)**: Solo informativo: CIRCULA da el N total del líquido (orgánico + amoniacal), no el N-NH4; el N del residuo es un supuesto (3.36 % daf). El pH (6.3) no se modela.
+
+## `benavente2017`: Benavente et al. (2017)
+
+> Benavente, V., Fullana, A., & Berge, N. D. (2017). Life cycle analysis of hydrothermal carbonization of olive mill waste: Comparison with current management approaches. *Journal of Cleaner Production, 142*, 2637–2648. https://doi.org/10.1016/j.jclepro.2016.11.013
+
+- **DOI:** https://doi.org/10.1016/j.jclepro.2016.11.013
+- **Descripción:** Validación de la energía por kg y de las etapas críticas del ACV de la HTC de orujo de almazara de dos fases (TPOMW, más de 65 % de agua) en España, escenario T.3.225 (225 °C) sin recuperación de calor declarada (ε = 0) y efluente sin tratar (Tabla 4, p. 2642; p. 2644). Unidad funcional: 1 kg de TPOMW fresco (1 t húmeda en CIRCULA, con las métricas por kg). Solo se comparan magnitudes de la etapa HTC.
+- **Cifras publicadas contrastadas con el PDF:** no (`verified: false` hasta que el revisor las contraste; véase la lista de cifras ya contrastadas en [ENTRENAMIENTO.md](ENTRENAMIENTO.md) §5).
+- **Tolerancia:** factor 3 en las métricas de magnitud.
+- **Uso:** en la aplicación, paso 1, «Caso de validación (estudio publicado)»; en la CLI, `python run_cli.py --caso benavente2017`.
+
+### Qué se carga y de dónde sale
+
+| Parámetro | Clave | Origen | Valor | Nota |
+|---|---|---|---|---|
+| Residuo | `feedstock.id` | Supuesto de CIRCULA | olive_pomace_proxy | Proxy de orujo de oliva de Mendecka et al. (2020), Tabla 2, p. 5508: Benavente no publica la caracterización. |
+| Humedad tal como se recibe (b.h.) | `feedstock.overrides.moisture_pct` | Artículo: p. 2637 | 65 | «> 65 %» de agua; se usa 65 %. |
+| Cenizas (b.s.) | `feedstock.overrides.ash_pct` | Supuesto de CIRCULA | 3 | 3 % supuesto por Mendecka et al. (2020, Tabla 2); no es de Benavente. |
+| C (b.s.) | `feedstock.overrides.C_pct` | Supuesto de CIRCULA | 52.47 | Mendecka et al. (2020), Tabla 2, p. 5508 (proxy, no es de Benavente). |
+| H (b.s.) | `feedstock.overrides.H_pct` | Supuesto de CIRCULA | 6.25 | Mendecka et al. (2020), Tabla 2 (proxy). |
+| O (b.s.) | `feedstock.overrides.O_pct` | Supuesto de CIRCULA | 36.75 | Mendecka et al. (2020), Tabla 2 (proxy). |
+| N (b.s.) | `feedstock.overrides.N_pct` | Supuesto de CIRCULA | 1.53 | Mendecka et al. (2020), Tabla 2 (proxy). |
+| S (b.s.) | `feedstock.overrides.S_pct` | Supuesto de CIRCULA | 0 | No reportado; supuesto 0. |
+| HHV del residuo | `feedstock.overrides.HHV_MJ_kg` | Supuesto de CIRCULA | 21.83 | 21.83 MJ/kg de Mendecka et al. (2020), Tabla 2 (proxy). |
+| Materia volátil (b.s.) | `feedstock.overrides.VM_pct` | Supuesto de CIRCULA | 77 | No reportada; supuesto de CIRCULA. |
+| Carbono fijo (b.s.) | `feedstock.overrides.FC_pct` | Supuesto de CIRCULA | 20 | No reportado; por cierre VM + FC + cenizas = 100. |
+| Densidad aparente | `feedstock.overrides.bulk_density_kg_m3` | Supuesto de CIRCULA | 300 | No reportada. |
+| Temperatura HTC | `process.bounds.T_htc_C` | Artículo: Tabla 2, p. 2641 | [225, 225] | Escenario T.3.225; punto fijo (sin optimización). |
+| Tiempo de residencia HTC | `process.bounds.t_htc_min` | Supuesto de CIRCULA | [60, 60] | El artículo no lo reporta; supuesto de 60 min. |
+| Razón agua/biomasa seca | `process.bounds.water_ratio` | Supuesto de CIRCULA | [3, 3] | El artículo no reporta el agua añadida; supuesto: el mínimo de CIRCULA (3, suspensión ≤ 25 % de sólidos; incluye la humedad del residuo, 1.86). |
+| Recuperación de calor ε | `process.bounds.heat_recovery` | Supuesto de CIRCULA | [0, 0] | El artículo no declara recuperación de calor en el reactor HTC. El 56 % de la Tabla 3 (p. 2641) es la eficiencia de recuperación de calor del incinerador de biorresiduos (análisis SA3), no de un intercambiador del HTC, y no se usa. Con ε = 0.56 el calor HTC + secado de CIRCULA bajaría de 1.56 a 1.00 MJ/kg. |
+| Recirculación de agua r | `process.bounds.water_recycle` | Supuesto de CIRCULA | [0, 0] | No reportada; sin recirculación. |
+| Eficiencia de tratamiento η_tr | `process.bounds.eta_tr` | Artículo: p. 2644 | [0, 0] | El líquido de HTC se descarga sin tratar (η_tr = 0). |
+| Alimentación de residuo | `process.feed_kg_h` | Artículo: p. 2637 | 1000 | Unidad funcional de 1 kg de TPOMW fresco = «1 t wet» en CIRCULA con las métricas por kg. |
+| Unidad funcional | `process.functional_unit` | Artículo: p. 2637 | 1 t wet | 1 kg de TPOMW fresco, sin recolección ni transporte. |
+| Horas de operación anuales | `process.operating_h_y` | Supuesto de CIRCULA | 7920 | No reportadas; no afecta a las métricas comparadas. |
+| Razón de equivalencia | `process.fixed.ER` | Supuesto de CIRCULA | 0.3 | No aplica: el hidrochar se incinera en el artículo; CIRCULA lo gasifica. |
+| Fuente de calor externo | `process.fixed.external_heat_source` | Supuesto de CIRCULA | natural_gas | No reportada en lo consultado; supuesto de gas natural. |
+| Integración del calor del vapor propio | `process.fixed.heat_integration` | Supuesto de CIRCULA | none | Sin integración (calor externo): el vapor de la gasificación no existe en el artículo. |
+| Crédito de vapor exportado | `process.fixed.steam_credit` | Supuesto de CIRCULA | False | El artículo acredita electricidad del hidrochar incinerado; CIRCULA no lo replica. |
+| Matriz eléctrica | `lca.grid` | Artículo: p. 2637 | ES | España; el factor de red (0.17 kg CO2-eq/kWh) es INDICATIVO, con fuente pendiente. |
+| Distancia de transporte | `lca.transport_km` | Artículo: p. 2637 | 0 | La unidad funcional excluye recolección y transporte. |
+
+### Diferencias de alcance
+
+- El hidrochar se incinera para electricidad en el artículo, frente a la gasificación con vapor de CIRCULA: solo se comparan magnitudes de la etapa HTC (calor, electricidad y jerarquía de etapas), no los créditos ni el balance total.
+- La caracterización del residuo, los rendimientos y los factores de impacto están en el material suplementario (SI-1 a SI-4), que no está disponible: el residuo es un proxy de orujo de oliva (Mendecka et al., 2020) con la humedad de Benavente (> 65 %), todo declarado como supuesto.
+- El tiempo de residencia (60 min) y la razón de agua añadida (mínimo de CIRCULA) no se reportan y son supuestos. No se declara recuperación de calor en el reactor HTC (ε = 0); el 56 % de la Tabla 3 de Benavente es la eficiencia del incinerador. El efluente se descarga sin tratar (η_tr = 0, p. 2644).
+- Unidad funcional: 1 kg de TPOMW fresco, sin recolección ni transporte; en CIRCULA es «1 t wet» con las métricas divididas entre 1000 (por kg). La red de España (0.17 kg CO2-eq/kWh) es indicativa, con fuente pendiente.
+- Las métricas de jerarquía (≥ 99 % de la ecotoxicidad por la descarga líquida; energía como etapa dominante del GWP) son cualitativas: el veredicto compara el orden de las etapas, no su magnitud absoluta.
+
+### Qué se compara y resultado
+
+Un solo punto de operación (225 °C, 60 min supuesto, agua mínima de CIRCULA, ε = 0, sin tratamiento). Las magnitudes se comparan por kg de TPOMW fresco (unidad funcional «1 t wet» con las métricas divididas entre 1000). Las dos métricas de jerarquía usan los tipos `min_share` y `top_stage`. **Sobre ε:** el 56 % de la Tabla 3 de Benavente es la eficiencia del incinerador, no de un intercambiador del HTC, por eso ε = 0.
+
+CIRCULA cumple el criterio en 4 de 4 métricas comparables (y en 5 de 5 contando las no equivalentes) respecto de Benavente et al. (2017); criterio: razón CIRCULA/publicado dentro de un factor 3 en las métricas de magnitud y cumplimiento del umbral o del orden de etapas en las de jerarquía.
+
+| Métrica | Punto | CIRCULA | Publicado | Unidad | Razón | Veredicto | Página |
+|---|---|---|---|---|---|---|---|
+| Calor consumido (HTC + secado) | base | 1.561 | 2.01 | MJ/kg | 0.777 | ✓ | Tabla 4, p. 2642 |
+| Calor consumido (solo la etapa HTC) (no equivalente) | base | 1.057 | 2.01 | MJ/kg | 0.526 | ✓ | Tabla 4, p. 2642 |
+| Electricidad consumida (HTC) | base | 0.0105 | 0.03 | kWh/kg | 0.35 | ✓ | Tabla 4, p. 2642 |
+| Fracción de la ecotoxicidad por la descarga líquida (mínimo) | base | 0.9991 | 0.99 | fraction | — | ✓ | p. 2644 |
+| Energía (HTC + secado) como etapa dominante del GWP | base | 1 | 1 | rank (1 = largest) | — | ✓ | p. 2644 |
+
+- **Calor consumido (HTC + secado)**: Comparable con reservas: no está declarado si los 2.01 MJ/kg incluyen el secado del hidrochar; se compara con el calor neto de CIRCULA para HTC + secado de la torta. El modelo de calor es distinto (CIRCULA no incluye pre-calentamiento ni pérdidas de planta del artículo).
+- **Calor consumido (solo la etapa HTC)**: Cota inferior: si los 2.01 MJ/kg fueran solo del reactor, CIRCULA los subestimaría; se informa para mostrar el rango de interpretaciones.
+- **Electricidad consumida (HTC)**: Comparable: bombeo de alta presión + equipos auxiliares de CIRCULA (sin el soplante del gasificador ni el calor eléctrico).
+- **Fracción de la ecotoxicidad por la descarga líquida (mínimo)**: Jerarquía: el artículo reporta ≥ 99 % (metales Zn y Cu); CIRCULA caracteriza los orgánicos del efluente con USEtox (TRACI 2.2) y la electricidad y el gas con factores indicativos. Detalle: participación 0.9991 frente al umbral 0.99.
+- **Energía (HTC + secado) como etapa dominante del GWP**: Jerarquía: se excluyen el transporte (la unidad funcional lo omite) y los créditos; la combustión del hidrochar del artículo (electricidad evitada) no es la gasificación de CIRCULA. Detalle: htc+drying: 98.6 % de las etapas de proceso; la siguiente es gasification (1.4 %).

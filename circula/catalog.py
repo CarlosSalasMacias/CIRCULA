@@ -64,19 +64,39 @@ FUNCTIONAL_UNITS = {"1 t dry": "1 t de residuo seco", "1 t wet": "1 t de residuo
 MODELO = "docs/MODELO.md"
 
 
-def _p(value, unit, label, label_en, source, pm=None, verified=False):
+# Estado de cada dato (campo ``status``): «verified» (contrastado con la fuente primaria), «calibrated»
+# (calibrado con datos publicados del entrenamiento, docs/ENTRENAMIENTO.md), «literature» (valor de la literatura,
+# fuente secundaria) o «indicative» (indicativo, pendiente de verificar). ``verified`` es True solo para «verified».
+STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
+                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar"}
+STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
+                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)"}
+
+
+def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
+    status = "verified" if verified else (status or "indicative")
     return {"value": value, "unit": unit, "label": label, "label_en": label_en, "source": source,
-            "verified": verified, "uncertain": pm is not None, "pm": pm}
+            "verified": verified, "status": status, "uncertain": pm is not None, "pm": pm}
 
 
 _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del residuo. {PENDING}"
+_S_D1 = ("Calibrado con datos publicados: Urbanowska et al. (2020; ED = 23.63/19.74 = 1.197 a 200 °C y 270 min, Tabla 1, "
+         "p. 5; d₁ = 0.44 por separado) y Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 a 260 °C y 180 min, Tabla 3; "
+         "d₁ = 0.50 por separado); validación cruzada dejando un estudio fuera (docs/ENTRENAMIENTO.md §2.1, "
+         "docs/VALIDACION.md). Cifras extraídas pendientes de contraste con el PDF.")
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
-_S_SPEC = ("Especiación supuesta por CIRCULA; sustituir por la medida del agua de proceso (suma de fracciones = 1). "
-           f"{PENDING}")
+_S_SPEC = ("Especiación calibrada con datos publicados (suma de fracciones = 1): Urbanowska et al. (2020), Fig. 3 y "
+           "Tabla 2 (ácido acético 0.65 g/L, fenoles ~0.035 g/L, sin furanos detectados) y Corvalán et al. (2021), "
+           "inventario p. 31-32 (ácido acético 29.07 kg/t, fenol 1.95 kg/t); los fenólicos son ~5-6 % y los furanos "
+           "no se detectaron (±100 % en Monte Carlo). El supuesto de Mendecka et al. (2020; solo fenol y furfural) "
+           "queda como escenario pesimista (docs/ENTRENAMIENTO.md §2.2). Sustituir por la medida del agua de proceso "
+           "propia.")
 _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
 _S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
           f"CGE máx. ≈ 80 % con hidrochar), doi:10.1021/ef402342e. {PENDING}")
+_S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
+          "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -104,8 +124,8 @@ PARAMS = {
              _S_CAL, 0.10),
     "a_ret": _p(0.5, "-", "Fracción de cenizas retenida en el hidrochar", "Ash fraction retained in hydrochar",
                 _S_CAL, 0.10),
-    "d1": _p(0.9, "-", "Coeficiente de densificación energética (d₁)", "Energy densification coefficient (d1)",
-             _S_CAL, 0.10),
+    "d1": _p(0.47, "-", "Coeficiente de densificación energética (d₁)", "Energy densification coefficient (d1)",
+             _S_D1, 0.10, status="calibrated"),
     "d2": _p(1.2, "-", "Exponente de densificación energética (d₂)", "Energy densification exponent (d2)",
              _S_CAL, 0.10),
     "dH_r_MJ_kg": _p(0.0, "MJ/kg daf", "Calor de reacción HTC (positivo = endotérmico)",
@@ -192,21 +212,36 @@ PARAMS = {
     "eta_tr_ref": _p(0.80, "-", "Eficiencia de referencia de los costos de tratamiento",
                      "Reference treatment efficiency for cost/energy", f"{MODELO} §6", verified=True),
     "e_tr_kWh_kgCOD": _p(1.2, "kWh/kg DQO", "Electricidad del tratamiento a η = 0.8 (por kg de DQO eliminada)",
-                         "Treatment electricity", f"{MODELO} §6. {PENDING}", 0.10),
-    "f_acids": _p(0.70, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
-                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC),
-    "f_furans": _p(0.20, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
-                   "Furan fraction of residual organics (furfural)", _S_SPEC, 0.50),
-    "f_phenolics": _p(0.10, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
-                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50),
+                         "Treatment electricity",
+                         (f"{MODELO} §6 (destrucción de DQO; ultrafiltración y oxidación). Cota inferior de referencia: la "
+                          "ósmosis inversa de tres etapas de Lombardi et al. (2023, Tabla 2, p. 188) consume ≈ 0.33 kWh/kg de "
+                          "DQO separada (cálculo propio; solo concentra la DQO, el retenido sigue necesitando gestión). "
+                          f"La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). {PENDING}"), 0.70),
+    "f_acids": _p(0.90, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
+                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="calibrated"),
+    "f_furans": _p(0.05, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
+                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00, status="calibrated"),
+    "f_phenolics": _p(0.05, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
+                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50, status="calibrated"),
     # --- precios y finanzas (MODELO §8) ---
     "electricity_USD_kWh": _p(0.10, "USD/kWh", "Precio de la electricidad", "Electricity price", _S_PRICE, 0.20),
     "biomass_USD_t": _p(5.0, "USD/t b.h.", "Precio del residuo (compra y acopio)", "Feedstock price",
                         _S_PRICE, 0.20),
-    "transport_USD_tkm": _p(0.10, "USD/t·km", "Costo de transporte por camión", "Truck transport cost",
-                            _S_PRICE, 0.20),
-    "transport_fixed_USD_t": _p(0.0, "USD/t", "Costo fijo de transporte por tonelada", "Fixed transport cost per tonne",
-                                _S_PRICE, 0.20),
+    "transport_USD_tkm": _p(0.20, "USD/t·km", "Costo de transporte por camión (β)", "Truck transport cost (beta)",
+                            _S_GOL.format("β = 0.20 USD/t·km"), 0.20, status="literature"),
+    "transport_fixed_USD_t": _p(4.29, "USD/t", "Costo fijo de transporte por tonelada (FC)",
+                                "Fixed transport cost per tonne (FC)",
+                                _S_GOL.format("FC = 4.29 USD/t (carga y descarga; Jenkins y Sutherland, 2014)"), 0.20,
+                                status="literature"),
+    "tortuosity": _p(1.35, "-", "Tortuosidad de la red vial (τ)", "Road-network tortuosity (tau)",
+                     ("Golecha y Gan (2016), Tabla 2, p. 325: τ₀ = 1.35 cerca de la planta (en el artículo decrece con el "
+                      "radio, τ_r = τ₀ − 0.001·r; CIRCULA usa τ₀ constante). Multiplica la distancia en el costo y en "
+                      "las emisiones de transporte."), status="literature"),
+    "transport_roundtrip": _p(True, "-", "Transporte de ida y vuelta (el costo se aplica a los km recorridos)",
+                              "Round-trip transport (cost applies to km travelled)",
+                              ("Golecha y Gan (2016), Ec. 23, p. 326 (factor 1.33 ≈ 2·(2R/3)/R): el costo variable se "
+                               "aplica a ida y vuelta (k_rt = 2). Las emisiones usan t·km de ida porque los factores de "
+                               "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
     "labor_USD_y": _p(60000.0, "USD/año", "Mano de obra", "Labor cost", _S_PRICE, 0.20),
@@ -327,6 +362,14 @@ GRIDS = {
                 ("GWP: 0.220 t CO2-eq/MWh, factor del Sistema Interconectado Nacional 2024 para inventarios de GEI "
                  "(UPME, Resolución 000085 de 23-02-2026, art. 1.B; https://docs.upme.gov.co/Normatividad/085_2026.pdf, "
                  "consultada el 2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
+    # Redes de los estudios de entrenamiento (docs/ENTRENAMIENTO.md §3.2): factores INDICATIVOS con fuente pendiente,
+    # solo para la verificación de la jerarquía de etapas (circula/verificacion.py); no son datos oficiales.
+    "ES": _grid("España (indicativo)", 0.17, *[v * 0.17 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.17 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
+    "EU": _grid("Unión Europea (indicativo)", 0.25, *[v * 0.25 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.25 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
+    "SA": _grid("Arabia Saudí (indicativo)", 0.57, *[v * 0.57 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.57 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
     "PE": _grid("Perú", 0.20, 7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
@@ -390,13 +433,18 @@ ECOTOX_SPECIES = {"f_acids": "acetic_acid", "f_furans": "furfural", "f_phenolics
 # Segundo plano (valores por unidad; las 7 categorías). Indicativos.
 # ---------------------------------------------------------------------------------------------------------
 _B_SRC = f"Valor indicativo (orden de magnitud de ecoinvent/USLCI). {PENDING}"
+_B_TASK = ("Taskhiri et al. (2019), Computers & Chemical Engineering 124:302-316, Tabla 7, p. 309 (fuente secundaria, "
+           "ecoinvent): {}. El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI). "
+           f"{PENDING}")
 BACKGROUND = {
-    "truck": {"label": "Transporte por camión", "unit": "t·km", "source": _B_SRC, "verified": False,
-              "factors": {"GWP": 0.12, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
+    "truck": {"label": "Transporte por camión", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
+              "verified": False, "literature_cats": ["GWP"],
+              "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
                           "ECOTOX": 0.15, "ODP": 2.0e-9}},
-    "natural_gas": {"label": "Gas natural (combustión y cadena)", "unit": "MJ de combustible", "source": _B_SRC,
-                    "verified": False,
-                    "factors": {"GWP": 0.066, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
+    "natural_gas": {"label": "Gas natural (combustión y cadena)", "unit": "MJ de combustible",
+                    "source": _B_TASK.format("GWP = 0.067 kg CO2-eq/MJ"), "verified": False,
+                    "literature_cats": ["GWP"],
+                    "factors": {"GWP": 0.067, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
                                 "ECOTOX": 0.004, "ODP": 3.0e-10}},
     "ash_disposal": {"label": "Disposición de cenizas (relleno)", "unit": "t", "source": _B_SRC,
                      "verified": False,
@@ -410,7 +458,8 @@ BACKGROUND = {
 # Parámetros del modelo que se editan en secciones propias de la configuración (no en «avanzados»).
 CONFIG_PATHS = {
     "feed_kg_h": "process.feed_kg_h", "operating_h_y": "process.operating_h_y",
-    "ER": "process.fixed.ER", "transport_km": "lca.transport_km",
+    "ER": "process.fixed.ER", "transport_km": "lca.transport_km", "tortuosity": "lca.tortuosity",
+    "transport_roundtrip": "lca.transport_roundtrip",
     "electricity_USD_kWh": "lcca.electricity_USD_kWh", "biomass_USD_t": "lcca.biomass_USD_t",
     "transport_USD_tkm": "lcca.transport_USD_tkm", "transport_fixed_USD_t": "lcca.transport_fixed_USD_t", "water_USD_m3": "lcca.water_USD_m3",
     "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_USD_y": "lcca.labor_USD_y",
@@ -431,7 +480,8 @@ DEFAULTS = {
         "fixed": {"ER": 0.30, "external_heat_source": "electricity", "steam_credit": False,
                   "heat_integration": "internal"},
     },
-    "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0},
+    "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0, "tortuosity": PARAMS["tortuosity"]["value"],
+            "transport_roundtrip": PARAMS["transport_roundtrip"]["value"]},
     "lcca": {k.split(".", 1)[1]: PARAMS[n]["value"] for n, k in CONFIG_PATHS.items() if k.startswith("lcca.")},
     "optimization": {"objective2": "ECOTOX", "pop": 80, "gens": 120, "seed": 42, "topsis_w_lcc": 0.5,
                      "convergence_seeds": 3},
@@ -464,7 +514,7 @@ def _f(key, group, label, unit, type_, default, help_="", source="", min_=None, 
 
 def _param_field(name, group, key=None, **kw):
     pr = PARAMS[name]
-    src = pr["source"] + ("" if pr["verified"] else " [no verificado]")
+    src = pr["source"] + ("" if pr["verified"] else f" [{STATUS_LABELS[pr['status']]}]")
     return _f(key or CONFIG_PATHS.get(name, f"params.{name}"), group, kw.pop("label", pr["label"]), pr["unit"],
               "number", pr["value"], kw.pop("help_", ""), src, **kw)
 
@@ -513,20 +563,27 @@ def _build_fields():
     bd = DEFAULTS["process"]["bounds"]
     for key, lab, unit, lo, hi, step, help_ in [
             ("T_htc_C", "Temperatura HTC", "°C", 150, 270, 1, "Límite físico: presión ≤ 50 bar (T ≲ 255 °C)."),
-            ("t_htc_min", "Tiempo de residencia HTC", "min", 5, 240, 1, ""),
+            ("t_htc_min", "Tiempo de residencia HTC", "min", 5, 480, 1,
+             "Los rangos de CIRCULA son 30-60 min; el modelo depende de la severidad (log R₀)."),
             ("water_ratio", "Razón agua/biomasa seca", "kg/kg", 3, 20, 0.1, "Sólidos ≤ 25 % → razón ≥ 3."),
             ("heat_recovery", "Eficacia de recuperación de calor (ε)", "-", 0, 0.95, 0.01,
              "Intercambiador alimentación/producto."),
             ("water_recycle", "Fracción de agua recirculada (r)", "-", 0, 0.9, 0.01, ""),
-            ("eta_tr", "Eficiencia de tratamiento del efluente (η_tr)", "-", 0.3, 0.99, 0.01,
-             "Costo y electricidad crecen como ln(1/(1−η)).")]:
+            ("eta_tr", "Eficiencia de tratamiento del efluente (η_tr)", "-", 0.0, 0.99, 0.01,
+             "0 = efluente sin tratar. Costo y electricidad crecen como ln(1/(1−η)); η > 0.3 exige tratamiento avanzado.")]:
         F.append(_f(f"process.bounds.{key}", "bounds", lab, unit, "range", bd[key], help_,
                     "docs/MODELO.md §1", lo, hi, step))
     # --- ACV ---
     F.append(_f("lca.grid", "lca", "Matriz eléctrica", "", "select", "EC", "Matriz eléctrica del país.",
                 "Catálogo de redes", options={k: v["name"] for k, v in GRIDS.items()}))
     F.append(_param_field("transport_km", "lca", min_=0, max_=5000, step="any",
-                          help_="Camión desde el origen del residuo hasta la planta."))
+                          help_="Distancia de ida en camión desde el origen del residuo hasta la planta."))
+    F.append(_param_field("tortuosity", "lca", min_=1, max_=3, step="any",
+                          help_="Distancia recorrida = tortuosidad × distancia (costo y emisiones de transporte)."))
+    F.append(_f("lca.transport_roundtrip", "lca", PARAMS["transport_roundtrip"]["label"], "", "bool",
+                PARAMS["transport_roundtrip"]["value"],
+                "El costo variable (USD/t·km) se aplica a ida y vuelta; las emisiones usan t·km de ida.",
+                PARAMS["transport_roundtrip"]["source"] + " [" + STATUS_LABELS["literature"] + "]"))
     for prop, cat in GRID_PROP_TO_CAT.items():
         ci = CATEGORY_INFO[cat]
         F.append(_f(f"lca.grid_overrides.{prop}", "lca", f"Red: {ci['label'].lower()}", f"{ci['unit']}/kWh",
@@ -596,4 +653,9 @@ def catalog_json(version):
         "fields": copy.deepcopy(FIELDS),
         "defaults": copy.deepcopy(DEFAULTS),
         "categories": copy.deepcopy(CATEGORY_INFO),
+        # parámetros con respaldo de datos publicados (estado «calibrated» o «literature»), para la interfaz
+        "status_labels": dict(STATUS_LABELS),
+        "backed_params": {k: {"status": v["status"], "label": v["label"], "unit": v["unit"], "value": v["value"],
+                              "source": v["source"]} for k, v in PARAMS.items()
+                          if v["status"] in ("calibrated", "literature")},
     }
