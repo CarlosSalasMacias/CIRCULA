@@ -261,4 +261,32 @@ def test_cascarillas_de_cafe_y_arroz():
     res = lambda f: sorted(k for t, k, *_ in pipeline.unverified_items(
         {**catalog.DEFAULTS, "feedstock": {"id": f, "overrides": {}}}) if t == "residuo")
     assert res("coffee_husk") == ["coffee_husk.bulk_density_kg_m3"]
-    assert res("rice_husk") == ["rice_husk.bulk_density_kg_m3", "rice_husk.moisture_pct"]
+    assert res("rice_husk") == []
+    # Mansaray y Ghaly (1997), Tablas 1-2: medias de seis variedades
+    assert abs(arroz["moisture_pct"] - round(sum([9.08, 8.68, 10.44, 10.20, 9.00, 10.16]) / 6, 2)) < 1e-9
+    assert abs(arroz["bulk_density_kg_m3"] - round(sum([92, 106, 86, 105, 114, 110]) / 6)) < 1e-9
+
+
+def test_cacao_villasana_convertido_a_base_seca():
+    from circula import catalog
+    # Villasana et al. (2023), Tabla 1 «as received», materia seca 92.6 % → b.s. (ASTM D3180)
+    M = 1 - 0.926
+    pr = catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"]
+    assert abs(pr["HHV_MJ_kg"] - 16.7 / (1 - M)) < 0.01 and abs(pr["ash_pct"] - 8.8 / (1 - M)) < 0.01
+    assert abs(pr["VM_pct"] - 74.2 / (1 - M)) < 0.01 and abs(pr["C_pct"] - 42.9 / (1 - M)) < 0.01
+    assert abs(pr["H_pct"] - (5.7 - 100 * M * 2.01588 / 18.01528) / (1 - M)) < 0.01
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    # el HHV convertido coincide con Channiwala-Parikh (±2 %)
+    cp = (0.3491 * pr["C_pct"] + 1.1783 * pr["H_pct"] + 0.1005 * pr["S_pct"] - 0.1034 * pr["O_pct"]
+          - 0.0151 * pr["N_pct"] - 0.0211 * pr["ash_pct"])
+    assert abs(cp / pr["HHV_MJ_kg"] - 1) < 0.02
+    assert pr["moisture_pct"] == 83.20       # Díaz Molina et al. (2024), residuo fresco
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cocoa_pod_husk", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == ["cocoa_pod_husk.bulk_density_kg_m3"]
+    rng = np.random.default_rng(2)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((400, 6))
+    R = model.evaluate(X, model.build_params(pipeline.merge_config({"feedstock": {"id": "cocoa_pod_husk"}})),
+                       with_lca_lcca=False)
+    assert np.all(np.vstack(list(R["cons"].values())) <= 1e-9)

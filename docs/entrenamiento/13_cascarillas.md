@@ -55,7 +55,8 @@ D3180 (H − 0.1119·M, O − 0.8881·M, todo dividido por 1 − M, con M = 6.92
   elemental está en base de análisis.
 - Coherencia: Channiwala-Parikh da 13.2 MJ/kg (−13 % frente a la bomba, dentro de la tolerancia); la coherencia
   energética del líquido se cumple en todo el dominio.
-- Humedad tal como se recibe (9 %) y densidad (120 kg/m³) siguen pendientes: 6.92 % es humedad residual de laboratorio,
+- Humedad tal como se recibe y densidad: resueltas en el lote 7 con Mansaray y Ghaly (1997), 9.59 % y 102 kg/m³
+  (`14_cacao_y_arroz.md`). Antes quedaban pendientes: 6.92 % es humedad residual de laboratorio,
   y la «Density» de la Tabla 1 (160 kg/m³) se mide con ASTM C127-04, una norma de densidad relativa de áridos, sin
   aclarar si es aparente.
 
@@ -69,3 +70,4 @@ D3180 (H − 0.1119·M, O − 0.8881·M, todo dividido por 1 − M, con M = 6.92
 
 Con esto, la cáscara de cacao no tiene todavía una fuente con composición completa, HHV medido y bases coherentes
 (revisadas: Díaz Molina 2024, Adjin-Tetteh 2018, Landázuri 2023, Jekayinfa 2026). Sigue indicativa.
+Resuelto en el lote 7 con Villasana et al. (2023) (`14_cacao_y_arroz.md`).

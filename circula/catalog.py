@@ -352,8 +352,17 @@ FEEDSTOCKS = {
                                            "Humedad del residuo fresco, 90.41 ± 0.42 %: se carboniza tal cual (razón "
                                            "agua/biomasa efectiva ≥ 9.4)"),
                          verified_props=_DM_COMP),
-    "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 75.0, 72.0, 18.0, 10.0,
-                          41.0, 5.6, 41.45, 1.8, 0.15, 200.0),
+    "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 83.20, 80.13, 10.37, 9.50,
+                          46.33, 5.26, 38.15, 0.76, 0.0, 200.0, hhv=18.03,
+                          source=("Villasana et al. (2023), ACS Omega 8:37610-37621, doi:10.1021/acsomega.3c06672, Tabla 1 "
+                                  "(p. 37612; Tena, Amazonía de Ecuador; ISO 18122/18123, Leco TruSpec Micro, calorímetro "
+                                  "IKA C2000): tabla «as received» con 92.6 % de materia seca (el próximo suma 92.6), "
+                                  "convertida a b.s. según ASTM D3180, HHV incluido (16.7 → 18.03 MJ/kg; Channiwala-Parikh "
+                                  "da 18.2); S bajo el límite de detección (0); FC y O por diferencia. Humedad del residuo "
+                                  "fresco, 83.20 ± 0.77 %: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, "
+                                  "doi:10.3934/energy.2024046, Tabla 6. Densidad pendiente. "
+                                  "docs/entrenamiento/14_cacao_y_arroz.md"),
+                          verified_props=_BFL_COMP + ["moisture_pct"]),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 250.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
@@ -363,14 +372,16 @@ FEEDSTOCKS = {
                                "cenizas. Valdés corrobora C, cenizas y HHV (46.7 %, 3.9 %, 19.3 MJ/kg b.s.). "
                                "docs/entrenamiento/13_cascarillas.md"),
                        verified_props=_BFL_COMP + ["moisture_pct"]),
-    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.0, 60.00, 19.23, 20.77,
-                     36.39, 4.08, 37.73, 0.90, 0.13, 120.0, hhv=15.14,
+    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.59, 60.00, 19.23, 20.77,
+                     36.39, 4.08, 37.73, 0.90, 0.13, 102.0, hhv=15.14,
                      source=("Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels.8b01673, Tabla 1 (Tolima, "
                              "Colombia; ASTM D5865, D5373, D4239, D3172-D3174): base de análisis con 6.92 % de humedad "
                              "residual (el próximo cierra a 100 con ella), convertida a b.s. según ASTM D3180 (H y O de la "
-                             "humedad descontados); O por diferencia. Humedad tal como se recibe y densidad pendientes. "
-                             "docs/entrenamiento/13_cascarillas.md"),
-                     verified_props=_BFL_COMP),
+                             "humedad descontados); O por diferencia. Humedad tal como se recibe (9.59 %) y densidad aparente "
+                             "(102 kg/m3, ASTM E873): medias de seis variedades de Mansaray y Ghaly (1997), Energy Sources "
+                             "19:989-1004, doi:10.1080/00908319708908904, Tablas 1-2 (p. 994; 8.68-10.44 % y 86-114 "
+                             "kg/m3). docs/entrenamiento/13_cascarillas.md y 14_cacao_y_arroz.md"),
+                     verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
     "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 70.0, 66.0, 12.0, 22.0,
                          38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
     "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,

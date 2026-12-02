@@ -52,8 +52,8 @@ S 0.23, O 24.13 % y HHV en bomba 16.02 ± 1.54 MJ/kg. No se adopta:
   en todo el dominio (exceso de 119 % sobre la tolerancia).
 - Mezclar sus cenizas con el elemental indicativo daría una composición sin fuente única.
 
-Candidato para sustituirla: «Influence of processing parameters on the quality of cocoa pod husk pellets» (2025),
-*Biofuels*, doi:10.1080/17597269.2025.2524905 (próximo, elemental y HHV), pendiente del PDF.
+Sustituida en el lote 7 por Villasana et al. (2023); de Díaz Molina se toma solo la humedad del residuo fresco
+(83.20 %), propiedad independiente de la composición (`14_cacao_y_arroz.md`).
 
 ## 3. Pendiente de la CGE con la densificación (Zeng et al., 2021)
 
