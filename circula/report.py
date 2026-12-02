@@ -13,11 +13,7 @@ import io
 
 import numpy as np
 
-from . import catalog, model, optimizer, plotting
-
-# Cifras del caso de referencia citadas de Leiva-González et al. (2025)
-REF_COST_USD_H, REF_GWP_KG_H = 167.05, 179.0       # p. 15
-REF_FEED_KG_H, REF_KM = 300.0, 300.0               # pp. 4 y 7
+from . import cases, catalog, model, optimizer, plotting
 
 REFERENCES = [
     "Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental "
@@ -106,9 +102,26 @@ def _nsga_defaults():
     return {k: sig[k].default for k in ("eta_c", "eta_m", "pc", "pm") if k in sig}
 
 
-def _ref_comparison_applies(R):
-    p = R["p"]
-    return abs(float(p["feed_kg_h"]) - REF_FEED_KG_H) < 1e-9 and abs(float(p["transport_km"]) - REF_KM) < 1e-9
+def _case(R):
+    """Caso de validación de la corrida (dict de cases.CASES) o None."""
+    return cases.CASES.get(R["cfg"].get("case_id") or "")
+
+
+def _prov(R):
+    case = _case(R)
+    return {p["key"]: p for p in case["provenance"]} if case else {}
+
+
+def _src(R, key, default):
+    """Fuente de un parámetro: la procedencia del caso si existe (en inglés, para las tablas)."""
+    pv = _prov(R).get(key)
+    if not pv:
+        return default
+    short = _case(R)["short"]
+    mod = " (case value; may have been modified)" if R["validation"]["modified"] else ""
+    if pv["origin"] == "article":
+        return f"{short}, {pv['source']}{mod}"
+    return f"CIRCULA assumption (not reported by {short}){mod}"
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -133,26 +146,34 @@ def make_tables(R):
     src_fs = fs["source"]
     for k, lab, u in prop_labels:
         v = props.get(k)
-        rows.append([lab, n(v) if v is not None else "by difference", u, src_fs])
+        rows.append([lab, n(v) if v is not None else "by difference", u,
+                     _src(R, f"feedstock.overrides.{k}", src_fs)])
     hhv_src = "User input" if R["feedstock"]["HHV_given"] else "Estimated, Channiwala & Parikh (2002)"
     rows.append(["HHV (dry basis)", n(R["feedstock"]["HHV_used_MJ_kg"]), "MJ/kg", hhv_src])
+    pb = "process.bounds."
     b = cfg["process"]["bounds"]
     for key, lab, u in [("T_htc_C", "HTC temperature (bounds)", "°C"), ("t_htc_min", "HTC residence time (bounds)", "min"),
                         ("water_ratio", "Water-to-dry-biomass ratio (bounds)", "kg/kg"),
                         ("heat_recovery", "Heat-recovery effectiveness ε (bounds)", "-"),
                         ("water_recycle", "Process-water recycle fraction r (bounds)", "-"),
                         ("eta_tr", "Effluent-treatment efficiency η_tr (bounds)", "-")]:
-        rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u, "User input (decision-variable range)"])
+        rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u,
+                     _src(R, pb + key, "User input (decision-variable range)")])
     rows += [
-        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", "User input"],
-        ["Operating time", n(p["operating_h_y"]), "h/year", "User input"],
-        ["Feedstock transport distance", n(p["transport_km"]), "km", "User input"],
-        ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-", catalog.PARAMS["ER"]["source"]],
+        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", "User input")],
+        ["Operating time", n(p["operating_h_y"]), "h/year", _src(R, "process.operating_h_y", "User input")],
+        ["Feedstock transport distance", n(p["transport_km"]), "km", _src(R, "lca.transport_km", "User input")],
+        ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-",
+         _src(R, "process.fixed.ER", catalog.PARAMS["ER"]["source"])],
         ["External heat source", {"electricity": "Electricity", "natural_gas": "Natural gas"}[
-            p["external_heat_source"]], "-", "User input"],
-        ["Export-steam credit", "Yes" if p["steam_credit"] else "No", "-", "User input"],
-        ["Functional unit", R["fu"], "-", "ISO 14040/14044"],
-        ["Electricity grid", R["grid"]["name"], "-", R["grid"]["source"]],
+            p["external_heat_source"]], "-", _src(R, "process.fixed.external_heat_source", "User input")],
+        ["Heat integration", {"internal": "Internal (own steam covers HTC and drying)",
+                              "none": "None (all heat external; all steam exported)"}[p["heat_integration"]], "-",
+         _src(R, "process.fixed.heat_integration", "User input")],
+        ["Export-steam credit", "Yes" if p["steam_credit"] else "No", "-",
+         _src(R, "process.fixed.steam_credit", "User input")],
+        ["Functional unit", R["fu"], "-", _src(R, "process.functional_unit", "ISO 14040/14044")],
+        ["Electricity grid", R["grid"]["name"], "-", _src(R, "lca.grid", R["grid"]["source"])],
     ]
     T["table1_feedstock_process"] = {"title": "Table 1. Feedstock characterization and process parameters",
                                      "columns": ["Parameter", "Value", "Unit", "Source"], "rows": rows}
@@ -161,14 +182,16 @@ def make_tables(R):
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
     for k, pr in catalog.PARAMS.items():
         if k not in skip:
-            rows.append([pr["label_en"], n(p[k]), pr["unit"], pr["source"], _vmark(pr["verified"])])
+            rows.append([pr["label_en"], n(p[k]), pr["unit"],
+                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), pr["source"]), _vmark(pr["verified"])])
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
     for prop, cat in catalog.GRID_PROP_TO_CAT.items():
         ci = catalog.CATEGORY_INFO[cat]
         rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
-                     g["source"], _vmark(prop in gv or g.get("verified", False))])
+                     _src(R, f"lca.grid_overrides.{prop}", g["source"]),
+                     _vmark(prop in gv or g.get("verified", False))])
     for cat in catalog.CATEGORIES:
         info = catalog.TRACI[cat]
         if info["cf"]:
@@ -217,12 +240,64 @@ def make_tables(R):
         "title": f"Table 4. Monte Carlo results at the TOPSIS compromise (n = {R['mc']['n']})",
         "columns": ["Output", "Unit", "Deterministic", "Mean", "SD", "2.5th percentile", "97.5th percentile"],
         "rows": rows}
+    # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
+    val = R.get("validation")
+    if val:
+        case = _case(R)
+        en = {r["key"]: r.get("label_en", r["label"]) for r in case["reported"]}
+        tol = f"{val['tolerance']:g}"
+        rows = []
+        for r in val["rows"]:
+            verdict = "n/a (modified)" if r["within"] is None else ("Yes" if r["within"] else "No")
+            rows.append([en[r["key"]], n(r["circula"], 3), n(r["published"], 3), r["unit"],
+                         n(r["ratio"], 3) if r["ratio"] is not None else "n.d.", verdict,
+                         "Yes" if r["like_for_like"] else "No", r["page"]])
+        mod = " Configuration modified by the user: comparison is informative only, not a validation." \
+            if val["modified"] else ""
+        T["table5_validation"] = {
+            "title": f"Table 5. Comparison with published results ({val['short']}); all values per hour of "
+                     f"operation.{mod}",
+            "columns": ["Metric", "CIRCULA", "Published", "Unit", "Ratio (CIRCULA/published)",
+                        f"Within a factor of {tol}", "Like-for-like", "Page"], "rows": rows}
     return T
 
 
 # ---------------------------------------------------------------------------------------------------------
 # Narrativa (español). Devuelve listas de párrafos por sección
 # ---------------------------------------------------------------------------------------------------------
+def _fmt_val(v):
+    if isinstance(v, (list, tuple)):
+        return " a ".join(n(x) for x in v)
+    if isinstance(v, bool):
+        return "sí" if v else "no"
+    if isinstance(v, (int, float)):
+        return n(v)
+    return str(v)
+
+
+def _provenance_section(R):
+    """Sección de Métodos: de dónde sale cada parámetro del caso de validación."""
+    from . import pipeline
+    case, cfg = _case(R), R["cfg"]
+    units = {f["key"]: f["unit"] for f in catalog.FIELDS}
+    art, ass = [], []
+    for pv in case["provenance"]:
+        v = pipeline.effective_value(cfg, pv["key"])
+        u = units.get(pv["key"], "")
+        txt = f"{pv['label']} = {_fmt_val(v)}{' ' + u if u else ''}"
+        if pv["origin"] == "article":
+            art.append(f"{txt} ({pv['source']})")
+        else:
+            ass.append(f"{txt} ({pv['note']})")
+    intro = (f"La configuración parte del caso de validación {case['short']} (circula/cases.py). ")
+    if R["validation"]["modified"]:
+        intro += ("El usuario la modificó después de cargar el caso o difiere de él: los valores de abajo son los "
+                  "de esta corrida y la procedencia describe el caso original. ")
+    return ("2.13 Procedencia de los parámetros del caso de validación", [
+        intro + "Parámetros reportados por el artículo: " + "; ".join(art) + ".",
+        "Supuestos de CIRCULA (el artículo no los reporta): " + "; ".join(ass) + "."])
+
+
 def _methods(R):
     p, cfg = R["p"], R["cfg"]
     fs = R["feedstock"]
@@ -288,8 +363,8 @@ def _methods(R):
         f"estequiométrico A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S) y el gas de síntesis se quema con un exceso de "
         f"aire global λ = {n(p['lambda_burner'])}. La energía del gas es E_syn = CGE · E_hidrochar "
         f"(CGE = CGE₀ + c_ED·(ED − 1), con CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
-        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). El vapor cubre primero "
-        f"el calor del HTC y del secado; el déficit se cubre con {heat}; el excedente se exporta "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
+        f"se cubre con {heat}; el excedente se exporta "
         f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
         f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx (como NO₂) = (46/14) · N · f_NOx "
         f"(f_NOx = {n(p['f_NOx'])}), CH₄ y N₂O según IPCC (2006) ({n(p['ef_CH4_kg_TJ'])} y {n(p['ef_N2O_kg_TJ'])} "
@@ -366,10 +441,9 @@ def _methods(R):
         "ambos lados y ΔH_r sin entrar como término de entrada. Además: rendimientos entre 0 y 1, EY < 1, HHV de los "
         "orgánicos entre 5 y 30 MJ/kg, presión ≤ 50 bar y caudales no negativos. El agua recirculada se supone "
         "enfriada a la temperatura ambiente (supuesto conservador: no se acredita calor adicional). El modelo "
-        "difiere del estudio de referencia (Leiva-González et al., 2025), que no publica las ecuaciones de balance "
+        "difiere del estudio de Leiva-González et al. (2025), que no publica las ecuaciones de balance "
         "(sus balances provienen de Aspen HYSYS, p. 4) y no incluye CAPEX ni incertidumbre: CIRCULA emplea "
-        "correlaciones abiertas y no lineales con cada coeficiente trazable, y solo compara con ese estudio en "
-        "orden de magnitud."]))
+        "correlaciones abiertas y no lineales con cada coeficiente trazable."]))
     sec.append(("2.12 Reproducibilidad", [
         "El paquete exportado incluye reproduce_analysis.py, que verifica tres niveles: (1) reevaluación "
         "determinista del modelo en las X guardadas (frente y compromiso), con tolerancia relativa 1e-9, válida en "
@@ -378,6 +452,8 @@ def _methods(R):
         "difiere por diferencias de último bit en exp/log entre plataformas, se acepta como equivalente dentro de "
         "la tolerancia del algoritmo estocástico (hipervolumen relativo y la distancia del nuevo compromiso al frente original, normalizada por el rango de cada objetivo, 2 %). El código "
         "de salida depende de los niveles 1 y 2, y del nivel 3 solo si se supera esa tolerancia."]))
+    if _case(R):
+        sec.append(_provenance_section(R))
     return sec
 
 
@@ -465,27 +541,45 @@ def _results(R):
             f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
     sec.append(("3.6 Sensibilidad global (Spearman)", [
         "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 3)."]))
-    cmp_par = [f"El estudio de referencia (Leiva-González et al., 2025) reporta {REF_COST_USD_H} USD/h y "
-               f"{REF_GWP_KG_H:g} kg CO₂-eq/h (p. 15), con una planta de {REF_FEED_KG_H:g} kg/h en operación continua "
-               f"(p. 4) y transporte de {REF_KM:g} km (p. 7). "]
-    if _ref_comparison_applies(R):
-        cmp_par[0] += (f"En esta corrida, con la misma alimentación y distancia, el compromiso da {n(c['LCC_h'])} USD/h "
-                       f"({n(c['LCC_h'] / REF_COST_USD_H, 3)} veces) y {n(c['GWP_h'])} kg CO₂-eq/h "
-                       f"({n(c['GWP_h'] / REF_GWP_KG_H, 3)} veces). La comparación es solo de orden de magnitud: "
-                       f"los modelos, las redes y los supuestos difieren.")
-    else:
-        cmp_par[0] += (f"Esta corrida usa {n(R['p']['feed_kg_h'])} kg/h y {n(R['p']['transport_km'])} km, de modo que la "
-                       f"comparación directa con ese estudio no aplica; por hora, el compromiso da "
-                       f"{n(c['LCC_h'])} USD/h y {n(c['GWP_h'])} kg CO₂-eq/h.")
-    cs = R["comp"]["cost_FU"]
-    fuh = float(R["comp"]["out"]["LCC_h"] / R["comp"]["out"]["LCC"]) if R["comp"]["out"]["LCC"] else 1.0
-    sub_h = fuh * (cs["transport"] + cs["water"] + cs["electricity"] + cs["external_heat"])
-    cmp_par.append(f"El subtotal de CIRCULA equivalente al de ese estudio (solo OPEX: transporte + agua + energía) es "
-                   f"{n(sub_h)} USD/h ({n(sub_h / REF_COST_USD_H, 3)} veces); el LCC total incluye además residuo, "
-                   f"reactivos, cenizas, mano de obra, mantenimiento y CAPEX anualizado. Coincidir en el total no "
-                   f"implica coincidir en los contribuyentes.")
-    sec.append(("3.7 Comparación con el caso de referencia", cmp_par))
+    val = R.get("validation")
+    if val:
+        sec.append((f"3.7 Validación frente a {val['short']}", _validation_text(R, val)))
     return sec
+
+
+def _validation_text(R, val):
+    """Párrafos de la sección 3.7 (validación frente al estudio publicado del caso)."""
+    case = _case(R)
+    rows = val["rows"]
+    tol = f"{val['tolerance']:g}"
+    ver = ("Las cifras publicadas se contrastaron con el PDF del artículo." if val["verified"]
+           else "Las cifras publicadas NO se han contrastado aún con el PDF del artículo (verified = false).")
+    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} (Table 5), todos por "
+           f"hora de operación, con los parámetros del caso cargados en la configuración. {ver}"]
+    if val["modified"]:
+        par.append(val["message"] + " Las razones CIRCULA/publicado de la Table 5 se informan como referencia y no "
+                   "llevan veredicto.")
+    else:
+        par.append(f"El criterio es que la razón CIRCULA/publicado esté entre 1/{tol} y {tol}. {val['message']}")
+    out = [r for r in rows if r["within"] is False]
+    if out and not val["modified"]:
+        par.append("Fuera del factor: " + "; ".join(
+            f"{r['label']} (CIRCULA {n(r['circula'])} frente a {n(r['published'])} {r['unit']}, razón "
+            f"{n(r['ratio'], 3)})" for r in out) + ".")
+    inn = [r for r in rows if r["within"] is True]
+    if inn:
+        par.append("Dentro del factor: " + "; ".join(
+            f"{r['label']} (razón {n(r['ratio'], 3)})" for r in inn) + ".")
+    nl = [r for r in rows if not r["like_for_like"] or r["within"] is False]
+    if nl:
+        par.append("Comparabilidad de las métricas señaladas: " + " ".join(
+            f"{r['label']}: {r['equivalence']}" for r in nl))
+    par.append("Diferencias de alcance entre el estudio publicado y CIRCULA: " + " ".join(
+        f"({i}) {t}" for i, t in enumerate(case["scope_notes"], 1)))
+    par.append("Coincidir en una métrica no implica coincidir en sus contribuyentes: la comparación valida el orden "
+               "de magnitud y la coherencia de los supuestos cargados, no los coeficientes internos de CIRCULA, que "
+               "no se ajustan al artículo.")
+    return par
 
 
 def _guide(R):
@@ -775,6 +869,10 @@ def build_docx(R):
                        font_pt=8)
         if h.startswith("3.6"):
             add_fig("fig3")
+        if h.startswith("3.7") and "table5_validation" in tables:
+            _add_table(doc, tables["table5_validation"]["title"], tables["table5_validation"]["columns"],
+                       tables["table5_validation"]["rows"], widths_cm=[4.2, 1.7, 1.7, 2.0, 1.9, 1.6, 1.5, 1.6],
+                       font_pt=7.5)
 
     doc.add_heading("4. Discusión", level=1)
     para("Esquema guiado: complete cada apartado con su argumentación.", italic=True)
@@ -796,6 +894,9 @@ def build_docx(R):
 
     doc.add_heading("Referencias", level=1)
     refs = list(REFERENCES)
+    case = _case(R)
+    if case and case["doi"].lower() not in " ".join(refs).lower():
+        refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
     refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {R['feedstock']['source']}")
     for ref in refs:
         pr = doc.add_paragraph()

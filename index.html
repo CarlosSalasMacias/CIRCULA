@@ -30,6 +30,14 @@
     <h2><span class="n">1</span> Configurar el sistema</h2>
     <p class="hint">Elija el residuo y ajuste los parámetros. Cada valor muestra su unidad y su fuente. Los grupos se
       generan desde el catálogo del modelo; sus valores por defecto son un caso de partida, no una recomendación.</p>
+    <div class="case-box">
+      <label for="case-select"><b>Caso de validación (estudio publicado)</b></label>
+      <select id="case-select" disabled><option value="">Ninguno (configuración propia)</option></select>
+      <p class="hint">Al elegir un caso se cargan todos los parámetros de su artículo y, al ejecutar, los resultados
+        se comparan con los publicados.</p>
+      <div id="case-mod" class="warn" hidden></div>
+      <div id="case-card" class="case-card" hidden></div>
+    </div>
     <div class="row">
       <button type="button" id="b-defaults" disabled>Restablecer valores por defecto</button>
       <button type="button" id="b-export-cfg" disabled>Exportar config.json</button>
@@ -61,6 +69,7 @@
     <div id="kpis" class="kpis"></div>
     <div id="balance"></div>
     <div id="warnings"></div>
+    <div id="validation"></div>
     <div id="tables"></div>
     <h3>Figuras</h3>
     <div id="gallery" class="gallery"></div>

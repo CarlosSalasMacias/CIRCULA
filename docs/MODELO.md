@@ -12,7 +12,7 @@ incertidumbre. Su transporte es 4.29 + 0.20 × 300 = 64.29 USD/t (p. 7) y el agu
 factor 2.05 × 10⁻⁴ kg CO₂-eq/kJ es la «contribución a la energía requerida» (p. 8), que CIRCULA interpreta como
 factor de red. CIRCULA no intenta
 reproducir su simulación. Usa correlaciones abiertas, no lineales, con cada coeficiente trazable y editable, y
-compara su caso equivalente con los resultados publicados solo en orden de magnitud: 300 kg/h, 300 km,
+compara su caso equivalente con los resultados publicados (caso de validación `leiva2025`, `docs/CASOS.md`): 300 kg/h, 300 km,
 0.21 USD/kWh y red de 2.05 × 10⁻⁴ kg CO₂-eq/kJ (0.738 kg/kWh). El costo publicado es 167.05 USD/h y el GWP es
 179 kg CO₂-eq/h (p. 15).
 
@@ -108,6 +108,10 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
   elegida (electricidad con η = 0.98, o gas natural con η = 0.90). Si sobra, se exporta como vapor y se acredita
   solo si `steam_credit = true` (sustitución de una caldera de gas natural).
+- Opción `process.fixed.heat_integration`: `"internal"` (por defecto) es la prioridad anterior; `"none"` no integra
+  el vapor propio: `Q_ext = Q_htc + Q_dry` (todo el calor viene de la fuente externa) y `Q_exp = Q_steam` (todo el vapor
+  sale como producto, acreditado solo si `steam_credit = true`). Ambas respetan los balances: en cada una
+  `Q_ext − Q_exp = Q_htc + Q_dry − Q_steam`, de modo que el cierre de energía es el mismo.
 - Emisiones de combustión por kg de hidrochar: CO₂ biogénico (no se cuenta en el GWP; se informa aparte);
   SO₂ = 2 · S_char · (1 − s_capt); NOx (como NO₂) = (46/14) · N_char · f_NOx (f_NOx = 0.2); CH₄ y N₂O según IPCC
   (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.02 kg/GJ (con ciclón); CO = 0.1 kg/GJ.

@@ -1,5 +1,7 @@
 """Ejecución local de CIRCULA: python run_cli.py config_ejemplo.json [--salida resultados]
 
+Caso de validación publicado:  python run_cli.py --caso leiva2025   (ids en circula/cases.py)
+
 Guarda en la carpeta de salida: resumen.json, figuras PNG, borrador .docx y el paquete .zip de reproducibilidad.
 """
 import argparse
@@ -7,15 +9,19 @@ import json
 import sys
 from pathlib import Path
 
-from circula import pipeline
+from circula import cases, pipeline
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config", nargs="?", default=None, help="archivo config.json (por defecto, valores por defecto)")
     ap.add_argument("--salida", default="resultados", help="carpeta de salida (por defecto: resultados)")
+    ap.add_argument("--caso", default=None, choices=list(cases.CASES),
+                    help="caso de validación (estudio publicado): carga todos sus parámetros y compara los resultados")
     args = ap.parse_args()
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if args.config else {}
+    if args.caso:
+        cfg = {**cases.config_for(args.caso), **{k: v for k, v in cfg.items() if k in ("case_modified",)}}
     S = pipeline.Session()
     v = S.validate(cfg)
     for w in v["warnings"]:
@@ -35,6 +41,13 @@ def main():
     for k in resumen["kpis"]:
         ci = f"  (IC 95 %: {k['ci95'][0]:.4g} a {k['ci95'][1]:.4g})" if k.get("ci95") else ""
         print(f"  {k['label']}: {k['value']:.4g} {k['unit']}{ci}")
+    v = resumen.get("validation")
+    if v:
+        print(f"\nCIRCULA frente a {v['short']}: {v['message']}")
+        for r in v["rows"]:
+            ver = "n/a" if r["within"] is None else ("dentro" if r["within"] else "FUERA")
+            print(f"  {r['label']}: CIRCULA {r['circula']:.4g} frente a {r['published']:.4g} {r['unit']} "
+                  f"(razón {r['ratio']:.3g}, {ver})")
     b = resumen["balance"]
     print(f"Balances {'cerrados' if b['closed'] else 'NO cerrados'} (masa {b['mass_error_pct']:.2g} %, "
           f"energía {b['energy_error_pct']:.2g} %)")

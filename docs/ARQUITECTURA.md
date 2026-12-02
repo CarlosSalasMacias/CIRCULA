@@ -12,6 +12,7 @@ CIRCULA/
 ├── js/worker.js            Pyodide v0.27.7 + paquete circula/
 ├── circula/                núcleo científico (Python puro + numpy/scipy/pandas/matplotlib/python-docx)
 │   ├── __init__.py         __version__
+│   ├── cases.py            casos de validación (SOLO DATOS): cita, config, procedencia, resultados publicados
 │   ├── catalog.py          residuos precargados, matrices eléctricas, factores TRACI 2.1, valores por defecto
 │   ├── model.py            caracterización (Channiwala & Parikh), validador físico, balances HTC + gasificación
 │   ├── lca.py              inventario y caracterización TRACI 2.1 (7 categorías) por etapa
@@ -22,7 +23,7 @@ CIRCULA/
 │   ├── report.py           borrador .docx (APA 7)
 │   ├── export.py           paquete .zip (figuras, tablas CSV, results.json, config.json, reproduce_analysis.py)
 │   └── pipeline.py         Session: API única para el worker, la CLI y el script de reproducción
-├── run_cli.py              ejecución local: python run_cli.py config_ejemplo.json
+├── run_cli.py              ejecución local: python run_cli.py config_ejemplo.json | --caso leiva2025
 ├── config_ejemplo.json
 ├── tests/                  pytest (CI) + pruebas de humo del worker
 └── .github/workflows/      tests en cada push; despliegue a Pages solo si los tests pasan
@@ -48,6 +49,8 @@ CIRCULA/
 ```json
 {
   "config_version": 1,
+  "case_id": "leiva2025",          // opcional: caso de validación (circula/cases.py)
+  "case_modified": false,          // true si el usuario cambió algo después de cargar el caso
   "feedstock": {"id": "benchmark_mix", "overrides": {}},
   "process":   {"functional_unit": "1 t dry", "feed_kg_h": 1000, "operating_h_y": 7920,
                 "bounds": {"T_htc_C": [180, 250], "t_htc_min": [30, 60], "water_ratio": [...],
@@ -67,7 +70,7 @@ CIRCULA/
 
 | Método | Devuelve | Uso |
 |---|---|---|
-| `catalog()` | dict JSON: residuos, matrices eléctricas, valores por defecto, descripción de cada campo (etiqueta en español, unidad, rango, fuente) | llenar el formulario |
+| `catalog()` | dict JSON: residuos, matrices eléctricas, valores por defecto, descripción de cada campo (etiqueta en español, unidad, rango, fuente) y `cases` (casos de validación completos, con el valor efectivo de cada parámetro de `provenance`) | llenar el formulario y el selector de casos |
 | `validate(cfg)` | `{"ok": bool, "errors": [str], "warnings": [str]}` | validador físico antes de correr |
 | `run(cfg, progress)` | resumen JSON (caso base, Pareto, TOPSIS, Monte Carlo, Spearman, cierre de balances) | análisis completo |
 | `figures(dpi)` | `{nombre: bytes PNG}` | vista previa en la página |
@@ -125,3 +128,32 @@ Resumen devuelto por `run()`:
 
 La interfaz pinta `kpis` como tarjetas, `tables` como tablas HTML y las figuras como imágenes, sin conocer su
 contenido.
+
+## Casos de validación
+
+Un caso de validación es un estudio publicado cuyos supuestos se cargan en el formulario y cuyos resultados se
+comparan con los de CIRCULA. **Es solo datos**: `circula/cases.py` define `CASES = {id: {...}}` y nada más cambia
+al añadir uno (el catálogo registra su residuo y su red, la interfaz construye el selector desde `catalog().cases` y el
+borrador lee todo de `R["validation"]`). Campos: `title`, `short`, `citation` (APA 7), `doi`, `description`, `config`,
+`provenance`, `reported`, `scope_notes`, `tolerance`, `verified`; opcionales `feedstock_def` y `grid_def`. Descripción
+detallada en el docstring de `cases.py`; plantilla en el README.
+
+Flujo:
+
+1. La app aplica `cases[id].config` al formulario y envía `case_id` en cada `cfg`. Si el usuario edita algo, envía
+   `case_modified: true` (la interfaz compara con una instantánea del formulario al cargar el caso).
+2. `pipeline.run()` calcula, con las mismas variables que el resto de resultados, `point_outputs` (`LCC_h`,
+   `OPEX_equiv_h`, `<CAT>_h`, `<CAT>_h@<etapa>`) en el compromiso, el caso base y los extremos del frente, y arma
+   `summary["validation"]`: `{case_id, short, citation, doi, modified, status, message, tolerance, verified, rows,
+   scope_notes, n_within, n_total}`; cada fila: `{key, label, circula, published, unit, basis, ratio, within,
+   equivalence, page, point, output, like_for_like}`. `within` es `true`/`false` si la razón está dentro de
+   [1/tolerancia, tolerancia] y `null` si el caso está modificado (la comparación se informa sin veredicto). El
+   servidor también marca `modified` si el modelo de `cfg` difiere del del caso aunque la app no envíe la marca
+   (la semilla, el tamaño de búsqueda, Monte Carlo y los metadatos no cuentan).
+3. `report.py` añade la Table 5, renombra la sección 3.7 a «Validación frente a <short>», añade la sección 2.13
+   (procedencia), pone la procedencia en la columna *Source* de las Tablas 1 y 2, y agrega la cita a Referencias.
+4. `export.py` guarda `case_id`, `case_modified` y `validation` en `results.json`, `case_id` y `case_modified` en
+   `config.json`, y `tables/table5_validation.csv` y `tables/validation_vs_published.csv`.
+
+`pipeline.check_case(id)` valida un caso (campos obligatorios, claves `circula_output`, puntos, procedencia y que su
+configuración pase `validate_config`); `tests/test_casos.py` lo aplica a todos los casos.

@@ -115,3 +115,23 @@ details.group .gdesc { color: var(--muted); font-size: 13px; margin: 2px 0 6px; 
 .run-text { white-space: pre-wrap; background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .trace { white-space: pre-wrap; font: 12px ui-monospace, monospace; max-height: 240px; overflow: auto; }
 .gallery figure { background: #fff; }
+
+/* casos de validación */
+.case-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; background: var(--bg); }
+.case-box select { margin-top: 6px; }
+.case-card { margin-top: 10px; font-size: 13px; }
+.case-card h3 { margin: 0 0 4px; font-size: 15px; }
+.case-card .cite { color: var(--muted); }
+.case-card a, .validation a { color: var(--accent); }
+.case-card ul { margin: 4px 0 8px; padding-left: 18px; }
+.case-card .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; border: 1px solid var(--line); }
+.case-card .tag.ok { color: var(--ok); border-color: var(--ok); }
+.case-card .tag.no { color: var(--warn); border-color: var(--warn); }
+.validation { margin: 16px 0; }
+.validation h3 { margin: 0 0 6px; }
+.validation .vok { color: var(--ok); font-weight: 600; white-space: nowrap; }
+.validation .vno { color: var(--err); font-weight: 600; white-space: nowrap; }
+.validation .vna { color: var(--muted); white-space: nowrap; }
+.validation .tbl td.eq { min-width: 220px; font-size: 12px; color: var(--muted); }
+.validation .banner { border-left: 5px solid var(--ok); padding: 8px 12px; background: var(--bg); border-radius: 0 8px 8px 0; font-size: 14px; }
+.validation .banner.mod { border-left-color: var(--warn); }

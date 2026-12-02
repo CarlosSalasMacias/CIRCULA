@@ -11,7 +11,7 @@ import json
 
 import numpy as np
 
-from . import __version__, catalog, model, optimizer, plotting, uncertainty
+from . import __version__, cases, catalog, model, optimizer, plotting, uncertainty
 
 OUT_KEYS = (["LCC"] + catalog.CATEGORIES +
             ["Y_daf", "EY", "ED", "HHV_liq_MJ_kg", "logR0", "P_bar", "W_el_kWh_h", "Q_steam_MJ_h", "Q_ext_MJ_h",
@@ -50,6 +50,11 @@ def merge_config(user_cfg=None):
         cfg["feedstock"][key] = {k: v for k, v in (cfg["feedstock"].get(key) or {}).items() if v is not None}
     cfg["lca"]["grid_overrides"] = {k: v for k, v in (cfg["lca"].get("grid_overrides") or {}).items()
                                     if v is not None}
+    if cfg.get("case_id"):
+        cfg["case_modified"] = bool(cfg.get("case_modified", False))
+    else:
+        cfg.pop("case_id", None)
+        cfg.pop("case_modified", None)
     cfg["circula_version"] = __version__
     return cfg
 
@@ -103,9 +108,13 @@ def validate_config(cfg):
         catalog.get_grid(cfg["lca"]["grid"])
     except KeyError as ex:
         return [str(ex.args[0])], warns
+    if cfg.get("case_id") and cfg["case_id"] not in cases.CASES:
+        errs.append(f"Caso de validación desconocido: «{cfg['case_id']}». Opciones: {', '.join(cases.CASES)}.")
     pr = cfg["process"]
     if cfg["process"].get("functional_unit") not in catalog.FUNCTIONAL_UNITS:
         errs.append("Unidad funcional no válida (use «1 t dry», «1 t wet» o «1 h»).")
+    if (cfg["process"].get("fixed") or {}).get("heat_integration", "internal") not in ("internal", "none"):
+        errs.append("La integración del calor debe ser «internal» o «none».")
     if not float(pr.get("feed_kg_h", 0)) > 0:
         errs.append("La alimentación debe ser positiva.")
     if not 0 < float(pr.get("operating_h_y", 0)) <= 8760:
@@ -174,6 +183,179 @@ def _unverified_warnings(cfg):
         out.append(f"Se usan {len(lst)} valores con verified = false en {names[kind]} (indicativos; verifique "
                    f"antes de publicar): {keys}.")
     return out, items
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Casos de validación (circula/cases.py)
+# ---------------------------------------------------------------------------------------------------------
+_OPEX_ITEMS = ("transport", "water", "electricity", "external_heat")   # lo que el artículo de referencia costea
+
+
+def point_outputs(Rv, i=0):
+    """Métricas por hora de un punto de un resultado de `model.evaluate`, con el vocabulario de
+    ``reported[].circula_output`` (circula/cases.py). Salen de las mismas variables que el resto de resultados."""
+    out = {"LCC_h": float(Rv["cost_total_USD_h"][i]),
+           "OPEX_equiv_h": float(sum(Rv["cost_h"][k][i] for k in _OPEX_ITEMS))}
+    for c in catalog.CATEGORIES:
+        out[f"{c}_h"] = float(Rv["impact_total"][c][i])
+        for s in catalog.STAGES:
+            out[f"{c}_h@{s}"] = float(Rv["impact_h"][c][s][i])
+    return out
+
+
+def point_outputs_keys():
+    """Todas las claves válidas de ``circula_output``."""
+    keys = ["LCC_h", "OPEX_equiv_h"]
+    for c in catalog.CATEGORIES:
+        keys += [f"{c}_h"] + [f"{c}_h@{s}" for s in catalog.STAGES]
+    return keys
+
+
+def effective_value(cfg, key):
+    """Valor efectivo de una clave de configuración (con el residuo, la red y los parámetros completados)."""
+    v = cfg
+    for k in key.split("."):
+        v = v.get(k) if isinstance(v, dict) else None
+        if v is None:
+            break
+    if v is None and key.startswith("feedstock.overrides."):
+        v = effective_feedstock_props(cfg).get(key.split(".", 2)[2])
+    if v is None and key.startswith("lca.grid_overrides."):
+        g = dict(catalog.get_grid(cfg["lca"]["grid"])["props"])
+        g.update(cfg["lca"].get("grid_overrides") or {})
+        v = g.get(key.split(".", 2)[2])
+    if v is None and key.startswith("params."):
+        v = (catalog.PARAMS.get(key.split(".", 1)[1]) or {}).get("value")
+    return v
+
+
+def case_public(case_id):
+    """Caso en el formato de ``catalog()['cases']``: con su configuración y el valor efectivo de cada parámetro."""
+    case = copy.deepcopy(cases.get_case(case_id))
+    eff = merge_config(case["config"])
+    for pv in case["provenance"]:
+        pv["value"] = _jsonable(effective_value(eff, pv["key"]))
+    case["id"] = case_id
+    return case
+
+
+def check_case(case_id):
+    """Errores de un caso (lista vacía si es válido): campos obligatorios, configuración y claves de salida."""
+    errs = []
+    case = cases.CASES.get(case_id)
+    if case is None:
+        return [f"Caso desconocido: {case_id}"]
+    for f in cases.REQUIRED_FIELDS:
+        if f not in case or case[f] in (None, "", [], {}):
+            errs.append(f"{case_id}: falta el campo obligatorio «{f}».")
+    if errs:
+        return errs
+    if not isinstance(case["tolerance"], (int, float)) or case["tolerance"] <= 1:
+        errs.append(f"{case_id}: tolerance debe ser un factor > 1.")
+    if not isinstance(case["verified"], bool):
+        errs.append(f"{case_id}: verified debe ser booleano.")
+    if not 20 <= len(case["description"]) <= 900:
+        errs.append(f"{case_id}: description debe tener 2-3 frases.")
+    keys = set(point_outputs_keys())
+    seen = set()
+    for r in case["reported"]:
+        miss = [f for f in cases.REQUIRED_REPORTED if f not in r or r[f] in (None, "")]
+        if miss:
+            errs.append(f"{case_id}: reported {r.get('key')} sin {', '.join(miss)}.")
+            continue
+        if r["key"] in seen:
+            errs.append(f"{case_id}: reported.key repetido: {r['key']}.")
+        seen.add(r["key"])
+        if r["circula_output"] not in keys:
+            errs.append(f"{case_id}: circula_output desconocido en {r['key']}: {r['circula_output']}.")
+        if r["point"] not in cases.POINTS:
+            errs.append(f"{case_id}: point desconocido en {r['key']}: {r['point']}.")
+        if not isinstance(r["value"], (int, float)) or isinstance(r["value"], bool):
+            errs.append(f"{case_id}: value no numérico en {r['key']}.")
+    for pv in case["provenance"]:
+        miss = [f for f in cases.REQUIRED_PROVENANCE if f not in pv]
+        if miss:
+            errs.append(f"{case_id}: provenance {pv.get('key')} sin {', '.join(miss)}.")
+        elif pv["origin"] not in ("article", "assumption"):
+            errs.append(f"{case_id}: provenance.origin no válido en {pv['key']}.")
+        elif pv["origin"] == "article" and not pv.get("source"):
+            errs.append(f"{case_id}: provenance {pv['key']} del artículo sin página o tabla (source).")
+        elif pv["origin"] == "assumption" and not pv.get("note"):
+            errs.append(f"{case_id}: provenance {pv['key']} es un supuesto sin note.")
+    try:
+        cfg = merge_config(cases.config_for(case_id))
+        e, _ = validate_config(cfg)
+        errs += [f"{case_id}: {x}" for x in e]
+        for pv in case["provenance"]:
+            if effective_value(cfg, pv["key"]) is None and pv["key"] != "feedstock.overrides.HHV_MJ_kg":
+                errs.append(f"{case_id}: provenance.key sin valor en la configuración: {pv['key']}.")
+    except Exception as ex:  # noqa: BLE001
+        errs.append(f"{case_id}: la configuración no se puede evaluar ({ex}).")
+    return errs
+
+
+def _same(a, b, tol=1e-9):
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k], tol) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) \
+            and not isinstance(b, bool):
+        return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+    return a == b
+
+
+def _model_view(cfg):
+    """Parte de la configuración que cambia el modelo (sin semilla, tamaño de búsqueda, Monte Carlo ni metadatos)."""
+    return {"feedstock": {"id": cfg["feedstock"]["id"], "props": effective_feedstock_props(cfg)},
+            "process": cfg["process"],
+            "lca": {"grid": cfg["lca"]["grid"], "transport_km": cfg["lca"]["transport_km"],
+                    "grid_props": {**catalog.get_grid(cfg["lca"]["grid"])["props"],
+                                   **(cfg["lca"].get("grid_overrides") or {})}},
+            "lcca": cfg["lcca"], "params": cfg.get("params") or {},
+            "objective2": cfg["optimization"]["objective2"], "topsis_w_lcc": cfg["optimization"]["topsis_w_lcc"]}
+
+
+def case_differs(cfg):
+    """True si el modelo de `cfg` difiere del de su caso (red de seguridad frente a un `case_modified` omitido)."""
+    case_cfg = merge_config(cases.config_for(cfg["case_id"]))
+    return not _same(_model_view(cfg), _model_view(case_cfg))
+
+
+def build_validation(cfg, points):
+    """Tabla «CIRCULA frente al estudio publicado». `points`: {punto: point_outputs}."""
+    case = cases.get_case(cfg["case_id"])
+    tol = float(case["tolerance"])
+    flagged = bool(cfg.get("case_modified"))
+    auto = (not flagged) and case_differs(cfg)
+    modified = flagged or auto
+    rows = []
+    for r in case["reported"]:
+        circ = points[r["point"]][r["circula_output"]]
+        pub = float(r["value"])
+        ratio = circ / pub if pub else None
+        rtol = float(r.get("tolerance", tol))
+        within = None if (modified or ratio is None) else bool(1.0 / rtol <= ratio <= rtol)
+        rows.append({"key": r["key"], "label": r["label"], "circula": circ, "published": pub, "unit": r["unit"],
+                     "basis": r["basis"], "ratio": ratio, "within": within, "equivalence": r["equivalence"],
+                     "page": r["page"], "point": r["point"], "output": r["circula_output"],
+                     "like_for_like": bool(r.get("like_for_like", True))})
+    judged = [x for x in rows if x["within"] is not None]
+    strict = [x for x in judged if x["like_for_like"]]
+    if modified:
+        msg = (f"Configuración basada en el caso {case['short']}, modificada por el usuario"
+               + (" (la configuración difiere de la del caso)" if auto else "")
+               + ": la comparación es solo informativa y no constituye una validación.")
+    else:
+        msg = (f"CIRCULA queda dentro de un factor {tol:g} en {sum(x['within'] for x in strict)} de {len(strict)} "
+               f"métricas comparables (y en {sum(x['within'] for x in judged)} de {len(judged)} contando las no "
+               f"equivalentes) respecto de {case['short']}.")
+    return {"case_id": cfg["case_id"], "short": case["short"], "title": case["title"],
+            "citation": case["citation"], "doi": case["doi"], "modified": modified,
+            "status": "modified" if modified else "validation", "message": msg, "tolerance": tol,
+            "verified": bool(case["verified"]), "rows": rows, "scope_notes": list(case["scope_notes"]),
+            "n_within": sum(x["within"] for x in strict), "n_total": len(strict),
+            "n_within_all": sum(x["within"] for x in judged), "n_total_all": len(judged)}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -293,7 +475,9 @@ class Session:
 
     # -------------------------------------------------------------------------------------------- catálogo
     def catalog(self):
-        return catalog.catalog_json(__version__)
+        cat = catalog.catalog_json(__version__)
+        cat["cases"] = {cid: case_public(cid) for cid in cases.CASES}
+        return cat
 
     # -------------------------------------------------------------------------------------------- validar
     def validate(self, cfg):
@@ -398,6 +582,16 @@ class Session:
         prog(0.88, "Sensibilidad de Spearman…")
         sens = mcr["sens"]
 
+        # 5b. caso de validación: métricas por hora en los puntos que cita el estudio publicado
+        validation = None
+        if cfg.get("case_id"):
+            validation = build_validation(cfg, {
+                "compromise": point_outputs(Rc, 0), "base": point_outputs(Rb, 0),
+                "min_f1": point_outputs(Rf, i1), "min_f2": point_outputs(Rf, i2)})
+            cfg["case_modified"] = validation["modified"]      # config.json refleja la comparación efectiva
+            if validation["modified"]:
+                warnings.append(validation["message"])
+
         # 6. ensamblado
         prog(0.92, "Ensamblando resultados…")
         R = {
@@ -428,7 +622,7 @@ class Session:
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
                    "seed": seed + 1},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
-            "active_bounds": abnd,
+            "active_bounds": abnd, "validation": validation,
         }
         sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
         for out_ in ("LCC", obj2):
@@ -490,6 +684,9 @@ class Session:
                         "energy_error_pct": max(bal["energy_error_pct"], R["balance"]["base"]["energy_error_pct"]),
                         "messages": bal["messages"] + R["balance"]["base"]["messages"]},
             "tables": R["tables"], "text": R["text"], "warnings": R["warnings"],
+            "case_id": R["cfg"].get("case_id"), "case_modified": bool(R["validation"]["modified"])
+            if R["validation"] else False,
+            "validation": R["validation"],
         })
 
     # -------------------------------------------------------------------------------------------- salidas
@@ -524,6 +721,9 @@ class Session:
         sens = R["sens"]
         return _jsonable({
             "circula_version": R["version"],
+            "case_id": R["cfg"].get("case_id"),
+            "case_modified": bool(R["validation"]["modified"]) if R["validation"] else False,
+            "validation": R["validation"],
             "functional_unit": R["fu"], "objective2": R["obj2"],
             "base_case": {"x": R["base"]["x"], "out": R["base"]["out"], "stage_FU": R["base"]["stage_FU"],
                           "cost_FU": R["base"]["cost_FU"]},

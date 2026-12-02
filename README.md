@@ -16,7 +16,7 @@ gasificación.
 ## Qué hace
 
 1. **Residuo:** siete residuos precargados y editables (raquis de banano, cáscara de cacao, cascarilla de café,
-   cascarilla de arroz, estiércol bovino, gallinaza y la mezcla del estudio de referencia). Si falta la
+   cascarilla de arroz, estiércol bovino, gallinaza y la mezcla del caso de validación Leiva-González et al., 2025). Si falta la
    calorimetría, el HHV se estima con Channiwala & Parikh (2002).
 2. **Modelo no lineal de proceso:** severidad hidrotermal (log R₀), rendimiento y densificación energética del
    hidrochar, presión de saturación (IAPWS), integración térmica con penalización del área del intercambiador
@@ -44,6 +44,53 @@ gasificación.
    - Paquete `.zip` con datos, configuración y `reproduce_analysis.py`, que comprueba la reproducción en tres
      niveles: reevaluación exacta del modelo, Monte Carlo exacto y NSGA-II equivalente dentro de la tolerancia del
      algoritmo estocástico (un paquete generado en el navegador se reproduce en Python local; lo comprueba el CI).
+
+## Casos de validación
+
+La aplicación permite validar CIRCULA frente a estudios publicados. En el paso 1, el selector **Caso de validación
+(estudio publicado)** carga todos los parámetros del artículo (residuo, escala, precios, rangos, red eléctrica),
+muestra su cita con DOI, las diferencias de alcance y la procedencia de cada parámetro (página del artículo o
+supuesto de CIRCULA). Al ejecutar, los resultados y el borrador incluyen la tabla **CIRCULA frente al estudio
+publicado** (Table 5), con la razón CIRCULA/publicado y un veredicto ✓/✗ según un factor de tolerancia. Si se edita
+cualquier campo después de cargar el caso, la configuración queda marcada como **modificada** y la comparación se
+informa sin veredicto, porque ya no es una validación. En la línea de comandos: `python run_cli.py --caso leiva2025`.
+
+Casos disponibles: `leiva2025` (Leiva-González et al., 2025; ficha en [docs/CASOS.md](docs/CASOS.md)).
+
+Un caso es **solo datos** en `circula/cases.py`; la interfaz, el pipeline y el borrador lo leen del catálogo.
+Plantilla para añadir otro:
+
+```python
+# circula/cases.py: añadir una entrada a CASES (solo datos; no se toca ningún otro archivo)
+"autor2026": {
+    "title": "Título del artículo (es)",
+    "short": "Autor et al. (2026)",
+    "citation": "Autor, A., & Autora, B. (2026). Título. *Revista, 1*(2), Article 3. https://doi.org/10.xxxx/yyyy",
+    "doi": "10.xxxx/yyyy",
+    "description": "Residuo, ruta, escala y región en 2-3 frases.",
+    "feedstock_def": {...},   # opcional: residuo propio {id, name, name_en, props, source}
+    "grid_def": {...},        # opcional: red propia {id, name, props, verified_props, source}
+    "config": {...},          # configuración completa de CIRCULA (feedstock, process, lca, lcca, optimization, uncertainty)
+    "provenance": [           # una entrada por parámetro cargado
+        {"key": "process.feed_kg_h", "label": "Alimentación", "origin": "article", "source": "p. 4"},
+        {"key": "process.fixed.ER", "label": "ER", "origin": "assumption", "note": "No reportada."},
+    ],
+    "reported": [             # resultados publicados que se comparan
+        {"key": "gwp_h", "label_en": "GWP", "label": "GWP", "value": 179.0, "unit": "kg CO2-eq/h",
+         "basis": "por hora", "page": "p. 15", "circula_output": "GWP_h", "point": "compromise",
+         "equivalence": "Qué tan comparable es.", "like_for_like": True},
+    ],
+    "scope_notes": ["Diferencia de alcance 1", "Diferencia de alcance 2"],
+    "tolerance": 2,           # factor del veredicto
+    "verified": False,        # true solo si las cifras se contrastaron con el PDF
+},
+```
+
+`circula_output` admite `LCC_h`, `OPEX_equiv_h`, `<CAT>_h` (GWP, AP, EP, ODP, PM, SMOG, ECOTOX) y
+`<CAT>_h@<etapa>` (transport, htc, drying, gasification, effluent_treatment, effluent_emissions, steam_credit).
+`point` admite `compromise`, `base`, `min_f1` y `min_f2`. `tests/test_casos.py` recorre todos los casos de `CASES`
+(esquema, validez de la configuración y ejecución completa), de modo que un caso nuevo queda cubierto sin escribir
+tests.
 
 ## Trazabilidad de los datos
 
@@ -94,6 +141,7 @@ git push origin v0.1.0
 - [docs/PLAN.md](docs/PLAN.md): plan del proyecto (revisado).
 - [docs/MODELO.md](docs/MODELO.md): ecuaciones y supuestos del Módulo 1.
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): arquitectura y contrato interno.
+- [docs/CASOS.md](docs/CASOS.md): casos de validación frente a estudios publicados.
 - [docs/REFERENCIAS.md](docs/REFERENCIAS.md): referencias metodológicas (APA 7).
 
 ## Cómo citar

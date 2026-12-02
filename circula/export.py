@@ -3,8 +3,9 @@
 Contenido:
   figures/               Figure_1..3 en PNG (300 y 600 dpi) y SVG
   tables/                tablas 1-4 y tablas auxiliares en CSV
-  results.json           resultados numéricos (los que verifica reproduce_analysis.py)
-  config.json            configuración efectiva (con versión de CIRCULA y semilla)
+  results.json           resultados numéricos (los que verifica reproduce_analysis.py); con caso de validación,
+                         incluye case_id, case_modified y la tabla de validación
+  config.json            configuración efectiva (con versión de CIRCULA, semilla, case_id y case_modified)
   circula/               copia del paquete que produjo el análisis
   reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9)
   requirements.txt, LEEME.md, borrador_circula.docx
@@ -180,7 +181,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 | Elemento | Descripción |
 |---|---|
 | `figures/` | Figure 1 (frente de Pareto), Figure 2 (puntos críticos por etapa) y Figure 3 (tornado de Spearman) en PNG a 300 y 600 dpi y en SVG |
-| `tables/` | Tablas 1-4 del borrador y tablas auxiliares en CSV (frente completo, sensibilidad, costos, parámetros con su estado de verificación) |
+| `tables/` | Tablas 1-4 del borrador (y la 5, si se usó un caso de validación) y tablas auxiliares en CSV (frente completo, sensibilidad, costos, parámetros con su estado de verificación; `validation_vs_published.csv` con la comparación frente al estudio publicado) |
 | `results.json` | Resultados numéricos del análisis |
 | `config.json` | Configuración efectiva (versión de CIRCULA {version}, semilla {seed}) |
 | `circula/` | Copia exacta del paquete Python que produjo el análisis |
@@ -267,6 +268,15 @@ def tables_csv(R):
           R["mc"]["pm"].get(k, "")] for k, pr in catalog.PARAMS.items()],
         ["parameter", "value_used", "unit", "label", "source", "verified", "uncertain", "pm_used"])
     out["unverified_items.csv"] = _csv(R["unverified"], ["kind", "key", "label", "source"])
+    val = R.get("validation")
+    if val:      # comparación con el estudio publicado del caso de validación (cifras completas, sin redondeo)
+        out["validation_vs_published.csv"] = _csv(
+            [[val["case_id"], val["modified"], r["key"], r["label"], r["circula"], r["published"], r["unit"],
+              r["basis"], r["ratio"], "" if r["within"] is None else r["within"], r["like_for_like"], r["point"],
+              r["output"], r["page"], r["equivalence"]] for r in val["rows"]],
+            ["case_id", "case_modified", "key", "label", "circula", "published", "unit", "basis",
+             "ratio_circula_published", f"within_factor_{val['tolerance']:g}", "like_for_like", "point",
+             "circula_output", "page", "equivalence"])
     return out
 
 

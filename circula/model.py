@@ -135,6 +135,7 @@ def build_params(cfg):
     fixed = cfg["process"].get("fixed") or {}
     p["external_heat_source"] = fixed.get("external_heat_source", "electricity")
     p["steam_credit"] = bool(fixed.get("steam_credit", False))
+    p["heat_integration"] = fixed.get("heat_integration", "internal")
     p["functional_unit"] = cfg["process"].get("functional_unit", "1 t dry")
     return p
 
@@ -285,8 +286,12 @@ def evaluate(X, p, with_lca_lcca=True):
     org_res = DOC * (1 - eta)
 
     # ---------------- calor externo y electricidad total ---------------------------------------------------
-    Q_ext = np.maximum(D - Q_steam, 0.0)
-    Q_exp = np.maximum(Q_steam - D, 0.0)
+    if p.get("heat_integration", "internal") == "none":
+        Q_ext = D.copy() if hasattr(D, "copy") else D            # sin integración: todo el calor es externo
+        Q_exp = Q_steam + 0.0 * D                                # y todo el vapor sale como producto
+    else:
+        Q_ext = np.maximum(D - Q_steam, 0.0)
+        Q_exp = np.maximum(Q_steam - D, 0.0)
     if p.get("external_heat_source", "electricity") == "natural_gas":
         eta_ext = g("eta_ng")
         E_ext_in = Q_ext / eta_ext

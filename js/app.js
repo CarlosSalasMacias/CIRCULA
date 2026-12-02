@@ -5,7 +5,8 @@ const worker = new Worker(new URL("./worker.js?v=0.1.0", import.meta.url), { typ
 const OVR = "feedstock.overrides.", GOVR = "lca.grid_overrides.";
 const LS_KEY = "circula.cfg.v1";
 const state = { catalog: null, fields: [], extra: {}, ready: false, busy: false, validation: null,
-  hasResults: false, figUrls: [], vtimer: null, stimer: null };
+  hasResults: false, figUrls: [], vtimer: null, stimer: null,
+  caseId: null, caseModified: false, caseFlag: false, snapshot: null };
 
 // ------------------------------------------------------------------ utilidades
 function toast(msg, ms = 6000) {
@@ -138,6 +139,8 @@ function collectCfg() {
     const v = readFieldValue(f);
     if (v !== undefined) setPath(cfg, f.key, v);
   }
+  if (state.caseId) { cfg.case_id = state.caseId; cfg.case_modified = state.caseModified; }
+  else { delete cfg.case_id; delete cfg.case_modified; }
   // un override vacío no debe arrastrar el valor importado
   for (const f of state.fields) if (readFieldValue(f) === undefined && f.key.startsWith(OVR)) {
     const o = getPath(cfg, OVR.slice(0, -1)); if (o) delete o[f.key.slice(OVR.length)];
@@ -174,7 +177,8 @@ function markEdited() {
   for (const f of state.fields) {
     const el = document.querySelector(`.field[data-key="${CSS.escape(f.key)}"]`);
     if (!el) continue;
-    const v = readFieldValue(f), dv = defaultOf(f);
+    const v = readFieldValue(f);
+    const dv = state.caseId && state.snapshot ? state.snapshot[f.key] : defaultOf(f);
     el.classList.toggle("edited", dv !== undefined && dv !== null && JSON.stringify(v) !== JSON.stringify(dv));
     const bad = f.type !== "range" && f.type === "number" && v !== undefined &&
       ((f.min != null && v < f.min) || (f.max != null && v > f.max));
@@ -183,11 +187,109 @@ function markEdited() {
   }
 }
 
+// ------------------------------------------------------------------ casos de validación
+// Los casos vienen de catalog().cases (circula/cases.py): nada de ellos está escrito aquí.
+const snapshotForm = () => Object.fromEntries(state.fields.map((f) => [f.key, clone({ v: readFieldValue(f) }).v]));
+const fmtVal = (v, unit) => {
+  if (Array.isArray(v)) return v.map(fmtNum).join(" – ") + (unit ? ` ${unit}` : "");
+  if (typeof v === "boolean") return v ? "sí" : "no";
+  if (typeof v === "number") return fmtNum(v) + (unit ? ` ${unit}` : "");
+  return v == null ? "—" : String(v);
+};
+function citeHtml(c) {
+  return esc(c).replace(/\*([^*]+)\*/g, "<i>$1</i>")
+    .replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}
+
+function buildCaseSelector() {
+  const sel = $("case-select");
+  for (const [id, c] of Object.entries(state.catalog.cases || {})) {
+    sel.appendChild(Object.assign(document.createElement("option"), { value: id, textContent: `${c.short}: ${c.title}` }));
+  }
+  sel.disabled = !state.ready;
+  sel.onchange = () => (sel.value ? applyCase(sel.value) : clearCase());
+}
+
+function renderCaseCard() {
+  const card = $("case-card"), c = state.caseId && state.catalog.cases[state.caseId];
+  if (!c) { card.hidden = true; card.innerHTML = ""; return; }
+  const units = Object.fromEntries(state.fields.map((f) => [f.key, f.unit]));
+  const art = c.provenance.filter((p) => p.origin === "article").length;
+  const shown = (p) => {   // en los campos de selección (residuo, red) se muestra el nombre, no el id
+    const f = state.fields.find((x) => x.key === p.key);
+    const o = f && f.type === "select" ? optionsFor(f).find((x) => String(x.value) === String(p.value)) : null;
+    return o ? o.label : p.value;
+  };
+  const rows = c.provenance.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${esc(fmtVal(shown(p), units[p.key] || ""))}</td>
+    <td>${p.origin === "article" ? `Artículo: ${esc(p.source)}` : "Supuesto de CIRCULA"}</td><td>${esc(p.note || "")}</td></tr>`).join("");
+  card.innerHTML = `<h3>${esc(c.short)}</h3>
+    <p>${esc(c.title)}</p>
+    <p class="cite">${citeHtml(c.citation)}<br>DOI: <a href="https://doi.org/${esc(c.doi)}" target="_blank" rel="noopener">${esc(c.doi)}</a>
+      · <span class="tag ${c.verified ? "ok" : "no"}">${c.verified ? "cifras publicadas contrastadas con el PDF" : "cifras publicadas sin contrastar con el PDF"}</span></p>
+    <p>${esc(c.description)}</p>
+    <b>Diferencias de alcance</b><ul>${c.scope_notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+    <details><summary>Procedencia de los parámetros (${art} del artículo, ${c.provenance.length - art} supuestos de CIRCULA)</summary>
+      <div class="tbl"><table><thead><tr><th>Parámetro</th><th>Valor cargado</th><th>Origen</th><th>Nota</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+    <p class="hint">Se comparan ${c.reported.length} resultados publicados (factor de tolerancia ${esc(c.tolerance)}).</p>`;
+  card.hidden = false;
+}
+
+function syncCaseUI() {
+  const c = state.caseId && state.catalog.cases[state.caseId];
+  $("case-select").value = c ? state.caseId : "";
+  const m = $("case-mod");
+  m.hidden = !(c && state.caseModified);
+  if (c) m.innerHTML = `<b>Caso modificado.</b> Configuración basada en el caso ${esc(c.short)}, modificada por el usuario: los resultados se compararán con el artículo, pero la comparación no se presentará como validación.`;
+  renderCaseCard();
+}
+
+function refreshCaseModified() {
+  if (!state.caseId || !state.snapshot) return;
+  const cur = snapshotForm();
+  state.caseModified = state.caseFlag || state.fields.some((f) => JSON.stringify(cur[f.key]) !== JSON.stringify(state.snapshot[f.key]));
+  syncCaseUI();
+}
+
+function applyCase(id) {
+  const c = state.catalog.cases[id];
+  if (!c) return;
+  state.caseId = id; state.caseFlag = false; state.caseModified = false;
+  applyCfg(clone(c.config));
+  state.snapshot = snapshotForm();
+  syncCaseUI(); markEdited();
+  state.validation = null; saveLocal(); requestValidate(false); updateButtons();
+  toast(`Caso «${c.short}» cargado: se aplicaron todos los parámetros de su artículo.`);
+}
+
+function clearCase() {
+  state.caseId = null; state.caseModified = false; state.caseFlag = false; state.snapshot = null;
+  syncCaseUI(); markEdited(); saveLocal();
+  toast("Configuración propia: se conservan los valores del formulario sin caso de validación.");
+}
+
+// aplica una configuración completa (importada, guardada o por defecto), restaurando el caso si lo trae
+function restoreCfg(cfg) {
+  const id = cfg && cfg.case_id, c = id && state.catalog.cases[id];
+  if (c) {
+    applyCfg(clone(c.config));
+    state.caseId = id; state.snapshot = snapshotForm(); state.caseFlag = false;
+    applyCfg(cfg);
+    state.caseFlag = !!cfg.case_modified;
+    state.caseModified = state.caseFlag;
+    refreshCaseModified();
+  } else {
+    applyCfg(cfg || {});
+    state.caseId = null; state.caseModified = false; state.caseFlag = false; state.snapshot = null;
+  }
+  syncCaseUI(); markEdited();
+}
+
 // ------------------------------------------------------------------ eventos del formulario
 function onFieldInput(ev) {
   const key = ev.target.dataset && ev.target.dataset.key;
   if (key === "feedstock.id" && ev.type === "change") fillOverrides(ev.target.value);
   if (key === "lca.grid" && ev.type === "change") fillOverrides(getPath(collectCfg(), "feedstock.id"));
+  refreshCaseModified();
   markEdited();
   state.validation = null;
   updateButtons();
@@ -235,6 +337,21 @@ function showValidation(r) {
 }
 
 // ------------------------------------------------------------------ resultados
+function renderValidation(v) {
+  const box = $("validation");
+  if (!v) { box.innerHTML = ""; return; }
+  const verdict = (r) => r.within === true ? `<span class="vok">✓ dentro</span>` : r.within === false ? `<span class="vno">✗ fuera</span>` : `<span class="vna">sin veredicto</span>`;
+  const rows = v.rows.map((r) => `<tr><td>${esc(r.label)}${r.like_for_like ? "" : " <i>(no equivalente)</i>"}</td>
+    <td class="num">${esc(fmtNum(r.circula))}</td><td class="num">${esc(fmtNum(r.published))}</td><td>${esc(r.unit)}</td>
+    <td class="num">${r.ratio == null ? "—" : esc(fmtNum(r.ratio))}</td><td>${verdict(r)}</td>
+    <td class="eq">${esc(r.equivalence)}</td><td>${esc(r.page)}</td></tr>`).join("");
+  box.innerHTML = `<div class="validation"><h3>CIRCULA frente al estudio publicado: ${esc(v.short)}</h3>
+    <div class="banner ${v.modified ? "mod" : ""}">${esc(v.message)}${v.modified ? "" : ` Criterio: razón CIRCULA/publicado entre 1/${esc(v.tolerance)} y ${esc(v.tolerance)}.`}</div>
+    <div class="tbl"><table><thead><tr><th>Métrica (por hora)</th><th>CIRCULA</th><th>Publicado</th><th>Unidad</th><th>Razón</th><th>Veredicto</th><th>Equivalencia</th><th>Página</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <b>Avisos de alcance</b><ul>${v.scope_notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+    <p class="hint">${citeHtml(v.citation)}</p></div>`;
+}
+
 function showResults(m) {
   const s = m.summary;
   state.hasResults = true;
@@ -255,7 +372,9 @@ function showResults(m) {
   // Tablas: las largas (inventario y parámetros) se muestran plegadas
   const tblHtml = (t) => `<table><thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
     <tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td class="${typeof c === "number" ? "num" : ""}">${esc(typeof c === "number" ? fmtNum(c) : c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  $("tables").innerHTML = Object.entries(s.tables || {}).map(([k, t]) => t.rows.length > 15
+  renderValidation(s.validation);
+  // la Table 5 (validación) se muestra arriba con el veredicto; no se repite
+  $("tables").innerHTML = Object.entries(s.tables || {}).filter(([k]) => !(k === "table5_validation" && s.validation)).map(([k, t]) => t.rows.length > 15
     ? `<details class="tbl"><summary>${esc(t.title || k)} (${t.rows.length} filas)</summary>${tblHtml(t)}</details>`
     : `<div class="tbl"><h3>${esc(t.title || k)}</h3>${tblHtml(t)}</div>`).join("");
   state.figUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -294,7 +413,8 @@ worker.onmessage = ({ data: m }) => {
       $("env").classList.add("ready");
       $("env-msg").textContent = `Entorno listo (CIRCULA ${m.version})`;
       buildForm();
-      applyCfg(loadLocal() || {});
+      buildCaseSelector();
+      restoreCfg(loadLocal() || {});
       updateButtons();
       requestValidate(false);
       break;
@@ -334,8 +454,8 @@ $("b-run").onclick = () => {
 $("b-docx").onclick = () => { setBusy(true); worker.postMessage({ cmd: "docx" }); };
 $("b-zip").onclick = () => { setBusy(true); worker.postMessage({ cmd: "zip" }); };
 $("b-defaults").onclick = () => {
-  applyCfg({});
-  markEdited(); state.validation = null; saveLocal(); requestValidate(false);
+  restoreCfg({});
+  state.validation = null; saveLocal(); requestValidate(false);
   toast("Valores por defecto restablecidos.");
 };
 $("b-export-cfg").onclick = () => download("config.json", JSON.stringify(collectCfg(), null, 2), "application/json");
@@ -346,7 +466,7 @@ $("f-cfg").onchange = async (ev) => {
   try {
     const cfg = JSON.parse(await file.text());
     if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg)) throw new Error("no es un objeto JSON");
-    applyCfg(cfg);
+    restoreCfg(cfg);
     state.validation = null; saveLocal(); requestValidate(false);
     toast("Configuración importada.");
   } catch (e) { toast("No se pudo importar config.json: " + e.message, 9000); }

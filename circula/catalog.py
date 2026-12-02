@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import copy
 
+from .cases import CASES
+
 PENDING = "PENDIENTE: verificar"
 
 # ---------------------------------------------------------------------------------------------------------
@@ -275,13 +277,6 @@ FEEDSTOCKS = {
                          38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
     "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,
                           34.0, 4.6, 24.7, 4.0, 0.7, 350.0),
-    "benchmark_mix": _fs(
-        "Mezcla de referencia (Leiva-González et al., 2025)", "Reference mixture (Leiva-González et al., 2025)",
-        6.06, 76.0, 18.34, 5.66, 47.0, 6.0, 40.79, 0.5, 0.05, 200.0,
-        source=("Leiva-González et al. (2025), Tabla 1: 5.32 % de cenizas como fracción de la corriente de entrada "
-                "(equivale a 5.66 % en base seca, calculado por CIRCULA). El 6.06 % lo describe el artículo como agua "
-                "de proceso; usarlo como humedad del residuo es una interpretación de CIRCULA. El resto de la "
-                f"composición NO está reportado: es SUPUESTA (mezcla lignocelulósica típica). {PENDING}")),
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -338,13 +333,22 @@ GRIDS = {
                  "de 28-02-2025, con base en la notificación de la CRE; "
                  "https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf, consultado el "
                  "2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
-    "benchmark": _grid(
-        "Referencia (Leiva-González et al., 2025)", 0.738, 2.6e-3, 2.9e-4, 4.4e-2, 3.0e-4, 1.8, 1.5e-8,
-        ("GWP: 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh; el artículo lo presenta como «contribución a la "
-         "energía requerida» (Leiva-González et al., 2025, p. 8) y CIRCULA lo interpreta como factor de red. Las demás "
-         f"categorías son indicativas (no reportadas). {PENDING}"), verified=False),
 }
-GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("benchmark", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+
+# Residuos y redes propios de los casos de validación (circula/cases.py): se registran aquí para que
+# config.feedstock.id y config.lca.grid puedan nombrarlos. Añadir un caso no exige tocar este archivo.
+for _case in CASES.values():
+    if _case.get("feedstock_def"):
+        _d = _case["feedstock_def"]
+        FEEDSTOCKS[_d["id"]] = {"name": _d["name"], "name_en": _d["name_en"], "props": dict(_d["props"]),
+                                "source": _d["source"], "verified": False}
+    if _case.get("grid_def"):
+        _d = _case["grid_def"]
+        GRIDS[_d["id"]] = _grid(_d["name"], *[_d["props"][k] for k in (
+            "GWP_kgCO2eq_kWh", "AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
+            "ECOTOX_CTUe_kWh", "ODP_kgCFC11eq_kWh")], _d["source"], verified=False)
+        GRID_VERIFIED_PROPS[_d["id"]] = list(_d.get("verified_props", []))
 
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)
@@ -424,7 +428,8 @@ DEFAULTS = {
         "bounds": {"T_htc_C": [180.0, 250.0], "t_htc_min": [30.0, 60.0], "water_ratio": [5.0, 10.0],
                    "heat_recovery": [0.0, 0.85], "water_recycle": [0.0, 0.7],
                    "eta_tr": [0.50, 0.95]},
-        "fixed": {"ER": 0.30, "external_heat_source": "electricity", "steam_credit": False},
+        "fixed": {"ER": 0.30, "external_heat_source": "electricity", "steam_credit": False,
+                  "heat_integration": "internal"},
     },
     "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0},
     "lcca": {k.split(".", 1)[1]: PARAMS[n]["value"] for n, k in CONFIG_PATHS.items() if k.startswith("lcca.")},
@@ -496,6 +501,12 @@ def _build_fields():
                 "electricity", "Cubre el déficit de calor que no aporta el vapor del gasificador.",
                 "docs/MODELO.md §5", options={"electricity": "Electricidad (η = 0.98)",
                                               "natural_gas": "Gas natural (η = 0.90)"}))
+    F.append(_f("process.fixed.heat_integration", "process", "Integración del calor del vapor propio", "", "select",
+                "internal", "«Interna»: el vapor del gasificador cubre primero el calor del HTC y del secado. «Ninguna»: "
+                "todo ese calor viene de la fuente externa y todo el vapor se exporta (se acredita solo si se marca "
+                "el crédito de vapor).", "docs/MODELO.md §5",
+                options={"internal": "Interna (el vapor propio cubre el HTC y el secado)",
+                         "none": "Ninguna (todo el calor es externo; todo el vapor se exporta)"}))
     F.append(_f("process.fixed.steam_credit", "process", "Acreditar el vapor excedente exportado", "",
                 "bool", False, "Sustituye una caldera de gas natural.", "docs/MODELO.md §5"))
     # --- variables de decisión ---
