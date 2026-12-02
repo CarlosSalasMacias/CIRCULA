@@ -247,13 +247,26 @@ def test_benavente_metricas_de_jerarquia_y_veredicto():
     assert rows["gwp_top_stage"]["detail"] and rows["ecotox_effluent_share"]["ratio"] is None
     # las dos métricas de jerarquía son informativas (no equivalentes): el 99 % es por metales y T.3 no dice que domine la energía
     assert rows["gwp_top_stage"]["like_for_like"] is False and rows["ecotox_effluent_share"]["like_for_like"] is False
-    assert c["tolerance"] == 2.5 and rows["elec_consumed"]["tolerance"] == 3
-    assert out["validation"]["n_total"] == 2 and out["validation"]["n_total_all"] == 5
+    assert c["tolerance"] == 2.5 and rows["elec_consumed"]["tolerance"] == 3 and rows["hhv_char"]["tolerance"] == 1.15
+    # electricidad: CIRCULA/publicado = 0.30 queda fuera (se informa tal cual); HHV del hidrochar dentro de 1.15
+    assert rows["elec_consumed"]["within"] is False and rows["hhv_char"]["within"] is True
+    assert out["validation"]["n_total"] == 3 and out["validation"]["n_total_all"] == 10
+    assert rows["cod_liquid"]["like_for_like"] is False and rows["toc_liquid"]["like_for_like"] is False
+    assert rows["et_net"]["like_for_like"] is False and rows["hydrochar_moisture"]["like_for_like"] is False
     assert "mecanismo distinto" in rows["ecotox_effluent_share"]["equivalence"]
     assert rows["heat_consumed"]["unit"] == "MJ/kg" and rows["elec_consumed"]["unit"] == "kWh/kg"
     t5 = out["tables"]["table5_validation"]
     assert "Comparison" in t5["columns"] and any("stage ranked first" in str(r) for r in t5["rows"])
-    assert S.R["p"]["moisture_pct"] == 65.0
+    # residuo real del SI-1 (ya no es el proxy de Mendecka), 2 h y cierre de composición con O por diferencia
+    p = S.R["p"]
+    assert p["moisture_pct"] == 70.0 and p["ash_pct"] == 5.51 and p["HHV_MJ_kg"] == 24.81
+    assert abs(p["C_pct"] + p["H_pct"] + p["N_pct"] + p["O_pct"] + p["S_pct"] + p["ash_pct"] - 100.0) < 1e-3
+    assert S.R["cfg"]["process"]["bounds"]["t_htc_min"] == [120, 120]
+    assert "Mendecka" not in c["feedstock_def"]["name"] and c["feedstock_def"]["id"] == "tpomw_benavente"
+    # severidad dentro del dominio de calibración (log R0 de 180 °C/30 min a 250 °C/60 min)
+    import math
+    assert 3.83 <= math.log10(120 * math.exp((225 - 100) / 14.75)) <= 6.19
+    assert abs(model_channiwala_check() - 24.81) < 0.1
     assert S.R["cfg"]["process"]["bounds"]["eta_tr"] == [0, 0] and S.R["cfg"]["process"]["bounds"]["heat_recovery"] == [0, 0]
 
 
@@ -266,3 +279,9 @@ def test_el_esquema_valida_los_tipos_de_comparacion(monkeypatch):
     monkeypatch.setitem(cases.CASES, "x", bad)
     errs = pipeline.check_case("x")
     assert any("denominator" in e for e in errs) and any("top_stage" in e for e in errs) and any("kind" in e for e in errs)
+
+
+def model_channiwala_check():
+    """Channiwala y Parikh con la composición publicada del SI-1 (O publicado = 32.2552): debe dar ~24.81 MJ/kg."""
+    from circula import model
+    return float(model.channiwala(56.11, 7.39, 0.0243, 32.2552, 0.7506, 5.51))

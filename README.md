@@ -17,7 +17,7 @@ gasificación.
 
 1. **Residuo:** siete residuos precargados y editables (raquis de banano, cáscara de cacao, cascarilla de café,
    cascarilla de arroz, estiércol bovino, gallinaza y la mezcla del caso de validación Leiva-González et al., 2025), más el
-   digestato agrícola del caso Urbanowska et al. (2020) y el proxy de orujo de oliva del caso Benavente et al. (2017). Si falta la
+   digestato agrícola del caso Urbanowska et al. (2020) y el orujo de almazara (TPOMW) caracterizado en el material suplementario del caso Benavente et al. (2017). Si falta la
    calorimetría, el HHV se estima con Channiwala & Parikh (2002).
 2. **Modelo no lineal de proceso:** severidad hidrotermal (log R₀), rendimiento y densificación energética del
    hidrochar, presión de saturación (IAPWS), integración térmica con penalización del área del intercambiador
@@ -62,7 +62,7 @@ Casos disponibles (exactamente tres; fichas en [docs/CASOS.md](docs/CASOS.md)):
 |---|---|---|
 | `leiva2025` | ACV + LCCA de HTC + gasificación (Chile); costo e impactos por hora | mezcla de referencia |
 | `urbanowska2020` | el proceso HTC y su efluente (HHV del hidrochar, humedad tras prensado, DQO), 200 °C y 270 min, punto único | digestato agrícola |
-| `benavente2017` | energía por kg y etapas críticas del ACV (calor, electricidad, ecotoxicidad por la descarga líquida, energía como etapa dominante del GWP) | orujo de almazara (proxy de orujo de oliva) |
+| `benavente2017` | energía por kg, HHV del hidrochar, líquido y etapas críticas del ACV (calor, electricidad, ecotoxicidad por la descarga líquida, energía como etapa dominante del GWP) | orujo de almazara (TPOMW real del material suplementario, 2 h) |
 
 Cada métrica publicada se compara con uno de tres criterios: razón CIRCULA/publicado dentro de un factor (`ratio`), participación
 de una etapa por encima de un umbral (`min_share`) o etapa de mayor impacto (`top_stage`); la interfaz, la Table 5 del borrador y el

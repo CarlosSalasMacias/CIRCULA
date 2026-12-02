@@ -87,19 +87,28 @@ def comparar(a, b, ruta, diffs, tol):
         diffs.append(f"{ruta}: {a!r} != {b!r}")
 
 
-def difmax(a, b):
+# Residuos de los balances (mass_err_pct, energy_err_pct): su valor exacto es 0 y lo que queda es ruido de redondeo de
+# la plataforma (p. ej. -1.6e-14 en un navegador y 0.0 en CPython), así que se comparan con tolerancia ABSOLUTA.
+RUIDO_ABS = ("mass_err_pct", "energy_err_pct")
+TOL_RUIDO = 1e-9
+
+
+def difmax(a, b, clave=None):
     """Diferencia relativa máxima |a-b| / max(|a|, |b|) entre dos estructuras numéricas (listas/dicts anidados).
-    Forma o claves distintas, o None frente a número, cuentan como 1 (100 %); 0/0 cuenta como 0."""
+    Forma o claves distintas, o None frente a número, cuentan como 1 (100 %); 0/0 cuenta como 0. Los residuos de balance
+    (``RUIDO_ABS``) se comparan con tolerancia absoluta de 1e-9 (ruido de redondeo, valor exacto 0)."""
     if isinstance(b, dict):
         if not isinstance(a, dict) or set(a) != set(b):
             return 1.0
-        return max([difmax(a[k], b[k]) for k in b] + [0.0])
+        return max([difmax(a[k], b[k], k) for k in b] + [0.0])
     if isinstance(b, list):
         if not isinstance(a, list) or len(a) != len(b):
             return 1.0
-        return max([difmax(x, y) for x, y in zip(a, b)] + [0.0])
+        return max([difmax(x, y, clave) for x, y in zip(a, b)] + [0.0])
     if isinstance(b, (bool, str)) or b is None or a is None or isinstance(a, (bool, str)):
         return 0.0 if a == b else 1.0
+    if clave in RUIDO_ABS and abs(a - b) <= TOL_RUIDO:
+        return 0.0
     esc = max(abs(a), abs(b))
     return 0.0 if esc == 0 else abs(a - b) / esc
 

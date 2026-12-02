@@ -448,28 +448,30 @@ CASES = {
                      "Cleaner Production, 142*, 2637–2648. https://doi.org/10.1016/j.jclepro.2016.11.013"),
         "doi": "10.1016/j.jclepro.2016.11.013",
         "description": (
-            "Validación de la energía por kg y comparación informativa de las etapas críticas del ACV de la HTC de orujo de almazara de dos fases "
-            "(TPOMW, más de 65 % de agua) en España, escenario T.3.225 (225 °C) sin recuperación de calor declarada (ε = 0) y efluente "
-            "sin tratar (Tabla 4, p. 2642; p. 2644). Unidad funcional: 1 kg de TPOMW fresco (1 t húmeda en CIRCULA, con "
-            "las métricas por kg). Solo se comparan magnitudes de la etapa HTC."),
+            "Validación de la energía por kg, del HHV del hidrochar y de la comparación informativa de las etapas críticas del ACV de la HTC de "
+            "orujo de almazara de dos fases (TPOMW, 70 % de agua) en España, escenario T.3.225 (225 °C, 2 h) sin recuperación de calor declarada "
+            "(ε = 0) y efluente sin tratar (Tabla 4, p. 2642; p. 2644; material suplementario SI-1 y SI-2). Unidad funcional: 1 kg de TPOMW "
+            "fresco (1 t húmeda en CIRCULA, con las métricas por kg). Se comparan magnitudes de la etapa HTC y propiedades del hidrochar y del "
+            "líquido; no los créditos de la incineración."),
         "feedstock_def": {
-            "id": "olive_pomace_proxy",
-            "name": "Orujo de oliva (proxy de Mendecka et al., 2020)",
-            "name_en": "Olive pomace (proxy from Mendecka et al., 2020)",
-            "props": {"moisture_pct": 65.0, "VM_pct": 77.0, "FC_pct": 20.0, "ash_pct": 3.0, "C_pct": 52.47,
-                      "H_pct": 6.25, "O_pct": 36.75, "N_pct": 1.53, "S_pct": 0.0, "HHV_MJ_kg": 21.83,
+            "id": "tpomw_benavente",
+            "name": "TPOMW de Benavente et al. (2017), SI-1",
+            "name_en": "TPOMW from Benavente et al. (2017), SI-1",
+            "props": {"moisture_pct": 70.0, "VM_pct": 75.0, "FC_pct": 19.49, "ash_pct": 5.51, "C_pct": 56.11,
+                      "H_pct": 7.39, "O_pct": 30.2151, "N_pct": 0.7506, "S_pct": 0.0243, "HHV_MJ_kg": 24.81,
                       "bulk_density_kg_m3": 300.0},
-            "source": ("Proxy: caracterización del orujo de oliva de Mendecka et al. (2020), Tabla 2, p. 5508 (C 52.47, H "
-                       "6.25, N 1.53, O 36.75 % b.s., cenizas 3 % [supuesto de ese estudio], HHV 21.83 MJ/kg), con la "
-                       "humedad tal como se recibe de Benavente et al. (2017), p. 2637 (> 65 %). Benavente no publica la "
-                       "caracterización (material suplementario no disponible). SUPUESTOS de CIRCULA: S = 0, VM 77 y FC 20 "
-                       f"% b.s., densidad aparente. {_PEND}")},
+            "source": ("Material suplementario de Benavente et al. (2017), SI-1 (Tabla SI-1; Benavente et al., 2015): agua 70 %, "
+                       "cenizas 5.51 % TS, C 56.11, H 7.39, N 0.7506, S 0.0243 % TS, «Energy» 24.81 MJ/kg TS (usado como HHV b.s.: "
+                       "coincide con Channiwala y Parikh, 24.84 MJ/kg, con el O publicado). SUPUESTOS de CIRCULA: O por diferencia "
+                       "(30.2151 %: el SI da 32.2552 y C+H+N+O+S+cenizas suma 102.04 %, fuera del ±2 del validador); VM 75 y FC 19.49 % "
+                       "b.s. (el SI solo da sólidos volátiles = VM + FC = 94.49 % TS; el reparto no lo usa ningún cálculo del modelo); "
+                       f"densidad aparente (tampoco se usa). {_PEND}")},
         "config": {
             "config_version": 1,
-            "feedstock": {"id": "olive_pomace_proxy", "overrides": {}},
+            "feedstock": {"id": "tpomw_benavente", "overrides": {}},
             "process": {
                 "functional_unit": "1 t wet", "feed_kg_h": 1000, "operating_h_y": 7920,
-                "bounds": {"T_htc_C": [225, 225], "t_htc_min": [60, 60], "water_ratio": [3, 3],
+                "bounds": {"T_htc_C": [225, 225], "t_htc_min": [120, 120], "water_ratio": [3, 3],
                            "heat_recovery": [0, 0], "water_recycle": [0, 0], "eta_tr": [0, 0]},
                 "fixed": {"ER": 0.3, "external_heat_source": "natural_gas", "steam_credit": False,
                           "heat_integration": "none"}},
@@ -481,43 +483,46 @@ CASES = {
             "meta": {"title": "CIRCULA: caso equivalente a Benavente et al. (2017), escenario T.3.225",
                      "authors": "", "affiliation": "", "location": "España", "dpi": 300}},
         "provenance": [
-            {"key": "feedstock.id", "label": "Residuo", "origin": _S,
-             "note": "Proxy de orujo de oliva de Mendecka et al. (2020), Tabla 2, p. 5508: Benavente no publica la caracterización."},
+            {"key": "feedstock.id", "label": "Residuo", "origin": _A, "source": "SI-1 (material suplementario)",
+             "note": "Caracterización del TPOMW fresco (Tabla SI-1, de Benavente et al., 2015); sustituye al proxy de Mendecka et al. (2020) de la versión anterior."},
             {"key": "feedstock.overrides.moisture_pct", "label": "Humedad tal como se recibe (b.h.)", "origin": _A,
-             "source": "p. 2637", "note": "«> 65 %» de agua; se usa 65 %."},
-            {"key": "feedstock.overrides.ash_pct", "label": "Cenizas (b.s.)", "origin": _S,
-             "note": "3 % supuesto por Mendecka et al. (2020, Tabla 2); no es de Benavente."},
-            {"key": "feedstock.overrides.C_pct", "label": "C (b.s.)", "origin": _S,
-             "note": "Mendecka et al. (2020), Tabla 2, p. 5508 (proxy, no es de Benavente)."},
-            {"key": "feedstock.overrides.H_pct", "label": "H (b.s.)", "origin": _S,
-             "note": "Mendecka et al. (2020), Tabla 2 (proxy)."},
+             "source": "SI-1", "note": "Agua 70 % (TS 30 %); el artículo dice «> 65 %» (p. 2637)."},
+            {"key": "feedstock.overrides.ash_pct", "label": "Cenizas (b.s.)", "origin": _A, "source": "SI-1",
+             "note": "5.51 % TS."},
+            {"key": "feedstock.overrides.C_pct", "label": "C (b.s.)", "origin": _A, "source": "SI-1",
+             "note": "56.11 % TS (biogénico; fósil 0)."},
+            {"key": "feedstock.overrides.H_pct", "label": "H (b.s.)", "origin": _A, "source": "SI-1", "note": "7.39 % TS."},
             {"key": "feedstock.overrides.O_pct", "label": "O (b.s.)", "origin": _S,
-             "note": "Mendecka et al. (2020), Tabla 2 (proxy)."},
-            {"key": "feedstock.overrides.N_pct", "label": "N (b.s.)", "origin": _S,
-             "note": "Mendecka et al. (2020), Tabla 2 (proxy)."},
-            {"key": "feedstock.overrides.S_pct", "label": "S (b.s.)", "origin": _S,
-             "note": "No reportado; supuesto 0."},
-            {"key": "feedstock.overrides.HHV_MJ_kg", "label": "HHV del residuo", "origin": _S,
-             "note": "21.83 MJ/kg de Mendecka et al. (2020), Tabla 2 (proxy)."},
+             "note": "El SI da 32.2552 % TS, pero C + H + N + O + S + cenizas = 102.04 %, fuera del ±2 que acepta el validador (y el balance de masa del modelo no cierra). "
+                     "Se usa el O por diferencia (100 − C − H − N − S − cenizas = 30.2151 %), como hace CIRCULA cuando el O no se informa. "
+                     "El efecto es pequeño (HHV, rendimiento y DQO del líquido: el HHV y el rendimiento no cambian; la DQO teórica cambia 3 %)."},
+            {"key": "feedstock.overrides.N_pct", "label": "N (b.s.)", "origin": _A, "source": "SI-1", "note": "0.7506 % TS."},
+            {"key": "feedstock.overrides.S_pct", "label": "S (b.s.)", "origin": _A, "source": "SI-1", "note": "0.0243 % TS."},
+            {"key": "feedstock.overrides.HHV_MJ_kg", "label": "HHV del residuo (b.s.)", "origin": _A, "source": "SI-1",
+             "note": "«Energy» 24.81 MJ/kg TS. El SI no dice si es HHV o LHV; se usa como HHV b.s. porque coincide con Channiwala y Parikh (24.84 MJ/kg con el O publicado; "
+                     "25.05 con el O por diferencia): diferencia de 0.1 % (1 %)."},
             {"key": "feedstock.overrides.VM_pct", "label": "Materia volátil (b.s.)", "origin": _S,
-             "note": "No reportada; supuesto de CIRCULA."},
+             "note": "El SI no da el análisis próximo: los sólidos volátiles (VS 94.49 % TS) son VM + carbono fijo, no VM. Supuesto: VM 75 % (reparto parecido al del orujo "
+                     "de Mendecka). Ningún cálculo del modelo la usa."},
             {"key": "feedstock.overrides.FC_pct", "label": "Carbono fijo (b.s.)", "origin": _S,
-             "note": "No reportado; por cierre VM + FC + cenizas = 100."},
+             "note": "Por cierre con VS = 94.49 % TS: FC = 94.49 − 75 = 19.49 %. Ningún cálculo del modelo la usa."},
             {"key": "feedstock.overrides.bulk_density_kg_m3", "label": "Densidad aparente", "origin": _S,
-             "note": "No reportada."},
-            {"key": "process.bounds.T_htc_C", "label": "Temperatura HTC", "origin": _A, "source": "Tabla 2, p. 2641",
+             "note": "No reportada; no la usa ningún cálculo del modelo."},
+            {"key": "process.bounds.T_htc_C", "label": "Temperatura HTC", "origin": _A, "source": "Tabla 2, p. 2641; SI-2",
              "note": "Escenario T.3.225; punto fijo (sin optimización)."},
-            {"key": "process.bounds.t_htc_min", "label": "Tiempo de residencia HTC", "origin": _S,
-             "note": "El artículo no lo reporta; supuesto de 60 min."},
+            {"key": "process.bounds.t_htc_min", "label": "Tiempo de residencia HTC", "origin": _A, "source": "SI-2",
+             "note": "2 h (120 min) en los experimentos de los tres escenarios (Tabla SI-2 y nota de la Tabla SI-3). Fuera del 30-60 min habitual de CIRCULA, "
+                     "pero el modelo depende de la severidad: log R₀ = 5.76 (225 °C, 120 min), dentro del dominio de calibración (3.83-6.19, de 180 °C/30 min a 250 °C/60 min). "
+                     "El formulario permite hasta 480 min."},
             {"key": "process.bounds.water_ratio", "label": "Razón agua/biomasa seca", "origin": _S,
-             "note": "El artículo no reporta el agua añadida; supuesto: el mínimo de CIRCULA (3, suspensión ≤ 25 % de sólidos; "
-                     "incluye la humedad del residuo, 1.86)."},
+             "note": "El SI no da la relación agua/sólido ni el volumen del líquido; supuesto: el mínimo de CIRCULA (3, suspensión ≤ 25 % de sólidos; "
+                     "incluye la humedad del residuo, 2.33). Afecta a la concentración del líquido (DQO y COT), no a las demás métricas."},
             {"key": "process.bounds.heat_recovery", "label": "Recuperación de calor ε", "origin": _S,
-             "note": "El artículo no declara recuperación de calor en el reactor HTC; supuesto ε = 0. El 56 % de la Tabla 3 (p. 2641) es la eficiencia de recuperación de calor del incinerador de biorresiduos (análisis SA3), no de un intercambiador del HTC, y no se usa. Con ε = 0.56 el calor HTC + secado de CIRCULA bajaría de 1.56 a 1.00 MJ/kg."},
+             "note": "El artículo no declara recuperación de calor en el reactor HTC; supuesto ε = 0. El 56 % de la Tabla 3 (p. 2641) es la eficiencia de recuperación de calor del incinerador de biorresiduos (análisis SA3), no de un intercambiador del HTC, y no se usa."},
             {"key": "process.bounds.water_recycle", "label": "Recirculación de agua r", "origin": _S,
              "note": "No reportada; sin recirculación."},
-            {"key": "process.bounds.eta_tr", "label": "Eficiencia de tratamiento η_tr", "origin": _A, "source": "p. 2644",
-             "note": "El líquido de HTC se descarga sin tratar (η_tr = 0)."},
+            {"key": "process.bounds.eta_tr", "label": "Eficiencia de tratamiento η_tr", "origin": _A, "source": "p. 2644; SI 1.2 (T.3)",
+             "note": "El líquido de HTC se descarga sin tratar a agua superficial (η_tr = 0)."},
             {"key": "process.feed_kg_h", "label": "Alimentación de residuo", "origin": _A, "source": "p. 2637",
              "note": "Unidad funcional de 1 kg de TPOMW fresco = «1 t wet» en CIRCULA con las métricas por kg."},
             {"key": "process.functional_unit", "label": "Unidad funcional", "origin": _A, "source": "p. 2637",
@@ -531,9 +536,9 @@ CASES = {
             {"key": "process.fixed.heat_integration", "label": "Integración del calor del vapor propio", "origin": _S,
              "note": "Sin integración (calor externo): el vapor de la gasificación no existe en el artículo."},
             {"key": "process.fixed.steam_credit", "label": "Crédito de vapor exportado", "origin": _S,
-             "note": "El artículo acredita electricidad del hidrochar incinerado; CIRCULA no lo replica."},
+             "note": "El artículo acredita electricidad y calor del hidrochar incinerado (carbón y gas natural evitados); CIRCULA no lo replica."},
             {"key": "lca.grid", "label": "Matriz eléctrica", "origin": _A, "source": "p. 2637",
-             "note": "España; el factor de red (0.17 kg CO2-eq/kWh) es INDICATIVO, con fuente pendiente."},
+             "note": "España; el factor de red (0.17 kg CO2-eq/kWh) es INDICATIVO, con fuente pendiente (el SI no cuantifica los factores de la red de España)."},
             {"key": "lca.transport_km", "label": "Distancia de transporte", "origin": _A, "source": "p. 2637",
              "note": "La unidad funcional excluye recolección y transporte."},
         ],
@@ -541,7 +546,7 @@ CASES = {
             {"key": "heat_consumed", "label_en": "Heat consumed (HTC + drying)", "label": "Calor consumido (HTC + secado)",
              "value": 2.01, "unit": "MJ/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
              "circula_output": "Q_htcdry_MJ_h", "per": "kg_wet", "point": "base",
-             "equivalence": "Comparable con reservas: el artículo no declara si los 2.01 MJ/kg incluyen el secado del hidrochar; se compara con el calor neto de CIRCULA para HTC + secado de la torta (la fila siguiente da la otra interpretación). El modelo de calor es distinto (CIRCULA no incluye pre-calentamiento ni pérdidas de planta del artículo) y el residuo es el proxy de Mendecka et al. (2020), no el de Benavente."},
+             "equivalence": "Comparable con reservas: el artículo no declara si los 2.01 MJ/kg incluyen el secado del hidrochar; se compara con el calor neto de CIRCULA para HTC + secado de la torta (la fila siguiente da la otra interpretación). El modelo de calor es distinto (CIRCULA no incluye pre-calentamiento ni pérdidas de planta del artículo)."},
             {"key": "heat_htc_only", "label_en": "Heat consumed (HTC stage only)", "label": "Calor consumido (solo la etapa HTC)",
              "value": 2.01, "unit": "MJ/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
              "circula_output": "Q_htc_MJ_h", "per": "kg_wet", "point": "base", "like_for_like": False,
@@ -549,7 +554,31 @@ CASES = {
             {"key": "elec_consumed", "label_en": "Electricity consumed (HTC)", "label": "Electricidad consumida (HTC)",
              "value": 0.03, "unit": "kWh/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
              "circula_output": "W_el_htc_kWh_h", "per": "kg_wet", "point": "base", "tolerance": 3,
-             "equivalence": "Comparable con reservas: bombeo de alta presión + equipos auxiliares de CIRCULA (sin el soplante del gasificador ni el calor eléctrico). Esta fila usa una tolerancia propia de 3 (la del caso es 2.5) porque CIRCULA/publicado = 0.35 queda AL BORDE (el límite es 1/3 = 0.333): bajarla a 2.5 (límite 0.4) la haría fallar; se justifica por el proxy de residuo (Mendecka) y por el distinto modelo de equipos auxiliares del artículo."},
+             "equivalence": "Comparable con reservas: bombeo de alta presión + equipos auxiliares de CIRCULA (sin el soplante del gasificador ni el calor eléctrico). Esta fila usa una tolerancia propia de 3 (la del caso es 2.5) porque CIRCULA/publicado = 0.30 queda por DEBAJO del límite de 2.5 (0.4) y también del de 3 (1/3 = 0.333): no cumple con ninguna de las dos. Se mantiene el criterio de 3 como la cota más tolerante declarada de antemano para el modelo de equipos auxiliares y se informa el fallo tal cual: CIRCULA subestima la electricidad del HTC del artículo (que incluye equipos de planta que CIRCULA no modela)."},
+            {"key": "hhv_char", "label_en": "Hydrochar heating value, 225 °C (d.b.)", "label": "HHV del hidrochar a 225 °C (b.s.)",
+             "value": 27.87, "unit": "MJ/kg", "basis": "b.s.", "page": "SI-2 (Tabla SI-2)",
+             "circula_output": "HHV_char_db_MJ_kg", "point": "base", "tolerance": 1.15,
+             "equivalence": "Comparable con reservas: el SI da «heating value (MJ/kg d.b.)» sin indicar HHV o LHV; se toma como HHV (si fuera LHV, el HHV sería ≈ 1.8 MJ/kg mayor). "
+                            "CIRCULA da el HHV b.s. con las cenizas que retiene (a_ret = 0.5: 5.5 % frente al 2.26 % publicado), por lo que el valor directo es un poco menor que el de las cenizas publicadas (31.4 MJ/kg, VALIDACION.md §1.2). "
+                            "Tolerancia propia de 1.15: es la que usa el validador para el HHV (15 %). El residuo no es el de la calibración de d₁ (Urbanowska y Mendecka), pero Mendecka es también orujo de oliva."},
+            {"key": "hydrochar_moisture", "label_en": "Hydrochar moisture after drainage (225 °C)", "label": "Humedad del hidrochar tras drenaje (225 °C)",
+             "value": 55.13, "unit": "%", "basis": "% b.h.", "page": "SI-2 (Tabla SI-2)",
+             "circula_output": "cake_moisture_pct", "point": "base", "like_for_like": False,
+             "equivalence": "No equivalente (informativa): el artículo drena por gravedad y CIRCULA modela la torta tras el filtrado/prensado a partir de la severidad (Funke y Ziegler, 2010)."},
+            {"key": "cod_liquid", "label_en": "COD of the liquid after drainage (225 °C)", "label": "DQO del líquido (225 °C)",
+             "value": 88495.0, "unit": "mg/L", "basis": "tras drenaje por gravedad", "page": "SI-2 (Tabla SI-2; datos no publicados)",
+             "circula_output": "COD_conc_mg_L", "point": "base", "like_for_like": False,
+             "equivalence": "No equivalente (informativa): CIRCULA da la DQO teórica de los orgánicos disueltos, y su concentración depende de la razón agua/sólido, que el SI no da (supuesto: 3, la más concentrada). "
+                            "La comparabilidad es de orden de magnitud: la concentración de CIRCULA escala con el inverso del agua de filtrado."},
+            {"key": "toc_liquid", "label_en": "TOC of the liquid after drainage (225 °C)", "label": "COT del líquido (225 °C)",
+             "value": 33144.0, "unit": "mg C/L", "basis": "tras drenaje por gravedad", "page": "SI-2 (Tabla SI-2; datos no publicados)",
+             "circula_output": "DOC_C_conc_mg_L", "point": "base", "like_for_like": False,
+             "equivalence": "No equivalente (informativa): C de los orgánicos disueltos del líquido de CIRCULA frente al COT medido; misma reserva sobre la razón agua/sólido (supuesto: 3, el SI no la da) y sobre el drenaje por gravedad."},
+            {"key": "et_net", "label_en": "Net freshwater ecotoxicity T.3.225", "label": "Ecotoxicidad de agua dulce neta (T.3.225)",
+             "value": 0.203, "unit": "CTUe/kg", "basis": "por kg de TPOMW fresco, neta de la sustitución por la incineración", "page": "SI-5 (Tabla SI-5)",
+             "circula_output": "ECOTOX_h", "per": "kg_wet", "point": "base", "like_for_like": False,
+             "equivalence": "No equivalente (informativa): el valor del artículo incluye la incineración del hidrochar con crédito de carbón y gas natural evitados (su efecto es mínimo en T.3, ~ −0.004 CTUe/kg en T.1), y lo domina la descarga del líquido por los metales Zn y Cu (99 %, p. 2644), que CIRCULA no modela; "
+                            "CIRCULA caracteriza los orgánicos del efluente con USEtox (TRACI 2.2) y la electricidad y el gas con factores indicativos. El resultado de CIRCULA difiere en más de un orden de magnitud del publicado; no hay comparación estricta posible (método y mecanismo distintos), y se informa tal cual."},
             {"key": "ecotox_effluent_share", "label_en": "Ecotoxicity share due to the liquid discharge (min.)",
              "label": "Fracción de la ecotoxicidad por la descarga líquida (99 %, por metales Zn y Cu)", "value": 0.99,
              "unit": "fraction", "basis": "participación en la ecotoxicidad total", "page": "p. 2644",
@@ -565,26 +594,26 @@ CASES = {
              "equivalence": "No equivalente (informativa): el artículo NO afirma que en T.3 la energía domine el GWP (eso es de T.1/T.2); en T.3 la electricidad del HTC es 8.3 % del GWP y el calor lo cubre sobre todo el incinerador de biorresiduos, con gas natural solo para el déficit (p. 2646). Es un resultado de CIRCULA bajo su supuesto de calor externo por gas natural, sin veredicto frente a lo publicado; se excluyen el transporte y los créditos."},
         ],
         "scope_notes": [
-            "El hidrochar se incinera para electricidad en el artículo, frente a la gasificación con vapor de CIRCULA: solo se "
-            "comparan magnitudes de la etapa HTC (calor, electricidad y jerarquía de etapas), no los créditos ni el balance total.",
-            "La caracterización del residuo, los rendimientos y los factores de impacto están en el material suplementario "
-            "(SI-1 a SI-4), que no está disponible: el residuo es un proxy de orujo de oliva (Mendecka et al., 2020) con la "
-            "humedad de Benavente (> 65 %), todo declarado como supuesto.",
-            "El tiempo de residencia (60 min) y la razón de agua añadida (mínimo de CIRCULA) no se reportan y son supuestos. "
-            "No se declara recuperación de calor en el reactor HTC (ε = 0); el 56 % de la Tabla 3 de Benavente es la "
-            "eficiencia del incinerador, no de un intercambiador del HTC. El efluente se descarga sin tratar "
-            "(η_tr = 0, p. 2644).",
-            "Unidad funcional: 1 kg de TPOMW fresco, sin recolección ni transporte; en CIRCULA es «1 t wet» con las métricas "
-            "divididas entre 1000 (por kg). La red de España (0.17 kg CO2-eq/kWh) es indicativa, con fuente pendiente.",
-            "Las dos métricas de jerarquía son informativas (no equivalentes): el 99 % de la ecotoxicidad del artículo es por metales (Zn y "
-            "Cu), no modelados por CIRCULA; y en T.3 el artículo no dice que la energía domine el GWP (la electricidad del HTC es "
-            "8.3 % y el calor lo cubre sobre todo el incinerador, p. 2646), de modo que la dominancia de la energía es un resultado "
-            "de CIRCULA con su supuesto de gas natural.",
-            "El residuo es el proxy de orujo de Mendecka et al. (2020), el mismo estudio con el que se calibró d₁: no es una "
-            "validación independiente del residuo. El valor de 2.01 MJ/kg no declara si incluye el secado; la comparación se "
-            "hace con las dos interpretaciones (HTC + secado y solo HTC).",
-            "Tolerancia: 2.5 en el caso; la electricidad (CIRCULA/publicado = 0.35) queda al borde de un factor 3 (1/3 = 0.333) y "
-            "usa una tolerancia propia de 3, justificada por el proxy de residuo y por el distinto modelo de equipos auxiliares.",
+            "El hidrochar se incinera en el artículo con crédito de electricidad (carbón evitado) y calor (gas natural evitado), frente a la gasificación con vapor de "
+            "CIRCULA: se comparan magnitudes de la etapa HTC (calor, electricidad), propiedades del hidrochar y del líquido y la jerarquía de etapas, no los créditos ni el balance total.",
+            "El residuo ya NO es un proxy: es la caracterización del TPOMW del material suplementario (SI-1: agua 70 %, cenizas 5.51 % TS, C, H, N, S). "
+            "Supuestos de CIRCULA sobre ella: O por diferencia (30.2151 %), porque el O del SI (32.2552) hace que C+H+N+O+S+cenizas sume 102.04 % y el validador lo rechaza; "
+            "VM y FC (el SI solo da VS = 94.49 % TS = VM + FC), que ningún cálculo usa; el «Energy» de 24.81 MJ/kg TS se toma como HHV b.s. (Channiwala y Parikh da 24.84 con el O publicado, 0.1 % de diferencia).",
+            "Tiempo de residencia: 2 h (SI-2), no 60 min. Está fuera del 30-60 min habitual, pero el modelo depende de la severidad: log R₀ = 5.76, dentro del dominio de calibración "
+            "(3.83-6.19). La razón agua/sólido NO está en el SI (supuesto: el mínimo de CIRCULA, 3), por lo que la DQO y el COT del líquido, que dependen de ella, solo son de orden de magnitud. "
+            "No se declara recuperación de calor en el reactor HTC (ε = 0); el 56 % de la Tabla 3 es la eficiencia del incinerador. El efluente se descarga sin tratar (η_tr = 0, p. 2644).",
+            "HHV del hidrochar (27.87 MJ/kg b.s. a 225 °C): el SI dice «heating value» sin indicar HHV o LHV; se toma como HHV con la reserva de que, si fuera LHV, el HHV sería ≈ 1.8 MJ/kg mayor. "
+            "La humedad tras el drenaje (55.13 %) es por gravedad, no por prensado: no es equivalente a la torta de CIRCULA. Los rendimientos de la Tabla SI-2 (sólido 3.7 %, líquido 54.4 %, gas 7 % a 225 °C) NO se usan: "
+            "no suman 100, su base no está declarada y el rendimiento sólido es incoherente con los rendimientos típicos del hidrochar (dato no utilizable).",
+            "GWP neto de T.3.225: −0.123 kg CO2-eq/kg (SI-5). Incluye el crédito de la incineración del hidrochar (carbón y gas evitados), que CIRCULA no calcula con steam_credit = false, "
+            "y su signo es distinto del de CIRCULA (que suma emisiones): no se añade como fila. La ecotoxicidad neta (0.203 CTUe/kg) sí se añade como fila informativa (el crédito apenas la afecta; la domina el líquido).",
+            "Las dos métricas de jerarquía son informativas (no equivalentes): el 99 % de la ecotoxicidad del artículo es por metales (Zn y Cu), no modelados por CIRCULA; y en T.3 el artículo no dice que la energía domine el GWP (la electricidad del HTC es "
+            "8.3 % y el calor lo cubre sobre todo el incinerador, p. 2646), de modo que la dominancia de la energía es un resultado de CIRCULA con su supuesto de gas natural.",
+            "Calibración: el HHV del hidrochar se compara con un residuo que no entró en la calibración de d₁ (que usó el digestato de Urbanowska y el orujo de Mendecka, a 260 °C), "
+            "aunque Mendecka es también orujo de oliva; el calor y la electricidad por kg no dependen de d₁.",
+            "Unidad funcional: 1 kg de TPOMW fresco, sin recolección ni transporte; en CIRCULA es «1 t wet» con las métricas divididas entre 1000 (por kg). La red de España (0.17 kg CO2-eq/kWh) es indicativa, con fuente pendiente.",
+            "Tolerancia: 2.5 en el caso (se mantiene; no se ajusta a los resultados). Filas con tolerancia propia: electricidad (3, la cota declarada para el modelo de equipos auxiliares) y HHV (1.15, la del validador). "
+            "Las cifras del SI se contrastaron con el original (docx); las del artículo principal, según ENTRENAMIENTO.md §5.",
         ],
         "tolerance": 2.5,
         "verified": False,

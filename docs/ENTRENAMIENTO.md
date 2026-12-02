@@ -13,13 +13,13 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
 |---|---|---|
 | Leiva-González et al. (2025) | **Caso del selector**: ACV + LCCA de HTC + gasificación (Chile) | Ruta idéntica a la de CIRCULA |
 | Urbanowska et al. (2020) | **Caso del selector**: validación del proceso y del efluente (digestato agrícola, 200 °C) | Caracterización completa y medida del sólido, el hidrochar y el agua de proceso, dentro del dominio |
-| Benavente et al. (2017) | **Caso del selector**: energía por kg y etapas críticas del ACV (residuo de almazara, 200–250 °C, España) | Residuo agroindustrial dentro del dominio, con energía por escenario y ranking de etapas |
+| Benavente et al. (2017) | **Caso del selector**: energía por kg, HHV del hidrochar y etapas críticas del ACV (residuo de almazara, 225 °C y 2 h, España), con la caracterización real del TPOMW del material suplementario (SI-1) | Residuo agroindustrial; el HHV del hidrochar a 200/225/250 °C (SI-2) entra en las métricas independientes de d₁ |
 | Mendecka et al. (2020) | Entrenamiento: densificación energética y rendimiento (ancla a 260 °C); energía por kg; ranking de etapas | Datos completos, pero a 260–305 °C |
-| Lombardi et al. (2023) | Entrenamiento: tendencia del rendimiento frente a T y t; calor y electricidad por t; energía de la ósmosis inversa | Fracción de residuos municipales (no agropecuaria) |
+| Lombardi et al. (2023) | Entrenamiento: tendencia del rendimiento sólido frente a T y t (18 condiciones de la Tabla S7); calor y electricidad por t; energía de la ósmosis inversa | Fracción de residuos municipales (no agropecuaria; ~60 % papel y plástico); solo tendencia |
 | Yin et al. (2023) | Entrenamiento: ranking cualitativo de etapas | Escala de laboratorio, sin caracterización |
 | Corvalán et al. (2021) | Entrenamiento: composición del agua de proceso (ácido acético y fenol) y HTC frente a gasificación | Residuos urbanos; solo ReCiPe endpoint |
 | Gómez et al. (2019) | Entrenamiento: modelo base de Leiva-González; HHV y rendimiento a 220 °C | Sin la caracterización de las biomasas de entrada ni el tiempo de residencia |
-| Owsianiak et al. (2016) | Bibliografía | Los datos están en el material suplementario, que no está disponible |
+| Owsianiak et al. (2016) | Verificación 1: **comprobación de banda parcial** (rendimiento másico y HHV de pellets de poda y digestato; comida y FORSU como urbanos) | El SI (Tabla S3) no da H, O, VM, FC ni HHV de entrada, tiempo ni sólidos: no se compara punto a punto y no entra en el MAPE |
 | Golecha & Gan (2016) | Entrenamiento: modelo de costo de transporte (tortuosidad, ida y vuelta, costo fijo) | Sus valores (4.29 USD/t y 0.20 USD/t·km) coinciden con los de Leiva-González, que cita la ref. [2] |
 | Wang et al. (2013) | Verificación cualitativa del reparto de costos | Biorrefinería FT, no HTC |
 | Taskhiri et al. (2019) | Factores de transporte (0.13 kg CO2-eq/t·km) y de gas natural (0.067 kg CO2-eq/MJ) | Fuente secundaria (ecoinvent) |
@@ -51,6 +51,11 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
    cálculo propio), pero solo concentra la DQO y el retenido sigue necesitando gestión. La ultrafiltración sola
    elimina el 25–30 % (Urbanowska). **Se mantiene e_tr = 1.2 kWh/kg** (destrucción de DQO), con una incertidumbre
    del ±70 % que abarca el valor de la ósmosis inversa. Se documenta que η_tr > 0.3 exige tratamiento avanzado.
+   **Referencias nuevas del tratamiento avanzado (sin cambiar e_tr):** Lombardi (SI, Tabla S15, pp. 19-20) da la electricidad de la
+   ósmosis inversa en tres etapas, 19.4-19.7 + 17.9 + 6.0 kWh/t de USF más 1.6 del filtro de cartucho (≈ 45 kWh/t de USF, 220 °C,
+   1-8 h); Owsianiak (SI, Tabla S3) da 1.2 kWh/m³ para su membrana de ósmosis inversa de 18 m³/d (solo la presión hidrostática). Son
+   referencias de orden de magnitud: las unidades (por t de residuo y por m³) y los alcances difieren de e_tr (por kg de DQO), y ninguna
+   da la DQO tratada, así que no hay evidencia sólida para modificar e_tr.
 6. **Humedad de la torta.** El modelo (0.510) coincide con Urbanowska (0.513). Sin cambio.
 
 ## 3. Las cuatro verificaciones
@@ -58,8 +63,18 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
 1. **Balances de masa y energía (meta: MAPE < 10 %).** Se informan POR SEPARADO: (i) la validación cruzada de la ED
    (n = 2: cada estudio con el d1 del otro, ED_db frente al cociente de HHV en base seca) y (ii) las métricas
    independientes de d1 (rendimiento másico Y_db de Mendecka, a 260 °C, y humedad de la torta de Urbanowska). El
-   rendimiento energético EY = Y·ED se quita del MAPE (doble conteo de Y y ED). Con Gómez (2019) y Owsianiak (2016) no se puede hacer: falta la caracterización
-   de entrada y los datos están en el material suplementario o en la tesis de Carrasco (2018).
+   rendimiento energético EY = Y·ED se quita del MAPE (doble conteo de Y y ED). Con Gómez (2019) no se puede hacer: falta la caracterización de entrada y los datos están en la tesis de Carrasco (2018).
+   **Ampliaciones con el material suplementario:** (a) el HHV del hidrochar de Benavente (SI-2; 200/225/250 °C, 2 h, residuo real del
+   SI-1) entra en las métricas independientes de d₁ (n = 5: MAPE 8.6 %; el HHV de Benavente solo, 12.1 %, **no cumple** por sí solo:
+   CIRCULA sobrestima el HHV a 200 y 225 °C y casi acierta a 250 °C; reserva HHV/LHV: si el SI fuera LHV, el MAPE bajaría a 6.0 %).
+   La conversión usa el HHV libre de cenizas de CIRCULA con las cenizas publicadas, porque CIRCULA retiene la mitad de las cenizas
+   (a_ret = 0.5). (b) La tendencia de Lombardi pasa de 3 puntos a las 18 condiciones de la Tabla S7 (razón frente a 180 °C, 1 h,
+   dentro de cada DS/W): MAPE de las razones 7.3 % (n = 16), correlación de rangos 0.93-0.98, sesgo −5.5 % (CIRCULA exagera la caída). Esta
+   comparación sustituye a la de la Tabla 1 del artículo (misma información). (c) Owsianiak: comprobación de **banda**, sección propia
+   (VALIDACION.md §1.x), fuera del MAPE: con H = 6 % daf y O por diferencia, el rendimiento publicado cae dentro de la banda de
+   CIRCULA (200–250 °C, 30–60 min) solo para el digestato; poda queda +3.7 % por encima del extremo superior; comida (−14.7 %) y FORSU
+   (+28 %) fuera. El HHV de los pellets queda por encima de la banda en los cuatro (poda +5.7 %, digestato +3.3 %; con la incertidumbre
+   de H el digestato entra por el borde). Valores fuera de la banda: se informan tal cual.
 2. **Jerarquía de etapas críticas.** Se reproduce cada estudio en condiciones equivalentes dentro del dominio, con la
    red eléctrica de su país (España, UE/Italia, Arabia Saudí; factores indicativos). (a) Ecotoxicidad: CIRCULA da > 90 % por
    la purga líquida en los tres, pero solo se compara con lo publicado cuando el mecanismo es el mismo. **Mendecka** (> 99 %
@@ -115,4 +130,15 @@ contraste por su cuenta.
 | Lombardi (2023), Tabla 1, p. 186 | hidrochar 450/430/422, 408/403/368, 384 kg/t | coincide |
 | Corvalán (2021), inventario (p. 30 del PDF) | acético 29.07 kg, fenol 1.95 kg, DQO 444.6 kg por t | coincide (la extracción decía p. 31–32) |
 
-No contrastadas (no se usan en ningún parámetro ni verificación): Gómez (2019), Owsianiak (2016), Yin (2023), Wang (2013) y Pandey (2019).
+**Material suplementario** (contrastado con el original: `pdftotext -layout` y python-docx):
+
+| Estudio | Cifra | Resultado |
+|---|---|---|
+| Benavente (2017), SI-1 | agua 70 %, cenizas 5.51, C 56.11, H 7.39, N 0.7506, O 32.2552, S 0.0243 % TS; «Energy» 24.81 MJ/kg TS | coincide; la suma C+H+N+O+S+cenizas es 102.04 % (el O se toma por diferencia en el caso); Channiwala y Parikh con el O publicado da 24.84 (0.1 % de diferencia con 24.81) |
+| Benavente (2017), SI-2 | 2 h; HHV del hidrochar 25.54/27.87/30.63 MJ/kg b.s.; cenizas 3.35/2.26/1.95 %; H 8.2/7.96/8.27 %; humedad tras drenaje 55.13 % (225 °C); DQO 88 495 mg/L y COT 33 144 mg C/L (225 °C) | coincide; «heating value» sin indicar HHV o LHV |
+| Benavente (2017), SI-5 | T.3.225: GWP −1.23E-01 kg CO2-eq/kg; ET 2.03E-01 CTUe/kg | coincide |
+| Owsianiak (2016), Tabla S3 | humedad 45/84/34/59 %; cenizas 23.5/4.8/32.7/16.2 % b.s.; C 49.8/47.9/49.8/48; N 1.7/1.7/2.6/1.0; S 0.1/0.1/0.6/0.2 % dwaf; rendimiento crudo 0.59/0.37/0.72/0.56; cenizas del lavado 13.0/4.8/16.3/10.7 %; HHV de pellets 21.0/23.2/23.0/20.4 MJ/kg («consider water and ash content»); RO 1.2 kWh/m³ | coincide |
+| Lombardi (2023), Tabla S7 (p. 8) | SY de las 18 condiciones (0.15: 0.71…0.45; 0.07: 0.69…0.44) | coincide |
+| Lombardi (2023), Tabla S15 (pp. 19-20) | RO: 1.ª etapa 19.43/19.64/19.69, 2.ª 17.87, 3.ª 5.96, cartucho 1.58-1.65 kWh/t | coincide |
+
+No contrastadas (no se usan en ningún parámetro ni verificación): Gómez (2019), Yin (2023), Wang (2013) y Pandey (2019).

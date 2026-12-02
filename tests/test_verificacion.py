@@ -25,14 +25,18 @@ def hier():
 # ---------------------------------------------------------------- 1. balances y proceso
 def test_mape_de_balances_bajo_10_por_ciento(bal):
     # (i) validación cruzada de ED (n = 2) y (ii) métricas independientes de d₁ (n = 2): por separado; EY no entra (doble conteo)
-    assert bal["n_cv"] == 2 and len(bal["rows_cv"]) == 2 and bal["n_ind"] == 2 and len(bal["rows_ind"]) == 2
+    # (ii) ahora incluye el HHV del hidrochar de Benavente (SI-2; 3 temperaturas): n = 5; el subconjunto de Benavente SOLO supera 10 %
+    # (se informa tal cual, no se ajusta nada) y el de los dos primeros (n = 2) queda como antes
+    assert bal["n_cv"] == 2 and len(bal["rows_cv"]) == 2 and bal["n_ind"] == 5 and len(bal["rows_ind"]) == 5
+    assert bal["n_ind_prev"] == 2 and bal["mape_ind_prev"] < V.MAPE_GOAL
     assert bal["mape_cv"] < V.MAPE_GOAL and bal["mape_ind"] < V.MAPE_GOAL
+    assert len(bal["benavente"]["rows"]) == 3 and bal["benavente"]["mape"] > V.MAPE_GOAL
     assert not any("EY" in r["metric"] for k in ("rows_cv", "rows_ind", "rows_fit", "info") for r in bal[k])
     assert [round(r["error_pct"], 1) for r in bal["rows_cv"]] == [2.0, -3.3]       # ED_db con el d₁ del otro estudio
     assert [round(e, 1) for e in bal["cv_daf_pct"]] == [2.2, -2.5]                 # ED daf con la que se determinó d₁
-    assert all("Y_db" in r["metric"] or "Humedad" in r["metric"] for r in bal["rows_ind"])
+    assert all("Y_db" in r["metric"] or "Humedad" in r["metric"] or "HHV" in r["metric"] for r in bal["rows_ind"])
     assert any("DOC" in r["metric"] or "C orgánico disuelto" in r["metric"] for r in bal["info"])
-    assert bal["n_trend"] == 2 and bal["mape_trend"] < V.MAPE_GOAL
+    assert bal["n_trend"] == 16 and bal["mape_trend"] < V.MAPE_GOAL     # 18 condiciones de la Tabla S7 (16 razones)
 
 
 def test_d1_final_es_el_promedio_de_los_dos_estudios(bal):
@@ -41,10 +45,38 @@ def test_d1_final_es_el_promedio_de_los_dos_estudios(bal):
     assert abs(np.mean(d1) - 0.47) < 0.01 and min(d1) < 0.47 < max(d1)
 
 
-def test_gomez_y_owsianiak_figuran_como_no_evaluables(bal):
+def test_gomez_no_evaluable_y_owsianiak_en_banda_parcial(bal):
     names = [n for n, _ in bal["no_evaluable"]]
-    assert any("Gómez" in n for n in names) and any("Owsianiak" in n for n in names)
+    assert any("Gómez" in n for n in names) and not any("Owsianiak" in n for n in names)
     assert all(len(why) > 40 for _, why in bal["no_evaluable"])
+    ows = {o["name"].split(" (")[0]: o for o in bal["owsianiak"]}
+    assert set(ows) == {"Poda", "Digestato", "Restos de comida", "FORSU"}
+    assert ows["Poda"]["agro"] and ows["Digestato"]["agro"] and not ows["FORSU"]["agro"]
+    for o in bal["owsianiak"]:             # banda coherente: min <= max, y «dentro» coincide con la comparación directa
+        assert o["Y_band"][0] < o["Y_band"][1] and o["HHV_band"][0] < o["HHV_band"][1]
+        assert o["Y_inside"] == (o["Y_band"][0] <= o["Y_pub"] <= o["Y_band"][1])
+        assert o["HHV_inside"] == (o["HHV_band"][0] <= o["HHV_pub"] <= o["HHV_band"][1])
+        assert o["Y_inside"] or o["Y_dist_pct"] != 0.0
+    # resultados actuales (se informan tal cual; si el modelo cambia, hay que releer docs/VALIDACION.md §1.x)
+    assert ows["Digestato"]["Y_inside"] and not ows["Poda"]["Y_inside"] and not ows["FORSU"]["Y_inside"]
+    assert not any(o["HHV_inside"] for o in bal["owsianiak"])
+
+
+def test_tendencia_de_lombardi_con_18_condiciones(bal):
+    lt = bal["lombardi"]
+    assert lt["n"] == 16 and len(lt["rows"]) == 16 and {r["ds"] for r in lt["rows"]} == {0.15, 0.07}
+    assert lt["mape"] < V.MAPE_GOAL and all(v["spearman"] > 0.9 for v in lt["per_ds"].values())
+    assert lt["pairs_concordant"] / lt["pairs_total"] > 0.9 and lt["bias"] < 0      # CIRCULA sobrestima la caída
+    assert lt["logR0_max"] < 6.25 and lt["logR0_min"] > 3.83                        # severidad dentro (o casi) del dominio
+    ys = lt["ys"]; assert ys["180_1h"] > ys["200_1h"] > ys["220_1h"] and ys["180_1h"] > ys["180_8h"]
+
+
+def test_hhv_de_benavente_conversion_y_reserva_lhv(bal):
+    b = bal["benavente"]
+    assert [round(r["published"], 2) for r in b["rows"]] == [25.54, 27.87, 30.63]
+    assert all(r["circula"] > r["published"] for r in b["rows"])          # CIRCULA sobrestima el HHV (se informa)
+    assert b["mape_if_lhv"] < b["mape"]                                    # la reserva HHV/LHV importa
+    assert len(b["err_direct"]) == 3 and abs(b["mape_direct"] - 8.3) < 0.2
 
 
 # ---------------------------------------------------------------- 2. jerarquía de etapas críticas

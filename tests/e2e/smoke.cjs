@@ -75,7 +75,7 @@ const srv = http.createServer((req, res) => {
   const CASES = [
     { id: 'leiva2025', short: /Leiva-González et al\. \(2025\)/, doi: '10.18686/cest493', feed: 300, minRows: 10 },
     { id: 'urbanowska2020', short: /Urbanowska et al\. \(2020\)/, doi: '10.3390/en13010262', feed: 1000, minRows: 4 },
-    { id: 'benavente2017', short: /Benavente et al\. \(2017\)/, doi: '10.1016/j.jclepro.2016.11.013', feed: 1000, minRows: 5 },
+    { id: 'benavente2017', short: /Benavente et al\. \(2017\)/, doi: '10.1016/j.jclepro.2016.11.013', feed: 1000, minRows: 10 },
   ];
   for (const C of CASES) {
     await sel.selectOption(C.id);

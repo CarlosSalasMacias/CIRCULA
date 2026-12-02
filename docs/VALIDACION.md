@@ -21,14 +21,19 @@ d₁ que reproduce exactamente cada estudio por separado (ED daf): Urbanowska et
 
 ### 1.2 Métricas independientes de d₁
 
-No dependen de d₁ (no se calibraron con la ED): rendimiento másico en base seca de Mendecka (extrapolación a 260 °C) y humedad de la torta de Urbanowska.
+No dependen de d₁ (no se calibraron con la ED): rendimiento másico en base seca de Mendecka (extrapolación a 260 °C), humedad de la torta de Urbanowska y, nuevo, el HHV del hidrochar de Benavente et al. (2017; SI-2) a 200, 225 y 250 °C y 2 h con la caracterización real del TPOMW (SI-1). Este último es un residuo y una temperatura que no entraron en la calibración de d₁ (aunque Mendecka es también orujo de oliva).
 
 | Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
 |---|---|---|---|---|---|---|
 | Mendecka et al. (2020) | Rendimiento másico del hidrochar Y_db (260 °C; fuera del dominio) | 0.422 | 0.3955 | -6.3 | Tabla 3, p. 5508 | Cumple |
 | Urbanowska et al. (2020) | Humedad de la torta tras prensado (% b.h.) | 51.32 | 51.01 | -0.6 | Tabla 1, p. 5 | Cumple |
+| Benavente et al. (2017) | HHV del hidrochar, b.s. (200 °C, 2 h; cenizas publicadas) | 25.54 | 30.31 | +18.7 | SI-2 | No cumple |
+| Benavente et al. (2017) | HHV del hidrochar, b.s. (225 °C, 2 h; cenizas publicadas) | 27.87 | 31.44 | +12.8 | SI-2 | No cumple |
+| Benavente et al. (2017) | HHV del hidrochar, b.s. (250 °C, 2 h; cenizas publicadas) | 30.63 | 32.12 | +4.9 | SI-2 | Cumple |
 
-**MAPE de las métricas independientes = 3.4 % (n = 2; meta < 10 %): Cumple**, con la reserva de n = 2 (uno fuera del dominio).
+**MAPE de las métricas independientes = 8.6 % (n = 5; meta < 10 %): Cumple**, con la reserva de n pequeño (uno fuera del dominio). Desglose: los dos primeros (Mendecka, Urbanowska) dan 3.4 % (n = 2); el HHV de Benavente solo da **12.1 % (n = 3): No cumple** por sí solo. CIRCULA sobrestima el HHV a 200 y 225 °C (+19 % y +13 %) y casi lo acierta a 250 °C (+5 %): su HHV casi no crece con la temperatura (la ED depende solo del rendimiento), mientras que el publicado sube de 25.5 a 30.6 MJ/kg.
+
+**Conversión y reservas del HHV de Benavente.** (1) El SI da «heating value (MJ/kg d.b.)» sin indicar HHV o LHV; se toma como HHV. Si fuera LHV (HHV = LHV + 0.22·H %), los errores serían +10.8, +6.1 y -1.0 % (MAPE 6.0 %). (2) CIRCULA retiene la mitad de las cenizas del residuo (a_ret = 0.5, ~5.5 % de cenizas en el hidrochar) mientras que el SI da 3.35, 2.26 y 1.95 %: para no mezclar el efecto de las cenizas, la tabla usa el HHV libre de cenizas de CIRCULA por las cenizas publicadas. El HHV directo de CIRCULA (con sus cenizas) es 29.69, 30.24 y 30.60 MJ/kg (+16.3, +8.5 y -0.1 %; MAPE 8.3 %); es lo que compara el caso `benavente2017`. (3) Los rendimientos del SI (sólido 3.7 % a 225 °C, etc.) no se usan: base no declarada y no suman 100 con líquido y gas (dato no utilizable).
 
 ### 1.3 Informativas (no entran en ningún MAPE)
 
@@ -41,21 +46,48 @@ No dependen de d₁ (no se calibraron con la ED): rendimiento másico en base se
 | Urbanowska et al. (2020) | DQO del agua de proceso antes del tratamiento (mg/L) | 3.165e+04 | 3.926e+04 | +24.1 | Tabla 2, p. 6 | DQO teórica de los orgánicos disueltos; el artículo mide la DQO real (> 90 % no identificada). |
 | Urbanowska et al. (2020) | C orgánico disuelto del agua de proceso (mg C/L) | 1.528e+04 | 1.337e+04 | -12.5 | Tabla 2, p. 6 | C de los orgánicos disueltos del líquido de CIRCULA frente al COD medido. |
 
-### 1.4 Tendencia del rendimiento frente a la temperatura (Lombardi et al., 2023)
+### 1.4 Tendencia del rendimiento frente a T y t (Lombardi et al., 2023; Tabla S7)
 
-Residuo municipal (no agropecuario): solo se compara la TENDENCIA, como razones frente a 180 °C (1 h, DS/W 0.15: 450, 408 y 384 kg/t a 180, 200 y 220 °C, Tabla 1, p. 186). CIRCULA: razones de Y_daf a 60 min.
+Residuo municipal (fracción bajo criba de RSU mixtos, ~60 % papel y plástico; no agropecuario): solo se compara la TENDENCIA, como razón SY/SY(180 °C, 1 h) dentro de cada DS/W, con las 18 condiciones de la Tabla S7 (T = 180, 200, 220 °C; t = 1, 4, 8 h; DS/W = 0.15 y 0.07; 16 razones sin contar las dos de referencia). CIRCULA: razón de Y_daf; su rendimiento depende solo de la severidad, así que no distingue DS/W. t = 4 y 8 h están fuera del 30-60 min, pero log R₀ = 4.13-6.21 cae en el dominio de calibración (3.83-6.19), salvo 220 °C/8 h (6.21, un 0.3 % por encima). Esta tabla sustituye a la comparación previa de 3 puntos (Tabla 1 del artículo, p. 186: 450/408/384 kg/t a 180/200/220 °C, 1 h), que es la misma información (razones 0.907 y 0.853 frente a 0.901 y 0.845 de la Tabla S7 con DS/W 0.15).
 
 | Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
 |---|---|---|---|---|---|---|
-| Lombardi et al. (2023) | Razón de rendimiento Y(200 °C)/Y(180 °C), 1 h | 0.9067 | 0.878 | -3.2 | Tabla 1, p. 186 | Cumple |
-| Lombardi et al. (2023) | Razón de rendimiento Y(220 °C)/Y(180 °C), 1 h | 0.8533 | 0.7844 | -8.1 | Tabla 1, p. 186 | Cumple |
+| Lombardi et al. (2023) | Y(180 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.9577 | 0.8756 | -8.6 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(180 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.9296 | 0.825 | -11.2 | Tabla S7, p. 8 | No cumple |
+| Lombardi et al. (2023) | Y(200 °C, 1 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.9014 | 0.878 | -2.6 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(200 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.8873 | 0.7826 | -11.8 | Tabla S7, p. 8 | No cumple |
+| Lombardi et al. (2023) | Y(200 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.8169 | 0.7438 | -9.0 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 1 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.8451 | 0.7844 | -7.2 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.7465 | 0.7112 | -4.7 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.15 | 0.6338 | 0.6814 | +7.5 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(180 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.942 | 0.8756 | -7.0 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(180 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.8696 | 0.825 | -5.1 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(200 °C, 1 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.913 | 0.878 | -3.8 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(200 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.8261 | 0.7826 | -5.3 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(200 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.8116 | 0.7438 | -8.4 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 1 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.8551 | 0.7844 | -8.3 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 4 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.7826 | 0.7112 | -9.1 | Tabla S7, p. 8 | Cumple |
+| Lombardi et al. (2023) | Y(220 °C, 8 h)/Y(180 °C, 1 h), DS/W 0.07 | 0.6377 | 0.6814 | +6.9 | Tabla S7, p. 8 | Cumple |
 
-**MAPE de la tendencia = 5.6 % (n = 2): Cumple.**
+**MAPE de las razones = 7.3 % (n = 16; DS/W 0.15: 7.8 %; DS/W 0.07: 6.7 %): Cumple.** Sesgo medio -5.5 %: CIRCULA sobrestima la caída del rendimiento con la severidad. Orden: correlación de rangos de Spearman entre SY publicado y Y de CIRCULA 0.93 (DS/W 0.15) y 0.98 (DS/W 0.07); el modelo ordena igual 68 de 72 pares de condiciones con diferencia publicada. Solo tendencia: el valor absoluto del SY (0.44-0.71 kg/kg USF, sobre el residuo húmedo y con cenizas) no es comparable con el Y_daf de CIRCULA.
+
+### 1.x Owsianiak et al. (2016): comprobación de banda
+
+**Comprobación de BANDA, no punto a punto, y no entra en ningún MAPE.** Del SI (Tabla S3) se usan humedad, cenizas, C, N y S (dwaf) de cada residuo; el SI no da H, O, VM, FC ni HHV de entrada, así que H se estima en 6 % daf (valor típico lignocelulósico; sensibilidad 5.5-6.5) y O por diferencia; el HHV del residuo lo estima el modelo con Channiwala y Parikh. La banda es el rango que CIRCULA predice para 200-250 °C y 30-60 min (dentro del dominio): rendimiento másico en base seca (Y_db, con las cenizas que retiene CIRCULA) y HHV de los pellets, convertido a la base publicada (HHV libre de cenizas de CIRCULA × (1 − cenizas del hidrochar lavado) × (1 − 0.05 de agua)). Distancia = (publicado − extremo más cercano)/extremo. Poda y digestato son los agropecuarios; comida y FORSU son urbanos.
+
+| Residuo | Agropecuario | Y crudo publicado (kg/kg b.s.) | Banda Y_db de CIRCULA | Y | HHV pellets publicado (MJ/kg) | Banda HHV (H = 6 %) | HHV (H = 6 %) | Banda HHV (H 5.5-6.5 %) | HHV (H 5.5-6.5 %) | Balances de CIRCULA cierran |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Poda (green waste) | sí | 0.59 | 0.447-0.569 | fuera (+3.7 %) | 21.0 | 18.6-19.9 | fuera (+5.7 %) | 18.0-20.5 | fuera (+2.3 %) | sí |
+| Digestato | sí | 0.56 | 0.442-0.576 | dentro | 20.4 | 18.5-19.8 | fuera (+3.3 %) | 17.9-20.4 | dentro | sí |
+| Restos de comida (urbano) | no (urbano) | 0.37 | 0.434-0.586 | fuera (-14.7 %) | 23.2 | 20.0-21.4 | fuera (+8.5 %) | 19.4-22.1 | fuera (+4.9 %) | NO |
+| FORSU (urbano) | no (urbano) | 0.72 | 0.453-0.561 | fuera (+28.4 %) | 23.0 | 17.7-18.9 | fuera (+21.5 %) | 17.1-19.6 | fuera (+17.6 %) | sí |
+
+Rendimiento: 1 de 4 valores publicados caen dentro de la banda (digestato); poda queda un 3.7 % por encima del extremo superior, comida un 14.7 % por debajo del inferior y FORSU un 28 % por encima. HHV con H = 6 % daf: 0 de 4 dentro; con la incertidumbre de H (5.5-6.5 %) el digestato entra por el borde superior y poda sigue fuera. Los valores publicados fuera de la banda se informan tal cual: el modelo no los reproduce para FORSU (rendimiento y HHV muy por encima: 32.7 % de cenizas y un HHV de pellets que CIRCULA no alcanza) ni para comida (su rendimiento publicado, 0.37, es menor que el mínimo del modelo, y la banda de CIRCULA no cierra los balances en algún punto). La banda de rendimiento no depende de la composición (el rendimiento sale de la severidad) salvo por las cenizas retenidas. El rendimiento publicado es de hidrochar crudo y CIRCULA retiene la mitad de las cenizas del residuo; poda pierde 0.05 kg/kg al lavarse (0.59 → 0.54), compatible con esa mitad, pero es una inferencia, no un dato. Conclusión: **comprobación de banda parcial** (2 residuos agropecuarios: digestato dentro en rendimiento; poda cerca, fuera; ambos HHV ligeramente por encima de la banda con H = 6 %).
 
 ### 1.5 No evaluable
 
 - **Gómez et al. (2019)**: No se publica la caracterización de las biomasas de entrada (análisis próximo, elemental ni HHV; solo valores sueltos de HTC-BM6) ni el tiempo de residencia; el modelo es de conversiones fraccionales fijas que, según los autores, no evalúan la temperatura ni el tiempo (p. 17). Los rendimientos en batch se leen de la Fig. 3 (REVISAR) y vienen de la tesis de Carrasco (2018).
-- **Owsianiak et al. (2016)**: La caracterización, los inventarios, los parámetros de proceso (Tabla S3) y los resultados (Tablas S39-S47) están en el material suplementario, que no está en el PDF disponible.
+- **Owsianiak et al. (2016)**: pasa de «no evaluable» a **comprobación de banda parcial** (§1.x): el SI (Tabla S3) da humedad, cenizas, C, N y S, rendimiento del hidrochar y HHV de los pellets, pero no H, O, VM, FC, HHV de entrada, tiempo de residencia ni contenido de sólidos; no se hace comparación punto a punto.
 
 ## 2. Jerarquía de etapas críticas
 
@@ -63,13 +95,13 @@ Condiciones equivalentes DENTRO del dominio, con calor externo (`heat_integratio
 
 | Estudio | Condiciones de CIRCULA | (a) Ecotox: efluente | Veredicto (a) | (b) GWP: energía | Veredicto (b) | GWP (kg CO2-eq) |
 |---|---|---|---|---|---|---|
-| Benavente et al. (2017), España | 225 °C (T.3.225), 60 min (supuesto), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % de la Tabla 3 es del incinerador), gas natural; residuo: proxy de orujo de Mendecka con 65 % de humedad | 99.91 % (publicado: 99 % (metales Zn y Cu; p. 2644)) | Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto | 98.6 % (siguiente: gasification, 1.4 %) | Resultado de CIRCULA bajo su supuesto de calor externo por gas; sin veredicto frente a lo publicado | 119.7 por t b.h. |
+| Benavente et al. (2017), España | 225 °C (T.3.225), 120 min (SI-2; log R₀ = 5.76, dentro del dominio de calibración), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % de la Tabla 3 es del incinerador), gas natural; residuo: TPOMW real del SI-1 (70 % de humedad) | 99.91 % (publicado: 99 % (metales Zn y Cu; p. 2644)) | Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto | 98.3 % (siguiente: gasification, 1.7 %) | Resultado de CIRCULA bajo su supuesto de calor externo por gas; sin veredicto frente a lo publicado | 104 por t b.h. |
 | Mendecka et al. (2020), UE | 250 °C y 60 min (lo más cercano a 260 °C y 180 min dentro del dominio, declarado), 1:6, sin recuperación de calor (ε = 0), gas natural | 99.86 % (publicado: > 99 % (fenol y furfural; p. 5511-5515)) | Cumple (comparable: mismo mecanismo, orgánicos del líquido) | 98.9 % (siguiente: gasification, 1.1 %) | Resultado de CIRCULA; Mendecka reporta la combustión del hidrochar como dominante (no equivalente a la gasificación de CIRCULA): sin veredicto | 583.1 por t b.s. |
 | Yin et al. (2023), Arabia Saudí | 230 °C, 60 min (dentro del dominio; el artículo usa 8 h), 1:10, sin recuperación de calor, calor eléctrico (horno de laboratorio); residuo: mezcla lignocelulósica genérica (el artículo no caracteriza las frondas) | 91.21 % (publicado: sin dato comparable) | Sin dato publicado comparable (Yin atribuye su ecotoxicidad, mínima, a las emisiones directas de CO del HTC, p. 9, y no inventaría el líquido) | 99.3 % (siguiente: gasification, 0.7 %) | Cumple (cualitativo; laboratorio) | 1803 por t b.s. |
 
 Publicado: **Benavente** (p. 2644): 99 % de la ecotoxicidad por metales (Zn y Cu) de la descarga del líquido, un mecanismo que CIRCULA no modela (solo orgánicos con USEtox): coincide en magnitud, pero no es comparable de forma estricta. En el GWP del escenario T.3 la electricidad del HTC es 8.3 % y el calor lo cubre sobre todo el incinerador de biorresiduos (el gas solo cubre el déficit, p. 2646); que la energía domine el GWP es una conclusión de los escenarios T.1/T.2, no de T.3: aquí es un resultado de CIRCULA bajo su supuesto de calor externo por gas. **Mendecka** (p. 5511-5515): emisión del líquido > 99 % de la ecotoxicidad por fenol y furfural (mismo mecanismo que CIRCULA: única comparación estricta de (a)); combustión del hidrochar (hasta ~95 %) dominante en el GWP. **Yin** (2023, p. 9): su ecotoxicidad (mínima) se atribuye a emisiones directas de CO del HTC y no inventaría el líquido: **sin dato publicado comparable** en (a); HTC y secado dominan sobre la molienda en su GWP (escala de laboratorio, no representativo).
 
-Sensibilidad de Benavente a ε (el caso usa ε = 0; el 56 % de su Tabla 3 es la eficiencia del incinerador, no la del intercambiador del HTC): con ε = 0.56 la ecotoxicidad del efluente es 99.93 % y la energía es 97.8 % del GWP de proceso (sigue siendo la mayor etapa): el resultado de CIRCULA no depende de ε.
+Sensibilidad de Benavente a ε (el caso usa ε = 0; el 56 % de su Tabla 3 es la eficiencia del incinerador, no la del intercambiador del HTC): con ε = 0.56 la ecotoxicidad del efluente es 99.92 % y la energía es 97.5 % del GWP de proceso (sigue siendo la mayor etapa): el resultado de CIRCULA no depende de ε.
 
 ### 2.1 Orden de magnitud del GWP por t (c): Mendecka et al. (2020)
 
@@ -82,7 +114,7 @@ Sensibilidad de Benavente a ε (el caso usa ε = 0; el 56 % de su Tabla 3 es la 
 
 El rango publicado 0.468-1.024 kg CO2-eq/kg OP (p. 5513) abarca 260-305 °C y los escenarios con y sin recuperación de calor; el texto no asigna cada extremo a un escenario concreto (están en las Figs. 4-7). CIRCULA sin recuperación (0.583) cae dentro del rango; con recuperación (0.312) queda por debajo de su extremo inferior.
 
-No hay GWP publicado utilizable para Benavente (material suplementario no disponible) ni para Yin (laboratorio; no representativo). El GWP de CIRCULA no cuenta el CO2 biogénico y su gasificación difiere de la combustión del hidrochar de Mendecka (que domina su GWP): la comparación es de orden de magnitud.
+El GWP neto de Benavente (T.3.225: −0.123 kg CO2-eq/kg, SI-5) incluye el crédito de la incineración del hidrochar (carbón y gas evitados) y su signo difiere del de CIRCULA: no es comparable; tampoco hay GWP comparable para Yin (laboratorio; no representativo). El GWP de CIRCULA no cuenta el CO2 biogénico y su gasificación difiere de la combustión del hidrochar de Mendecka (que domina su GWP): la comparación es de orden de magnitud.
 
 ### 2.2 Robustez frente al factor de red (0.1-0.8 kg CO2-eq/kWh)
 
@@ -90,14 +122,14 @@ Se escalan las siete categorías de la red con el GWP. Ecotox = participación d
 
 | Factor de red | Benavente et al.: Ecotox / GWP energía | Mendecka et al.: Ecotox / GWP energía | Yin et al.: Ecotox / GWP energía |
 |---|---|---|---|
-| 0.1 | 99.9 % ✓ / 99.0 % ✓ | 99.9 % ✓ / 99.5 % ✓ | 98.3 % ✓ / 99.0 % ✓ |
-| 0.2 | 99.9 % ✓ / 98.4 % ✓ | 99.9 % ✓ / 99.1 % ✓ | 96.7 % ✓ / 99.2 % ✓ |
-| 0.3 | 99.9 % ✓ / 97.7 % ✓ | 99.8 % ✓ / 98.7 % ✓ | 95.2 % ✓ / 99.2 % ✓ |
-| 0.4 | 99.8 % ✓ / 97.1 % ✓ | 99.8 % ✓ / 98.4 % ✓ | 93.7 % ✓ / 99.3 % ✓ |
-| 0.5 | 99.8 % ✓ / 96.4 % ✓ | 99.8 % ✓ / 98.0 % ✓ | 92.2 % ✓ / 99.3 % ✓ |
-| 0.6 | 99.8 % ✓ / 95.8 % ✓ | 99.8 % ✓ / 97.7 % ✓ | 90.8 % ✓ / 99.3 % ✓ |
-| 0.7 | 99.8 % ✓ / 95.2 % ✓ | 99.7 % ✓ / 97.3 % ✓ | 89.4 % ✗ / 99.3 % ✓ |
-| 0.8 | 99.7 % ✓ / 94.7 % ✓ | 99.7 % ✓ / 97.0 % ✓ | 88.1 % ✗ / 99.3 % ✓ |
+| 0.1 | 99.9 % ✓ / 98.9 % ✓ | 99.9 % ✓ / 99.5 % ✓ | 98.3 % ✓ / 99.0 % ✓ |
+| 0.2 | 99.9 % ✓ / 98.1 % ✓ | 99.9 % ✓ / 99.1 % ✓ | 96.7 % ✓ / 99.2 % ✓ |
+| 0.3 | 99.9 % ✓ / 97.4 % ✓ | 99.8 % ✓ / 98.7 % ✓ | 95.2 % ✓ / 99.2 % ✓ |
+| 0.4 | 99.8 % ✓ / 96.7 % ✓ | 99.8 % ✓ / 98.4 % ✓ | 93.7 % ✓ / 99.3 % ✓ |
+| 0.5 | 99.8 % ✓ / 96.1 % ✓ | 99.8 % ✓ / 98.0 % ✓ | 92.2 % ✓ / 99.3 % ✓ |
+| 0.6 | 99.8 % ✓ / 95.4 % ✓ | 99.8 % ✓ / 97.7 % ✓ | 90.8 % ✓ / 99.3 % ✓ |
+| 0.7 | 99.8 % ✓ / 94.8 % ✓ | 99.7 % ✓ / 97.3 % ✓ | 89.4 % ✗ / 99.3 % ✓ |
+| 0.8 | 99.7 % ✓ / 94.2 % ✓ | 99.7 % ✓ / 97.0 % ✓ | 88.1 % ✗ / 99.3 % ✓ |
 
 En todo el barrido: ecotoxicidad > 90 % en Benavente y Mendecka (criterio de robustez; Yin excluido): sí; energía como mayor etapa del GWP en los tres (resultado de CIRCULA): sí → ranking robusto. (Yin, informativo: ecotoxicidad entre 88.1 y 98.3 %.) La ecotoxicidad por kWh de las redes es indicativa (inventada, escalada con el GWP): este barrido muestra la sensibilidad del resultado a ese supuesto.
 

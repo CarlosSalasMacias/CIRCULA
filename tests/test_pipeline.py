@@ -159,3 +159,17 @@ def test_reproduccion_tres_niveles_con_divergencia(sess, tmp_path):
     (tmp_path / "results.json").write_text(json.dumps(res2), encoding="utf-8")
     r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 1 and "SUPERA la tolerancia" in r.stdout
+
+
+def test_difmax_del_script_de_reproduccion_ignora_ruido_de_balance_pero_no_otras_diferencias():
+    """Los residuos de balance (valor exacto 0) pueden diferir en ~1e-14 entre CPython y el navegador: no deben hacer fallar
+    el modo estricto; cualquier otra magnitud sigue exigiendo identidad relativa."""
+    from circula import export
+    ns = {}
+    src = next(v for v in vars(export).values() if isinstance(v, str) and "def difmax(" in v)
+    start = src.index("RUIDO_ABS")
+    exec(src[start:src.index("def nivel(")], ns)
+    d = ns["difmax"]
+    assert d({"mass_err_pct": -1.6e-14}, {"mass_err_pct": 0.0}) == 0.0
+    assert d({"GWP": 1.0 + 1e-10}, {"GWP": 1.0}) > 1e-12
+    assert d({"mass_err_pct": 1e-3}, {"mass_err_pct": 0.0}) == 1.0

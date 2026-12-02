@@ -4,7 +4,8 @@ Ejecutable con ``python run_cli.py --verificar``: calcula las verificaciones y e
 (valor publicado, valor de CIRCULA, error, página y veredicto). ``tests/test_verificacion.py`` aplica los umbrales.
 
 1. Balances y proceso (MAPE < 10 %: validación cruzada de ED con n = 2 y métricas independientes de d₁, por separado) y
-   tendencia de Lombardi.
+   tendencia de Lombardi (Tabla S7, 18 condiciones), HHV del hidrochar de Benavente (SI-2) y comprobación de banda de
+   Owsianiak (sección propia, fuera del MAPE).
 2. Jerarquía de etapas críticas (Benavente, Mendecka, Yin) en condiciones equivalentes dentro del dominio.
 3. LCCA: Ec. 23 de Golecha y Gan (2016) y reparto del LCC frente a Wang et al. (2013).
 4. Reproducibilidad: salida de ``reproduce_analysis.py --estricto`` en CPython.
@@ -46,8 +47,36 @@ MEND["ED"] = MEND["HHV_char"] / MEND["HHV_feed"]            # 1.274
 # (p. 3); DQO 31 650 y COD (carbono orgánico disuelto) 15 281 mg C/L (Tabla 2, p. 6)
 URB = {"HHV_raw": 19.74, "HHV_char": 23.63, "cake_pct": 51.32, "cod_mg_L": 31650.0, "doc_mg_L": 15281.0}
 URB["ED"] = URB["HHV_char"] / URB["HHV_raw"]                # 1.197
-# Lombardi et al. (2023), Tabla 1, p. 186 (contrastado con el PDF): hidrochar por t de USF, DS/W 0.15, 1 h
+# Lombardi et al. (2023), Tabla 1, p. 186 (contrastado con el PDF): hidrochar por t de USF, DS/W 0.15, 1 h (solo se cita en el
+# informe: la tendencia se evalúa con la Tabla S7, que contiene la misma información y 18 condiciones)
 LOMB = {"T": [180.0, 200.0, 220.0], "kg_t": [450.0, 408.0, 384.0]}
+# Lombardi et al. (2023), material suplementario, Tabla S7 (p. 8; contrastado con el PDF): SY (kg HC/kg USF), 9 condiciones
+# (T = 180/200/220 °C x t = 1/4/8 h, en este orden) para DS/W = 0.15 y 0.07
+LOMB_S7 = {"T": [180.0, 200.0, 220.0], "t_h": [1.0, 4.0, 8.0],
+           "SY": {0.15: [0.71, 0.68, 0.66, 0.64, 0.63, 0.58, 0.60, 0.53, 0.45],
+                  0.07: [0.69, 0.65, 0.60, 0.63, 0.57, 0.56, 0.59, 0.54, 0.44]}}
+# Benavente et al. (2017), material suplementario, SI-2 (docx; contrastado): hidrochar tras 2 h de HTC; «heating value»
+# (MJ/kg b.s.; HHV o LHV no indicado), cenizas y H (% b.s.)
+BEN = {"T": [200.0, 225.0, 250.0], "t_min": 120.0, "HV": [25.54, 27.87, 30.63], "ash": [3.35, 2.26, 1.95],
+       "H": [8.2, 7.96, 8.27]}
+# Owsianiak et al. (2016), material suplementario, Tabla S3 (pp. S4-S5; contrastado con el PDF). Humedad %, cenizas % b.s.,
+# C/N/S % dwaf; rendimiento del hidrochar crudo (kg/kg b.s.), cenizas del hidrochar lavado (% b.s.) y HHV de los pellets
+# (MJ/kg, con 5 % de agua y esas cenizas)
+OWS = {"Poda (green waste)": {"agro": True, "moist": 45.0, "ash": 23.5, "C": 49.8, "N": 1.7, "S": 0.1, "Y": 0.59,
+                              "ash_w": 13.0, "HHV": 21.0},
+       "Digestato": {"agro": True, "moist": 59.0, "ash": 16.2, "C": 48.0, "N": 1.0, "S": 0.2, "Y": 0.56, "ash_w": 10.7,
+                     "HHV": 20.4},
+       "Restos de comida (urbano)": {"agro": False, "moist": 84.0, "ash": 4.8, "C": 47.9, "N": 1.7, "S": 0.1, "Y": 0.37,
+                                     "ash_w": 4.8, "HHV": 23.2},
+       "FORSU (urbano)": {"agro": False, "moist": 34.0, "ash": 32.7, "C": 49.8, "N": 2.6, "S": 0.6, "Y": 0.72,
+                          "ash_w": 16.3, "HHV": 23.0}}
+OWS_H_DAF = 6.0             # supuesto: H típico lignocelulósico (% daf); sensibilidad 5.5-6.5
+OWS_H_SENS = (5.5, 6.5)
+OWS_BAND_T = (200.0, 225.0, 250.0)
+OWS_BAND_t = (30.0, 40.0, 50.0, 60.0)
+OWS_PELLET_WATER = 0.05
+LHV_PER_H_PCT = 9.0 * 2.442 / 100.0    # MJ/kg por cada % de H: calor latente del agua formada (HHV - LHV)
+
 # Golecha y Gan (2016), Ec. 23 y Tabla 2, p. 325
 GOL = {"tau0": 1.35, "beta": 0.20, "FC": 4.29, "coef_paper": 1.33}
 # Wang et al. (2013), Fig. 10, p. 74 (REVISAR): reparto del costo a 20 años
@@ -131,6 +160,130 @@ def _urbanowska_d1(d1):
     return model.evaluate(((lo + hi) / 2)[None, :], p)
 
 
+def _rank(x):
+    """Rangos con promedio en empates (para la correlación de Spearman sin scipy)."""
+    x = np.asarray(x, float)
+    order = np.argsort(x, kind="mergesort")
+    r = np.empty(len(x))
+    i = 0
+    while i < len(x):
+        j = i
+        while j + 1 < len(x) and x[order[j + 1]] == x[order[i]]:
+            j += 1
+        r[order[i:j + 1]] = 0.5 * (i + j) + 1.0
+        i = j + 1
+    return r
+
+
+def _spearman(a, b):
+    return float(np.corrcoef(_rank(a), _rank(b))[0, 1])
+
+
+def benavente_hhv():
+    """HHV del hidrochar de Benavente (SI-2) a 200/225/250 °C y 2 h frente a CIRCULA con la caracterización real del TPOMW.
+
+    Conversión: CIRCULA da el HHV b.s. con las cenizas que retiene (a_ret = 0.5); para quitar ese factor se usa el HHV del
+    hidrochar libre de cenizas (E_char / m_org) con las cenizas PUBLICADAS de cada temperatura. Reserva: el SI no dice si su
+    «heating value» es HHV o LHV; la alternativa (LHV) se informa aparte. No se ajusta ningún parámetro."""
+    props = cases.CASES["benavente2017"]["feedstock_def"]["props"]
+    rows, alt, direct = [], [], []
+    for T, hv, ash, h in zip(BEN["T"], BEN["HV"], BEN["ash"], BEN["H"]):
+        R, _p = _evaluate(props, [T, BEN["t_min"], 3.0, 0.0, 0.0, 0.0], grid="ES", fu="1 t wet")
+        daf = float(R["E_char_MJ_h"][0] / R["m_org_char_kg_h"][0])
+        circ = daf * (1.0 - ash / 100.0)
+        rows.append(_row("Benavente et al. (2017)", f"HHV del hidrochar, b.s. ({T:.0f} °C, 2 h; cenizas publicadas)", hv,
+                         circ, "SI-2", unit="MJ/kg",
+                         note="«Heating value» del SI tomado como HHV (reserva HHV/LHV)."))
+        alt.append(_pe(circ, hv + LHV_PER_H_PCT * h))
+        direct.append(_pe(float(R["HHV_char_db_MJ_kg"][0]), hv))
+    return {"rows": rows, "err_if_lhv": alt, "err_direct": direct,
+            "direct": [float(_evaluate(props, [T, BEN["t_min"], 3.0, 0, 0, 0], grid="ES", fu="1 t wet")[0]["HHV_char_db_MJ_kg"][0])
+                       for T in BEN["T"]],
+            "mape": _mape([r["error_pct"] for r in rows]), "mape_if_lhv": _mape(alt), "mape_direct": _mape(direct)}
+
+
+def _ows_one(d, h_daf):
+    f = 1.0 - d["ash"] / 100.0
+    o_daf = 100.0 - d["C"] - h_daf - d["N"] - d["S"]            # O por diferencia (daf)
+    props = {"moisture_pct": d["moist"], "VM_pct": 0.75 * (100.0 - d["ash"]), "FC_pct": 0.25 * (100.0 - d["ash"]),
+             "ash_pct": d["ash"], "C_pct": d["C"] * f, "H_pct": h_daf * f, "N_pct": d["N"] * f, "S_pct": d["S"] * f,
+             "O_pct": o_daf * f, "HHV_MJ_kg": None, "bulk_density_kg_m3": 300.0}
+    ys, hs, ok = [], [], True
+    for T in OWS_BAND_T:
+        for t in OWS_BAND_t:
+            R, _p = _evaluate(props, [T, t, 5.0, 0.0, 0.0, 0.0], grid="ES", fu="1 t dry")
+            ys.append(float(R["Y_db"][0]))
+            daf = float(R["E_char_MJ_h"][0] / R["m_org_char_kg_h"][0])
+            hs.append(daf * (1.0 - d["ash_w"] / 100.0) * (1.0 - OWS_PELLET_WATER))
+            ok = ok and bool(model.check_balances(R)["closed"])
+    return {"y": (min(ys), max(ys)), "hhv": (min(hs), max(hs)), "balance_ok": ok,
+            "hhv_feed_db": float(R["HHV_db_MJ_kg"][0])}
+
+
+def _band(lo, hi, v):
+    if lo <= v <= hi:
+        return True, 0.0
+    near = lo if v < lo else hi
+    return False, 100.0 * (v - near) / near
+
+
+def owsianiak_banda():
+    """Comprobación de BANDA (no punto a punto) con Owsianiak et al. (2016): rango de rendimiento másico b.s. y HHV de pellets
+    que CIRCULA predice para 200-250 °C y 30-60 min, con H típico (6 % daf) y O por diferencia. La distancia relativa se mide
+    desde el extremo más cercano de la banda hasta el valor publicado ((publicado - extremo)/extremo)."""
+    out = []
+    for name, d in OWS.items():
+        base = _ows_one(d, OWS_H_DAF)
+        lo5, hi5 = _ows_one(d, OWS_H_SENS[0]), _ows_one(d, OWS_H_SENS[1])
+        hh_lo, hh_hi = min(lo5["hhv"][0], hi5["hhv"][0]), max(lo5["hhv"][1], hi5["hhv"][1])
+        iy, dy = _band(*base["y"], d["Y"])
+        ih, dh = _band(*base["hhv"], d["HHV"])
+        ihs, dhs = _band(hh_lo, hh_hi, d["HHV"])
+        out.append({"name": name, "agro": d["agro"], "Y_pub": d["Y"], "Y_band": base["y"], "Y_inside": iy, "Y_dist_pct": dy,
+                    "HHV_pub": d["HHV"], "HHV_band": base["hhv"], "HHV_inside": ih, "HHV_dist_pct": dh,
+                    "HHV_band_H": (hh_lo, hh_hi), "HHV_inside_H": ihs, "HHV_dist_H_pct": dhs,
+                    "balance_ok": base["balance_ok"], "HHV_feed_db": base["hhv_feed_db"]})
+    return out
+
+
+def lombardi_trend():
+    """Tendencia del rendimiento sólido de Lombardi (Tabla S7): las 18 condiciones, como razón frente a 180 °C, 1 h dentro de
+    cada DS/W. CIRCULA: razón de Y_daf (depende solo de la severidad: no distingue DS/W). t = 4 y 8 h están fuera del 30-60 min,
+    pero log R₀ cae en 3.83-6.19 salvo 220 °C/8 h (6.21). Se informa MAPE de las razones y la correlación de rangos."""
+    conds = [(T, t) for T in LOMB_S7["T"] for t in LOMB_S7["t_h"]]
+    ys = {c: float(_evaluate(MEND["props"], [c[0], 60.0 * c[1], 6.0, 0.0, 0.0, 0.0])[0]["Y_daf"][0]) for c in conds}
+    logr0 = {c: float(np.log10(60.0 * c[1] * np.exp((c[0] - 100.0) / 14.75))) for c in conds}
+    rows, per_ds = [], {}
+    for ds, sy in LOMB_S7["SY"].items():
+        errs = []
+        for i, c in enumerate(conds):
+            if i == 0:
+                continue
+            pub, circ = sy[i] / sy[0], ys[c] / ys[conds[0]]
+            r = _row("Lombardi et al. (2023)", f"Y({c[0]:.0f} °C, {c[1]:.0f} h)/Y(180 °C, 1 h), DS/W {ds:g}", pub, circ,
+                     "Tabla S7, p. 8", note="Residuo municipal: solo tendencia.")
+            r["ds"], r["cond"], r["logR0"] = ds, c, logr0[c]
+            rows.append(r)
+            errs.append(r["error_pct"])
+        per_ds[ds] = {"mape": _mape(errs), "bias": float(np.mean(errs)),
+                      "spearman": _spearman(sy, [ys[c] for c in conds])}
+    allpub = [v for sy in LOMB_S7["SY"].values() for v in sy]
+    allcirc = [ys[c] for _ in LOMB_S7["SY"] for c in conds]
+    # concordancia de pares: ¿el modelo ordena igual (más severo => menos sólido) cada par con diferencia publicada?
+    conc = tot = 0
+    for sy in LOMB_S7["SY"].values():
+        for i in range(9):
+            for j in range(i + 1, 9):
+                if sy[i] != sy[j] and ys[conds[i]] != ys[conds[j]]:
+                    tot += 1
+                    conc += int((sy[i] - sy[j]) * (ys[conds[i]] - ys[conds[j]]) > 0)
+    return {"rows": rows, "per_ds": per_ds, "mape": _mape([r["error_pct"] for r in rows]),
+            "bias": float(np.mean([r["error_pct"] for r in rows])), "n": len(rows),
+            "spearman_all": _spearman(allpub, allcirc), "pairs_concordant": conc, "pairs_total": tot,
+            "ys": {f"{c[0]:.0f}_{c[1]:.0f}h": ys[c] for c in conds}, "logR0_max": max(logr0.values()),
+            "logR0_min": min(logr0.values()), "dominio_logR0": (3.83, 6.19)}
+
+
 def balances():
     """Balances y proceso, informados por separado:
 
@@ -162,6 +315,9 @@ def balances():
              float(Rm["Y_db"][0]), MEND["page_Y"]),
         _row("Urbanowska et al. (2020)", "Humedad de la torta tras prensado (% b.h.)", URB["cake_pct"],
              100.0 * float(Ru["cake_moisture"][0]), "Tabla 1, p. 5")]
+    ben = benavente_hhv()
+    rows_ind_prev = list(rows_ind)
+    rows_ind = rows_ind + ben["rows"]
     # ajuste en la muestra de ED con d₁ final (informativo: d₁ se calibró con estos mismos dos puntos)
     rows_fit = [
         _row("Urbanowska et al. (2020)", "ED_db con d₁ final (en la muestra)", URB["ED"], float(Ru["ED_db"][0]),
@@ -171,6 +327,7 @@ def balances():
              note="d₁ se calibró con este dato.")]
     mape_cv = _mape([r["error_pct"] for r in rows_cv])
     mape_ind = _mape([r["error_pct"] for r in rows_ind])
+    mape_ind_prev = _mape([r["error_pct"] for r in rows_ind_prev])
     # informativas (no entran en ningún MAPE)
     info = [
         _row("Mendecka et al. (2020)", "HHV del hidrochar, b.s. (MJ/kg; ancla)", MEND["HHV_char"],
@@ -186,27 +343,21 @@ def balances():
              float(Ru["DOC_C_conc_mg_L"][0]), "Tabla 2, p. 6", in_mape=False, verdict="Informativo",
              note="C de los orgánicos disueltos del líquido de CIRCULA frente al COD medido."),
     ]
-    # tendencia de Lombardi: razones de rendimiento frente a 180 °C, 1 h
-    ys = [float(_evaluate(MEND["props"], [T, 60.0, 6.0, 0.0, 0.0, 0.0])[0]["Y_daf"][0]) for T in LOMB["T"]]
-    trend = []
-    for i in (1, 2):
-        pub = LOMB["kg_t"][i] / LOMB["kg_t"][0]
-        circ = ys[i] / ys[0]
-        trend.append(_row("Lombardi et al. (2023)",
-                          f"Razón de rendimiento Y({LOMB['T'][i]:.0f} °C)/Y(180 °C), 1 h", pub, circ,
-                          "Tabla 1, p. 186", note="Fracción de residuos municipales: solo la tendencia."))
-    mape_trend = _mape([r["error_pct"] for r in trend])
+    # tendencia de Lombardi (Tabla S7, 18 condiciones) y comprobación de banda de Owsianiak
+    lt = lombardi_trend()
+    trend, mape_trend = lt["rows"], lt["mape"]
+    ows = owsianiak_banda()
     return {"rows_cv": rows_cv, "rows_ind": rows_ind, "rows_fit": rows_fit, "info": info, "trend": trend,
             "mape_cv": mape_cv, "mape_ind": mape_ind, "n_cv": len(rows_cv), "n_ind": len(rows_ind),
+            "mape_ind_prev": mape_ind_prev, "n_ind_prev": len(rows_ind_prev), "benavente": ben, "lombardi": lt, "owsianiak": ows,
             "cv_daf_pct": cv_daf, "mape_trend": mape_trend, "n_trend": len(trend), "d1_by_study": d1_each,
-            "d1_final": d1_fin, "ys_lombardi": ys,
+            "d1_final": d1_fin,
             "no_evaluable": [
                 ("Gómez et al. (2019)", "No se publica la caracterización de las biomasas de entrada (análisis próximo, "
                  "elemental ni HHV; solo valores sueltos de HTC-BM6) ni el tiempo de residencia; el modelo es de conversiones "
                  "fraccionales fijas que, según los autores, no evalúan la temperatura ni el tiempo (p. 17). Los rendimientos "
                  "en batch se leen de la Fig. 3 (REVISAR) y vienen de la tesis de Carrasco (2018)."),
-                ("Owsianiak et al. (2016)", "La caracterización, los inventarios, los parámetros de proceso (Tabla S3) y los "
-                 "resultados (Tablas S39-S47) están en el material suplementario, que no está en el PDF disponible.")]}
+            ]}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -214,14 +365,13 @@ def balances():
 # ---------------------------------------------------------------------------------------------------------
 # Condiciones equivalentes DENTRO del dominio (180-250 °C, 30-60 min), con calor externo (heat_integration none) y
 # efluente sin tratar (η_tr = 0) en los tres estudios.
-OLIVE_WET = {"moisture_pct": 65.0, "VM_pct": 77.0, "FC_pct": 20.0, "ash_pct": 3.0, "C_pct": 52.47, "H_pct": 6.25,
-             "O_pct": 36.75, "N_pct": 1.53, "S_pct": 0.0, "HHV_MJ_kg": 21.83, "bulk_density_kg_m3": 300.0}
 STUDIES = {
     "Benavente et al. (2017), España": {
-        "grid": "ES", "props": OLIVE_WET, "x": [225.0, 60.0, 3.0, 0.0, 0.0, 0.0], "ext": "natural_gas", "fu": "1 t wet",
-        "cond": "225 °C (T.3.225), 60 min (supuesto), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % "
-                "de la Tabla 3 es del incinerador), gas natural; "
-                "residuo: proxy de orujo de Mendecka con 65 % de humedad",
+        "grid": "ES", "props": cases.CASES["benavente2017"]["feedstock_def"]["props"],
+        "x": [225.0, 120.0, 3.0, 0.0, 0.0, 0.0], "ext": "natural_gas", "fu": "1 t wet",
+        "cond": "225 °C (T.3.225), 120 min (SI-2; log R₀ = 5.76, dentro del dominio de calibración), agua mínima de CIRCULA (3), "
+                "ε = 0 (no declarada; el 56 % de la Tabla 3 es del incinerador), gas natural; "
+                "residuo: TPOMW real del SI-1 (70 % de humedad)",
         "eco_cmp": "magnitud", "eco_pub": "99 % (metales Zn y Cu; p. 2644)",
         "eco_verdict": "Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto",
         "gwp_cmp": "circula"},
@@ -447,23 +597,91 @@ def render_md(res):
              "es la ceniza retenida en el hidrochar (base seca).\n")
     L.append("### 1.2 Métricas independientes de d₁\n")
     L.append("No dependen de d₁ (no se calibraron con la ED): rendimiento másico en base seca de Mendecka (extrapolación a "
-             "260 °C) y humedad de la torta de Urbanowska.\n")
+             "260 °C), humedad de la torta de Urbanowska y, nuevo, el HHV del hidrochar de Benavente et al. (2017; SI-2) a "
+             "200, 225 y 250 °C y 2 h con la caracterización real del TPOMW (SI-1). Este último es un residuo y una "
+             "temperatura que no entraron en la calibración de d₁ (aunque Mendecka es también orujo de oliva).\n")
     L.append(_tab(hdr, fmt(B["rows_ind"])))
+    bn = B["benavente"]
     L.append(f"\n**MAPE de las métricas independientes = {B['mape_ind']:.1f} % (n = {B['n_ind']}; meta < {MAPE_GOAL:.0f} %): "
-             f"{'Cumple' if B['mape_ind'] < MAPE_GOAL else 'No cumple'}**, con la reserva de n = 2 (uno fuera del dominio).\n")
+             f"{'Cumple' if B['mape_ind'] < MAPE_GOAL else 'No cumple'}**, con la reserva de n pequeño (uno fuera del dominio). "
+             f"Desglose: los dos primeros (Mendecka, Urbanowska) dan {B['mape_ind_prev']:.1f} % (n = {B['n_ind_prev']}); el HHV de "
+             f"Benavente solo da **{bn['mape']:.1f} % (n = 3): No cumple** por sí solo. CIRCULA sobrestima el HHV a 200 y 225 °C "
+             "(+19 % y +13 %) y casi lo acierta a 250 °C (+5 %): su HHV casi no crece con la temperatura (la ED depende solo del "
+             "rendimiento), mientras que el publicado sube de 25.5 a 30.6 MJ/kg.\n")
+    L.append("**Conversión y reservas del HHV de Benavente.** (1) El SI da «heating value (MJ/kg d.b.)» sin indicar HHV o LHV; se "
+             f"toma como HHV. Si fuera LHV (HHV = LHV + 0.22·H %), los errores serían {bn['err_if_lhv'][0]:+.1f}, "
+             f"{bn['err_if_lhv'][1]:+.1f} y {bn['err_if_lhv'][2]:+.1f} % (MAPE {bn['mape_if_lhv']:.1f} %). (2) CIRCULA retiene "
+             "la mitad de las cenizas del residuo (a_ret = 0.5, ~5.5 % de cenizas en el hidrochar) mientras que el SI da 3.35, 2.26 y "
+             "1.95 %: para no mezclar el efecto de las cenizas, la tabla usa el HHV libre de cenizas de CIRCULA por las cenizas "
+             f"publicadas. El HHV directo de CIRCULA (con sus cenizas) es {bn['direct'][0]:.2f}, {bn['direct'][1]:.2f} y "
+             f"{bn['direct'][2]:.2f} MJ/kg ({bn['err_direct'][0]:+.1f}, {bn['err_direct'][1]:+.1f} y {bn['err_direct'][2]:+.1f} %; "
+             f"MAPE {bn['mape_direct']:.1f} %); es lo que compara el caso `benavente2017`. (3) Los rendimientos del SI (sólido "
+             "3.7 % a 225 °C, etc.) no se usan: base no declarada y no suman 100 con líquido y gas (dato no utilizable).\n")
     L.append("### 1.3 Informativas (no entran en ningún MAPE)\n")
     L.append(_tab(["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Nota"],
                   [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],
                     r["note"]] for r in B["rows_fit"] + B["info"]]))
-    L.append("\n### 1.4 Tendencia del rendimiento frente a la temperatura (Lombardi et al., 2023)\n")
-    L.append("Residuo municipal (no agropecuario): solo se compara la TENDENCIA, como razones frente a 180 °C (1 h, DS/W 0.15: "
-             "450, 408 y 384 kg/t a 180, 200 y 220 °C, Tabla 1, p. 186). CIRCULA: razones de Y_daf a 60 min.\n")
+    lt = B["lombardi"]
+    L.append("\n### 1.4 Tendencia del rendimiento frente a T y t (Lombardi et al., 2023; Tabla S7)\n")
+    L.append("Residuo municipal (fracción bajo criba de RSU mixtos, ~60 % papel y plástico; no agropecuario): solo se compara la "
+             "TENDENCIA, como razón SY/SY(180 °C, 1 h) dentro de cada DS/W, con las 18 condiciones de la Tabla S7 (T = 180, 200, "
+             "220 °C; t = 1, 4, 8 h; DS/W = 0.15 y 0.07; 16 razones sin contar las dos de referencia). CIRCULA: razón de Y_daf; "
+             "su rendimiento depende solo de la severidad, así que no distingue DS/W. t = 4 y 8 h están fuera del 30-60 min, pero "
+             f"log R₀ = {lt['logR0_min']:.2f}-{lt['logR0_max']:.2f} cae en el dominio de calibración (3.83-6.19), salvo 220 °C/8 h "
+             "(6.21, un 0.3 % por encima). Esta tabla sustituye a la comparación previa de 3 puntos (Tabla 1 del artículo, p. 186: "
+             "450/408/384 kg/t a 180/200/220 °C, 1 h), que es la misma información (razones 0.907 y 0.853 frente a 0.901 y 0.845 de "
+             "la Tabla S7 con DS/W 0.15).\n")
     L.append(_tab(hdr, fmt(B["trend"])))
-    L.append(f"\n**MAPE de la tendencia = {B['mape_trend']:.1f} % (n = {B['n_trend']}): "
-             f"{'Cumple' if B['mape_trend'] < MAPE_GOAL else 'No cumple'}.**\n")
+    pd_ = lt["per_ds"]
+    L.append(f"\n**MAPE de las razones = {B['mape_trend']:.1f} % (n = {B['n_trend']}; DS/W 0.15: {pd_[0.15]['mape']:.1f} %; "
+             f"DS/W 0.07: {pd_[0.07]['mape']:.1f} %): {'Cumple' if B['mape_trend'] < MAPE_GOAL else 'No cumple'}.** "
+             f"Sesgo medio {lt['bias']:+.1f} %: CIRCULA sobrestima la caída del rendimiento con la severidad. Orden: correlación de "
+             f"rangos de Spearman entre SY publicado y Y de CIRCULA {pd_[0.15]['spearman']:.2f} (DS/W 0.15) y {pd_[0.07]['spearman']:.2f} "
+             f"(DS/W 0.07); el modelo ordena igual {lt['pairs_concordant']} de {lt['pairs_total']} pares de condiciones con "
+             "diferencia publicada. Solo tendencia: el valor absoluto del SY (0.44-0.71 kg/kg USF, sobre el residuo húmedo y con "
+             "cenizas) no es comparable con el Y_daf de CIRCULA.\n")
+    L.append("### 1.x Owsianiak et al. (2016): comprobación de banda\n")
+    L.append("**Comprobación de BANDA, no punto a punto, y no entra en ningún MAPE.** Del SI (Tabla S3) se usan humedad, cenizas, C, N y "
+             f"S (dwaf) de cada residuo; el SI no da H, O, VM, FC ni HHV de entrada, así que H se estima en {OWS_H_DAF:g} % daf (valor "
+             "típico lignocelulósico; sensibilidad 5.5-6.5) y O por diferencia; el HHV del residuo lo estima el modelo con Channiwala y "
+             "Parikh. La banda es el rango que CIRCULA predice para 200-250 °C y 30-60 min (dentro del dominio): rendimiento másico "
+             "en base seca (Y_db, con las cenizas que retiene CIRCULA) y HHV de los pellets, convertido a la base publicada "
+             "(HHV libre de cenizas de CIRCULA × (1 − cenizas del hidrochar lavado) × (1 − 0.05 de agua)). Distancia = (publicado − "
+             "extremo más cercano)/extremo. Poda y digestato son los agropecuarios; comida y FORSU son urbanos.\n")
+    rr_ = []
+    for o in B["owsianiak"]:
+        yb, hb, hh = o["Y_band"], o["HHV_band"], o["HHV_band_H"]
+        rr_.append([o["name"], "sí" if o["agro"] else "no (urbano)",
+                    f"{o['Y_pub']:.2f}", f"{yb[0]:.3f}-{yb[1]:.3f}",
+                    "dentro" if o["Y_inside"] else f"fuera ({o['Y_dist_pct']:+.1f} %)",
+                    f"{o['HHV_pub']:.1f}", f"{hb[0]:.1f}-{hb[1]:.1f}",
+                    "dentro" if o["HHV_inside"] else f"fuera ({o['HHV_dist_pct']:+.1f} %)",
+                    f"{hh[0]:.1f}-{hh[1]:.1f}",
+                    "dentro" if o["HHV_inside_H"] else f"fuera ({o['HHV_dist_H_pct']:+.1f} %)",
+                    "sí" if o["balance_ok"] else "NO"])
+    L.append(_tab(["Residuo", "Agropecuario", "Y crudo publicado (kg/kg b.s.)", "Banda Y_db de CIRCULA", "Y",
+                   "HHV pellets publicado (MJ/kg)", "Banda HHV (H = 6 %)", "HHV (H = 6 %)", "Banda HHV (H 5.5-6.5 %)",
+                   "HHV (H 5.5-6.5 %)", "Balances de CIRCULA cierran"], rr_))
+    n_in_y = sum(o["Y_inside"] for o in B["owsianiak"])
+    n_in_h = sum(o["HHV_inside"] for o in B["owsianiak"])
+    L.append(f"\nRendimiento: {n_in_y} de 4 valores publicados caen dentro de la banda (digestato); poda queda un "
+             f"{B['owsianiak'][0]['Y_dist_pct']:.1f} % por encima del extremo superior, comida un "
+             f"{abs(B['owsianiak'][2]['Y_dist_pct']):.1f} % por debajo del inferior y FORSU un {B['owsianiak'][3]['Y_dist_pct']:.0f} % por "
+             f"encima. HHV con H = 6 % daf: {n_in_h} de 4 dentro; con la incertidumbre de H (5.5-6.5 %) el digestato entra por el "
+             "borde superior y poda sigue fuera. Los valores publicados fuera de la banda se informan tal cual: el modelo no "
+             "los reproduce para FORSU (rendimiento y HHV muy por encima: 32.7 % de cenizas y un HHV de pellets que CIRCULA "
+             "no alcanza) ni para comida (su rendimiento publicado, 0.37, es menor que el mínimo del modelo, y la banda de CIRCULA "
+             "no cierra los balances en algún punto). La banda de rendimiento no depende de la composición (el rendimiento sale de la "
+             "severidad) salvo por las cenizas retenidas. El rendimiento publicado es de hidrochar crudo y CIRCULA retiene la "
+             "mitad de las cenizas del residuo; poda pierde 0.05 kg/kg al lavarse (0.59 → 0.54), compatible con esa mitad, pero es "
+             "una inferencia, no un dato. Conclusión: **comprobación de banda parcial** (2 residuos agropecuarios: digestato "
+             "dentro en rendimiento; poda cerca, fuera; ambos HHV ligeramente por encima de la banda con H = 6 %).\n")
     L.append("### 1.5 No evaluable\n")
     for st, why in B["no_evaluable"]:
         L.append(f"- **{st}**: {why}")
+    L.append("- **Owsianiak et al. (2016)**: pasa de «no evaluable» a **comprobación de banda parcial** (§1.x): el SI (Tabla S3) da "
+             "humedad, cenizas, C, N y S, rendimiento del hidrochar y HHV de los pellets, pero no H, O, VM, FC, HHV de entrada, "
+             "tiempo de residencia ni contenido de sólidos; no se hace comparación punto a punto.")
     L.append("")
     # ------------------------------------------------------------------ 2
     L.append("## 2. Jerarquía de etapas críticas\n")
@@ -513,7 +731,7 @@ def render_md(res):
     L.append("\nEl rango publicado 0.468-1.024 kg CO2-eq/kg OP (p. 5513) abarca 260-305 °C y los escenarios con y sin recuperación de "
              "calor; el texto no asigna cada extremo a un escenario concreto (están en las Figs. 4-7). CIRCULA sin recuperación "
              f"({m['without']:.3f}) cae dentro del rango; con recuperación ({m['with']:.3f}) queda por debajo de su extremo inferior.\n")
-    L.append("No hay GWP publicado utilizable para Benavente (material suplementario no disponible) ni para Yin (laboratorio; "
+    L.append("El GWP neto de Benavente (T.3.225: −0.123 kg CO2-eq/kg, SI-5) incluye el crédito de la incineración del hidrochar (carbón y gas evitados) y su signo difiere del de CIRCULA: no es comparable; tampoco hay GWP comparable para Yin (laboratorio; "
              "no representativo). El GWP de CIRCULA no cuenta el CO2 biogénico y su gasificación difiere de la combustión "
              "del hidrochar de Mendecka (que domina su GWP): la comparación es de orden de magnitud.\n")
     L.append("### 2.2 Robustez frente al factor de red (0.1-0.8 kg CO2-eq/kWh)\n")
@@ -602,7 +820,10 @@ def main(path=None, fast=False, with_repro=True):
     path.write_text(render_md(res), encoding="utf-8")
     B, H, C = res["balances"], res["hierarchy"], res["cost_split"]
     print(f"MAPE validación cruzada de ED = {B['mape_cv']:.2f} % (n = {B['n_cv']}); métricas independientes de d1 = "
-          f"{B['mape_ind']:.2f} % (n = {B['n_ind']}); tendencia Lombardi = {B['mape_trend']:.2f} %")
+          f"{B['mape_ind']:.2f} % (n = {B['n_ind']}; HHV Benavente solo {B['benavente']['mape']:.2f} %); tendencia Lombardi (18 cond.) = "
+          f"{B['mape_trend']:.2f} %")
+    for o in B["owsianiak"]:
+        print(f"Owsianiak {o['name']}: Y {'dentro' if o['Y_inside'] else 'fuera'} de la banda, HHV {'dentro' if o['HHV_inside'] else 'fuera'}")
     for name, r in H["studies"].items():
         print(f"{name}: ecotox efluente {100 * r['eco_share']:.2f} % ({r['eco_verdict'].split(' (')[0]}); "
               f"GWP energía {100 * r['energy_share']:.1f} % (resultado de CIRCULA)")
