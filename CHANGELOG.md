@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Lote 12 (CGE con aire, sin cambios).** Dos revisiones de gasificación (Sikarwar et al., 2016; Wang et al., 2025) y una simulación de equilibrio (Wang et al., 2026) no dan CGE primarias con aire; las citadas (67-75 %) dejan `CGE_0` = 0.60 en el extremo conservador y `CGE_max` = 0.82 por encima de lo citado con aire. Ambos siguen indicativos. Detalle en [docs/entrenamiento/19_cge_revisiones.md](docs/entrenamiento/19_cge_revisiones.md).
+
 - **Catálogo, lote 11 (densidad de cacao y raquis).** Densidad aparente de la cáscara de cacao 270 kg/m³ y del raquis de banano 130 kg/m³ (antes 200 y 120), medidas en material molido y secado al aire (Estrada-Botello et al., 2024, Tabasco; el cacao, corroborado por Jekayinfa y Enweremadu, 260). La densidad no interviene en los cálculos (nueva prueba); ningún residuo del catálogo queda con propiedades pendientes. Detalle en [docs/entrenamiento/18_densidad_cacao_raquis.md](docs/entrenamiento/18_densidad_cacao_raquis.md).
 
 - **Catálogo, lote 10 (humedad y densidad de estiércoles).** Humedad de la gallinaza 34.6 % (cama suelta 26.4 % y costra 46.9 %, ponderadas; Coufal et al., 2006, 18 lotes) y densidad aparente del estiércol bovino 411 kg/m³ con 23.4 % de sólidos (Landry et al., 2004). Gallinaza y estiércol bovino quedan sin propiedades pendientes. Detalle en [docs/entrenamiento/17_densidad_y_humedad_estiercoles.md](docs/entrenamiento/17_densidad_y_humedad_estiercoles.md).
