@@ -115,11 +115,14 @@ def test_cada_caso_corre_y_produce_la_tabla_de_validacion(cid, tmp_path):
             assert r["circula"] == pytest.approx(comp["GWP_h"])
     assert "table5_validation" in out["tables"] and len(out["tables"]["table5_validation"]["rows"]) == len(v["rows"])
     assert out["case_id"] == cid and out["case_modified"] is False
-    # borrador: Table 5, sección 3.7 renombrada, notas de alcance, cita completa y procedencia
+    # borrador: la validación va en el Anexo A (Tabla A1), con notas de alcance, cita completa y procedencia
     d = Document(io.BytesIO(S.report_docx()))
-    texto = "\n".join(p.text for p in d.paragraphs)
-    assert "Table 5." in texto and "Comparison with published results" in texto
-    assert f"3.7 Validación frente a {case['short']}" in texto
+    parrafos = [p.text for p in d.paragraphs]
+    texto = "\n".join(parrafos)
+    assert "Table A1." in texto and "Comparison with published results" in texto
+    assert f"Anexo A. Validación del modelo frente a {case['short']}" in texto
+    assert not any(t.strip().startswith(("3.7", "2.12 Reproducibilidad")) for t in parrafos)
+    assert parrafos.index(f"Anexo A. Validación del modelo frente a {case['short']}") > parrafos.index("Referencias")
     assert case["citation"].split("*")[0] in texto.replace("*", "") or case["doi"] in texto
     assert all(note[:40] in texto for note in case["scope_notes"])
     assert "Procedencia de los parámetros" in texto
@@ -186,8 +189,8 @@ def test_sin_caso_no_hay_validacion_ni_table5():
     assert out["validation"] is None and out["case_id"] is None and "table5_validation" not in out["tables"]
     parrafos = [p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs]
     texto = "\n".join(parrafos)
-    # la sección 3.7 (validación) no existe: se busca como encabezado, no como subcadena (p. ej., «203.7 °C»)
-    assert not any(t.strip().startswith("3.7") for t in parrafos) and "Table 5." not in texto
+    # sin caso no hay Anexo A ni Tabla A1
+    assert not any(t.startswith("Anexo A") for t in parrafos) and "Table A1." not in texto
     assert S.results()["case_id"] is None and S.results()["case_modified"] is False
 
 

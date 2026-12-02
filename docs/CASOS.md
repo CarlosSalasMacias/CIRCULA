@@ -17,7 +17,7 @@ entrenamiento y sus verificaciones están en [VALIDACION.md](VALIDACION.md).
 
 Tipos de comparación de una métrica (`reported[].kind`): `ratio` (razón CIRCULA/publicado entre 1/f y f; por defecto),
 `min_share` (la participación de una etapa debe superar un umbral publicado) y `top_stage` (cierta etapa o grupo de
-etapas debe ser la mayor). La interfaz, el borrador (Table 5) y el paquete muestran el criterio y el veredicto de cada una.
+etapas debe ser la mayor). La interfaz, el borrador (Tabla A1) y el paquete muestran el criterio y el veredicto de cada una.
 
 ## `leiva2025`: Leiva-González et al. (2025)
 

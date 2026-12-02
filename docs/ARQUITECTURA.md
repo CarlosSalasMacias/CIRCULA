@@ -151,7 +151,7 @@ Flujo:
    [1/tolerancia, tolerancia] y `null` si el caso está modificado (la comparación se informa sin veredicto). El
    servidor también marca `modified` si el modelo de `cfg` difiere del del caso aunque la app no envíe la marca
    (la semilla, el tamaño de búsqueda, Monte Carlo y los metadatos no cuentan).
-3. `report.py` añade la Table 5, renombra la sección 3.7 a «Validación frente a <short>», añade la sección 2.13
+3. `report.py` añade el Anexo A «Validación del modelo frente a <short>» con la Tabla A1 (tras las referencias), la sección 2.12
    (procedencia), pone la procedencia en la columna *Source* de las Tablas 1 y 2, y agrega la cita a Referencias.
 4. `export.py` guarda `case_id`, `case_modified` y `validation` en `results.json`, `case_id` y `case_modified` en
    `config.json`, y `tables/table5_validation.csv` y `tables/validation_vs_published.csv`.

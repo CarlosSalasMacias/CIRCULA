@@ -35,8 +35,28 @@ def test_docx(sess):
     texto = "\n".join(p.text for p in d.paragraphs)
     for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 3."):
         assert k in texto
-    assert "[espacio para 2 oraciones de contexto local]" in texto
     assert len(d.tables) == 4 and len(d.inline_shapes) == 3
+    # palabras clave e indicaciones generadas con el residuo de la corrida
+    kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
+    assert "completar" not in kw and "carbonización hidrotermal" in kw
+    assert "[Escriba 2 oraciones sobre" in texto
+    # todo el texto en negro, cuerpo justificado, sin la sección 2.12 de reproducibilidad
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import RGBColor
+    for st in ("Normal", "Title", "Heading 1", "Heading 2"):
+        assert d.styles[st].font.color.rgb == RGBColor(0, 0, 0)
+    assert d.styles["Normal"].paragraph_format.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY
+    assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
+    # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
+    from docx.enum.section import WD_ORIENT
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 3
+    assert d.tables[1].rows[0].cells[4].text == "Source status"
+    assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
+    # los pendientes se resaltan en amarillo
+    from docx.enum.text import WD_COLOR_INDEX
+    marcados = [r.text for t in d.tables for row in t.rows for c in row.cells for par in c.paragraphs for r in par.runs
+                if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
+    assert "Pending verification" in marcados
 
 
 def test_zip_y_reproduccion(sess, tmp_path):
