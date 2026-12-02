@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## 0.2.0 - 2026-12-02
+
+- **Versión 0.2.0.** Reúne todo lo de abajo: calibración, tres casos de validación, catálogo con fuentes primarias (lotes 1-15) y el nuevo borrador del manuscrito.
+- **Caché del navegador.** Tras publicar la versión con los casos de validación, el navegador reutilizaba el `worker.js` anterior, guardado con la misma etiqueta `?v=0.1.0`, que no cargaba `circula/cases.py`: «ModuleNotFoundError: No module named 'circula.cases'». La etiqueta pasa a 0.2.0, y el despliegue de Pages sustituye ahora la etiqueta por el commit, de modo que cada publicación obliga a descargar la interfaz nueva.
+
 - **Revisión final del catálogo (lotes 1-15).** Una revisión independiente recalculó la aritmética de las notas, contrastó unas 15 cifras con los originales y pasó las pruebas. Correcciones:
   - `CGE_max` pasa de 0.75 a 0.70: el techo sale de los gasificadores autotérmicos con aire (0.69, 0.681, 0.675). Las cifras de 0.747 y 0.735 son de reactores con calor externo, que el lote 14 excluía por ese motivo en otro caso, y Kulkarni gasifica con O2 + N2, no con aire. Solo afecta a Monte Carlo: con los valores centrales, la CGE no pasa de 0.68.
   - `c_ED_CGE` vuelve a «indicativo»: la moda es un juicio y no hay ninguna medida con aire de un hidrochar y su biomasa cruda.
