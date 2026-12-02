@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Catálogo, lote 11 (densidad de cacao y raquis).** Densidad aparente de la cáscara de cacao 270 kg/m³ y del raquis de banano 130 kg/m³ (antes 200 y 120), medidas en material molido y secado al aire (Estrada-Botello et al., 2024, Tabasco; el cacao, corroborado por Jekayinfa y Enweremadu, 260). La densidad no interviene en los cálculos (nueva prueba); ningún residuo del catálogo queda con propiedades pendientes. Detalle en [docs/entrenamiento/18_densidad_cacao_raquis.md](docs/entrenamiento/18_densidad_cacao_raquis.md).
+
 - **Catálogo, lote 10 (humedad y densidad de estiércoles).** Humedad de la gallinaza 34.6 % (cama suelta 26.4 % y costra 46.9 %, ponderadas; Coufal et al., 2006, 18 lotes) y densidad aparente del estiércol bovino 411 kg/m³ con 23.4 % de sólidos (Landry et al., 2004). Gallinaza y estiércol bovino quedan sin propiedades pendientes. Detalle en [docs/entrenamiento/17_densidad_y_humedad_estiercoles.md](docs/entrenamiento/17_densidad_y_humedad_estiercoles.md).
 
 - **Catálogo, lote 9 (estiércol bovino).** Composición e HHV en bomba de Maglinao et al. (2015; vacuno de carne; cenizas 29.80 %, C 35.40 %, HHV 15.93 MJ/kg) y humedad del estiércol fresco 75.66 % de Shen et al. (2015; 139 muestras), cuyas medias corroboran la composición dentro de 1 DE; densidad pendiente. **Cambian los resultados con estiércol bovino.** Detalle en [docs/entrenamiento/16_estiercol_bovino.md](docs/entrenamiento/16_estiercol_bovino.md).

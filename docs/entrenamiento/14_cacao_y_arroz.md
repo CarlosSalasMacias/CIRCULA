@@ -26,7 +26,7 @@ ASTM D3180 (H − 0.1119·M, O − 0.8881·M, todo dividido por 1 − M, con M =
 | O (por diferencia, con cenizas) | 41.45 | 41.9 | 38.15 | verificado |
 | HHV (MJ/kg) | Channiwala-Parikh | 16.7 | **18.03** | verificado |
 | Humedad (% b.h.) | 75.0 | — | 83.20 ± 0.77 (residuo fresco; Díaz Molina et al., 2024, Tabla 6) | verificado |
-| Densidad aparente (kg/m³) | 200 | sin dato | 200 | **pendiente** |
+| Densidad aparente (kg/m³) | 200 | sin dato | 270 (Estrada-Botello et al., 2024; lote 11) | verificado |
 
 - **Coherencia, que respalda la lectura de base.** Channiwala-Parikh con la composición en base seca da 18.2 MJ/kg:
   +1 % sobre el HHV convertido (18.03) y +9 % sobre el valor tal cual (16.7). La coherencia energética del líquido se

@@ -69,8 +69,8 @@ D3180 (H − 0.1119·M, O − 0.8881·M, todo dividido por 1 − M, con M = 6.92
 - Cenizas de 1.48 % muy por debajo de la literatura de cáscara de cacao (4.4-27.6 %; Díaz Molina et al., 2024, Tabla 2).
 - Densidad aparente de la cáscara cruda (Tabla 1): 0.26 g/cm³ (260 kg/m³; ASTM E873, tres medidas), revisada de nuevo
   al recibir otra vez el PDF: es la de la cáscara molida en polvo (molino de atrición) con 12.82 % de humedad, no la de
-  la cáscara fresca troceada (83 % de humedad) que entra en la planta de CIRCULA. No se adopta; la densidad del cacao
-  sigue pendiente.
+  la cáscara fresca troceada (83 % de humedad) que entra en la planta de CIRCULA. No se adopta sola; en el lote 11 corrobora la
+  de Estrada-Botello et al. (2024), 270 kg/m³ en el mismo estado (`18_densidad_cacao_raquis.md`).
 
 Con esto, la cáscara de cacao no tiene todavía una fuente con composición completa, HHV medido y bases coherentes
 (revisadas: Díaz Molina 2024, Adjin-Tetteh 2018, Landázuri 2023, Jekayinfa 2026). Sigue indicativa.

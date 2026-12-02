@@ -21,7 +21,7 @@ cuadruplicado (Parr 6400, ASTM D5468-02).
 | O (por diferencia, incluye cenizas) | 38.5 | 28.60 (Tabla 6: 28.593) | verificado |
 | HHV | Channiwala-Parikh (14.6) | Channiwala-Parikh con la nueva composición (15.7) | derivado |
 | Humedad (% b.h.) | 75.0 | 90.41 ± 0.42 (residuo fresco) | verificado |
-| Densidad aparente | 120 | 120 | **pendiente** (sin dato) |
+| Densidad aparente | 120 | 130 (Estrada-Botello et al., 2024; lote 11) | verificado |
 
 - Base seca: cenizas + VM + CF = 99.999 % y C + H + O + N + S + cenizas = 99.993 % en la Tabla 6.
 - Cenizas coherentes con la compilación del mismo artículo (Tabla 2: 24.7-28.5 % en cuatro de cinco fuentes).

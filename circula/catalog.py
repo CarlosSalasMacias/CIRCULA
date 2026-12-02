@@ -345,24 +345,29 @@ _DM_COMP = [k for k in _BFL_COMP if k != "HHV_MJ_kg"] + ["moisture_pct"]
 
 FEEDSTOCKS = {
     "banana_rachis": _fs("Raquis de banano", "Banana rachis", 90.41, 69.83, 4.25, 25.92,
-                         39.09, 4.75, 28.60, 1.58, 0.06, 120.0,
+                         39.09, 4.75, 28.60, 1.58, 0.06, 130.0,
                          source=_DM.format("raquis de banano «PPl», Cunduacán; FC y O por diferencia. HHV por "
                                            "Channiwala-Parikh (15.7 MJ/kg): el medido en bomba, 13.68 ± 3.22, es 13 % "
                                            "menor y con él la coherencia energética del líquido falla en todo el dominio. "
                                            "Humedad del residuo fresco, 90.41 ± 0.42 %: se carboniza tal cual (razón "
-                                           "agua/biomasa efectiva ≥ 9.4)"),
-                         verified_props=_DM_COMP),
+                                           "agua/biomasa efectiva ≥ 9.4). Densidad aparente 130 kg/m3 de la fibra de raquis de plátano "
+                                           "molida y secada al aire (Estrada-Botello et al., 2024, Bioagro 36(2):211-222, "
+                                           "doi:10.51372/bioagro362.9, Cuadro 3, Tabasco); no interviene en los cálculos"),
+                         verified_props=_DM_COMP + ["bulk_density_kg_m3"]),
     "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 83.20, 80.13, 10.37, 9.50,
-                          46.33, 5.26, 38.15, 0.76, 0.0, 200.0, hhv=18.03,
+                          46.33, 5.26, 38.15, 0.76, 0.0, 270.0, hhv=18.03,
                           source=("Villasana et al. (2023), ACS Omega 8:37610-37621, doi:10.1021/acsomega.3c06672, Tabla 1 "
                                   "(p. 37612; Tena, Amazonía de Ecuador; ISO 18122/18123, Leco TruSpec Micro, calorímetro "
                                   "IKA C2000): tabla «as received» con 92.6 % de materia seca (el próximo suma 92.6), "
                                   "convertida a b.s. según ASTM D3180, HHV incluido (16.7 → 18.03 MJ/kg; Channiwala-Parikh "
                                   "da 18.2); S bajo el límite de detección (0); FC y O por diferencia. Humedad del residuo "
                                   "fresco, 83.20 ± 0.77 %: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, "
-                                  "doi:10.3934/energy.2024046, Tabla 6. Densidad pendiente. "
-                                  "docs/entrenamiento/14_cacao_y_arroz.md"),
-                          verified_props=_BFL_COMP + ["moisture_pct"]),
+                                  "doi:10.3934/energy.2024046, Tabla 6. Densidad aparente 270 kg/m3 de la cáscara molida y secada "
+                                  "al aire: Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
+                                  "Cuadro 3 (Tabasco); Jekayinfa y Enweremadu (2026) miden 260 en cáscara molida; no "
+                                  "interviene en los cálculos. docs/entrenamiento/14_cacao_y_arroz.md y "
+                                  "18_densidad_cacao_raquis.md"),
+                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "

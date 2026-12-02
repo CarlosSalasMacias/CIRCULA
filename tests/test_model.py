@@ -210,7 +210,7 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-9
     assert pr["HHV_MJ_kg"] is None      # el medido (13.68) rompe la coherencia del líquido: Channiwala-Parikh
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "banana_rachis", "overrides": {}}})
-    assert [k for t, k, *_ in items if t == "residuo"] == ["banana_rachis.bulk_density_kg_m3"]
+    assert [k for t, k, *_ in items if t == "residuo"] == []
     assert pr["moisture_pct"] == 90.41
     # Zeng et al. (2021), Tabla 2: CGE = HHVg·Yg/HHVs reproduce la columna CGE; 0.5 entre las pendientes ajustadas.
     hhv_s = [19.41, 20.06, 21.53, 23.21, 26.85]
@@ -284,7 +284,7 @@ def test_cacao_villasana_convertido_a_base_seca():
     assert abs(cp / pr["HHV_MJ_kg"] - 1) < 0.02
     assert pr["moisture_pct"] == 83.20       # Díaz Molina et al. (2024), residuo fresco
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cocoa_pod_husk", "overrides": {}}})
-    assert [k for t, k, *_ in items if t == "residuo"] == ["cocoa_pod_husk.bulk_density_kg_m3"]
+    assert [k for t, k, *_ in items if t == "residuo"] == []
     rng = np.random.default_rng(2)
     lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
     X = lo + (hi - lo) * rng.random((400, 6))
@@ -324,3 +324,19 @@ def test_estiercol_bovino_maglinao_y_humedad_shen():
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cattle_manure", "overrides": {}}})
     assert [k for t, k, *_ in items if t == "residuo"] == []
     assert pr["bulk_density_kg_m3"] == 411.0          # Landry et al. (2004), Tabla 2, 23.4 % de sólidos
+
+
+def test_densidad_aparente_no_interviene_en_los_calculos():
+    """Estrada-Botello et al. (2024), Cuadro 3: cacao 0.27 y raquis 0.13 g/cm3 (molidos, secos al aire)."""
+    from circula import catalog
+    assert catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"]["bulk_density_kg_m3"] == 270.0
+    assert catalog.FEEDSTOCKS["banana_rachis"]["props"]["bulk_density_kg_m3"] == 130.0
+    rng = np.random.default_rng(3)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((50, 6))
+    R = [model.evaluate(X, model.build_params(pipeline.merge_config(
+        {"feedstock": {"id": "cocoa_pod_husk", "overrides": {"bulk_density_kg_m3": rho}}})), with_lca_lcca=True)
+        for rho in (100.0, 900.0)]
+    for k in ("GWP", "LCC", "W_mu_kg_h"):
+        if k in R[0]:
+            assert np.allclose(R[0][k], R[1][k])
