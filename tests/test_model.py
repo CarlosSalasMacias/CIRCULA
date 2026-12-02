@@ -260,7 +260,8 @@ def test_cascarillas_de_cafe_y_arroz():
         assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
     res = lambda f: sorted(k for t, k, *_ in pipeline.unverified_items(
         {**catalog.DEFAULTS, "feedstock": {"id": f, "overrides": {}}}) if t == "residuo")
-    assert res("coffee_husk") == ["coffee_husk.bulk_density_kg_m3"]
+    assert res("coffee_husk") == []           # densidad: Winter et al. (2025), Tabla 1
+    assert cafe["bulk_density_kg_m3"] == 215.0
     assert res("rice_husk") == []
     # Mansaray y Ghaly (1997), Tablas 1-2: medias de seis variedades
     assert abs(arroz["moisture_pct"] - round(sum([9.08, 8.68, 10.44, 10.20, 9.00, 10.16]) / 6, 2)) < 1e-9

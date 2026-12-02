@@ -364,14 +364,17 @@ FEEDSTOCKS = {
                                   "docs/entrenamiento/14_cacao_y_arroz.md"),
                           verified_props=_BFL_COMP + ["moisture_pct"]),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
-                       46.41, 6.33, 40.86, 2.66, 0.19, 250.0, hhv=18.5,
+                       46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
                                "(Minas Gerais, Brasil): Tabla 1 (p. 4; b.s.; HHV en bomba IKA C-200, ASTM E711) y Tabla 5 "
                                "(p. 9; C, H, N). S = 0.19 % de Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels."
                                "8b01673, Tabla 1 (cascarilla de café de Colombia, convertida a b.s.); O por diferencia con "
-                               "cenizas. Valdés corrobora C, cenizas y HHV (46.7 %, 3.9 %, 19.3 MJ/kg b.s.). "
-                               "docs/entrenamiento/13_cascarillas.md"),
-                       verified_props=_BFL_COMP + ["moisture_pct"]),
+                               "cenizas. Valdés corrobora C, cenizas y HHV (46.7 %, 3.9 %, 19.3 MJ/kg b.s.). Densidad aparente "
+                               "215 kg/m3 (215.4, CV 3.3 %): Winter et al. (2025), Resources 14:188, doi:10.3390/"
+                               "resources14120188, Tabla 1 (Minas Gerais; método no descrito), que también corrobora C, H "
+                               "y HHV (46.5 %, 6.33 %, 17.51 MJ/kg). docs/entrenamiento/13_cascarillas.md y "
+                               "15_cafe_y_estiercoles.md"),
+                       verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
     "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.59, 60.00, 19.23, 20.77,
                      36.39, 4.08, 37.73, 0.90, 0.13, 102.0, hhv=15.14,
                      source=("Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels.8b01673, Tabla 1 (Tolima, "
