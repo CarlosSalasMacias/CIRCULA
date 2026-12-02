@@ -53,14 +53,37 @@ def usar(k, a, hmax=HMAX):
     model.evaluate = ev
 
 
-def _a_por_estudio(k, hmax=HMAX):
+def _a_por_estudio(k, hmax=HMAX, con_missaoui=True):
     usar(None, 0)
     out = {}
     for name, (R, ed) in {"Urbanowska": (V._urbanowska()[0], V.URB["ED"]),
-                          "Mendecka": (V._mendecka_point()[0], V.MEND["ED"])}.items():
+                          "Mendecka": (V._mendecka_point()[0], V.MEND["ED"]),
+                          "Missaoui": (V._missaoui_point()[0], V.MISS["ED"])}.items():
         hf, y = float(R["HHV_daf_MJ_kg"][0]), float(R["Y_daf"][0])
         out[name] = -math.log(1 - (ed - 1) * hf / (hmax - hf)) / (1 - y) ** k
+    if not con_missaoui:        # el techo se calibró SOLO con Urbanowska y Mendecka (resultados previos); Missaoui solo valida
+        out.pop("Missaoui")
     return out
+
+
+def cv3(k, hmax=HMAX):
+    """Validación cruzada dejando uno fuera con n = 3 (Urbanowska, Mendecka, Missaoui) sobre la ED daf con la que se determina
+    cada parámetro. k = None: modelo actual (d₁, d₂ = 1.2); k numérico: techo con `a`. Devuelve (parámetro por estudio, errores %)."""
+    usar(None, 0)
+    P = {n: (float(R["HHV_daf_MJ_kg"][0]), float(R["Y_daf"][0]), ed) for n, (R, ed) in {
+        "Urbanowska": (V._urbanowska()[0], V.URB["ED"]), "Mendecka": (V._mendecka_point()[0], V.MEND["ED"]),
+        "Missaoui": (V._missaoui_point()[0], V.MISS["ED"])}.items()}
+    d2 = 1.2
+    if k is None:
+        par = {n: (ed - 1) / (1 - y) ** d2 for n, (hf, y, ed) in P.items()}
+    else:
+        par = {n: -math.log(1 - (ed - 1) * hf / (hmax - hf)) / (1 - y) ** k for n, (hf, y, ed) in P.items()}
+    errs = {}
+    for n, (hf, y, ed) in P.items():
+        v = float(np.mean([x for kk, x in par.items() if kk != n]))
+        edp = 1 + v * (1 - y) ** d2 if k is None else (hf + (hmax - hf) * (1 - math.exp(-v * (1 - y) ** k))) / hf
+        errs[n] = V._pe(edp, ed)
+    return par, errs, V._mape(list(errs.values()))
 
 
 def _ed_db(a, k, hmax=HMAX):
@@ -75,7 +98,7 @@ def _ed_db(a, k, hmax=HMAX):
 
 
 def metricas(k, hmax=HMAX):
-    ab = _a_por_estudio(k, hmax)
+    ab = _a_por_estudio(k, hmax, con_missaoui=False)
     a = float(np.mean(list(ab.values())))
     cv = [V._pe(_ed_db(ab["Mendecka"], k, hmax)[0], V.URB["ED"]), V._pe(_ed_db(ab["Urbanowska"], k, hmax)[1], V.MEND["ED"])]
     fit = [V._pe(_ed_db(a, k, hmax)[0], V.URB["ED"]), V._pe(_ed_db(a, k, hmax)[1], V.MEND["ED"])]
@@ -156,3 +179,9 @@ if __name__ == "__main__":
     for key in ("actual", "techo_k1", "techo_k1.2"):
         r = res[key]
         print(key, {kk: (round(v, 3) if isinstance(v, float) else v) for kk, v in r.items() if kk in ("a", "mape_cv", "mape_ind", "mape_benavente", "mape_lombardi", "cv_ED_db_pct")})
+    print("--- Tercer punto en el dominio: Missaoui et al. (2017; 215 °C, 30 min) ---")
+    for k, etiqueta in ((None, "actual (d1)"), (1.0, "techo k = 1 (a)")):
+        par, errs, mape = cv3(k)
+        print("VC n = 3 (ED daf), modelo", etiqueta, "| parametro por estudio", {n: round(v, 3) for n, v in par.items()},
+              "| media", round(float(np.mean(list(par.values()))), 3), "| errores %", {n: round(e, 2) for n, e in errs.items()},
+              "| MAPE", round(mape, 2))

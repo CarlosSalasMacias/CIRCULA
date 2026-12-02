@@ -71,6 +71,68 @@ Residuo municipal (fracción bajo criba de RSU mixtos, ~60 % papel y plástico; 
 
 **MAPE de las razones = 7.3 % (n = 16; DS/W 0.15: 7.8 %; DS/W 0.07: 6.7 %): Cumple.** Sesgo medio -5.5 %: CIRCULA sobrestima la caída del rendimiento con la severidad. Orden: correlación de rangos de Spearman entre SY publicado y Y de CIRCULA 0.93 (DS/W 0.15) y 0.98 (DS/W 0.07); el modelo ordena igual 68 de 72 pares de condiciones con diferencia publicada. Solo tendencia: el valor absoluto del SY (0.44-0.71 kg/kg USF, sobre el residuo húmedo y con cenizas) no es comparable con el Y_daf de CIRCULA.
 
+### 1.5 Validación fuera de muestra en el dominio: Missaoui et al. (2017)
+
+Orujo de oliva seco (DOP), HTC discontinuo (50 mL), 180-250 °C, 0-120 min y agua/DOP de 2 a 10 (Tablas 1, 3 y 4, pp. 283-286). **Tercer punto en el dominio y validación fuera de muestra**: d₁ = 0.47 se calibró con Urbanowska y Mendecka, sin Missaoui, y no se recalibra. Este bloque es aparte: no entra en las métricas independientes (§1.2) ni en la validación cruzada de n = 2 (§1.1).
+
+d₁ que reproduce exactamente cada estudio (ED daf): Urbanowska et al. (2020): 0.441; Mendecka et al. (2020): 0.499; Missaoui et al. (2017): 0.483. Media de los tres = 0.474 (difiere 0.9 % de 0.47); por eso no se recalibra.
+
+**ED fuera de muestra** (215 °C, 30 min, 1:6; ED = 26.8/22.5 = 1.191):
+
+| Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
+|---|---|---|---|---|---|---|
+| Missaoui et al. (2017) | ED_db (215 °C, 30 min, 1:6) con d₁ final, fuera de muestra | 1.191 | 1.188 | -0.2 | Tablas 1 y 3, pp. 283-285 | Cumple |
+
+**HHV del hidrochar en base seca, 10 condiciones del dominio** (30 y 60 min; verificación independiente: el HHV de Missaoui no entró en la calibración):
+
+| Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
+|---|---|---|---|---|---|---|
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 30 min, agua/DOP = 6.00) | 26.8 | 26.74 | -0.2 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 60 min, agua/DOP = 6.00) | 26.5 | 27.03 | +2.0 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 180 °C, 30 min, agua/DOP = 6.00) | 24.1 | 25.38 | +5.3 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 200 °C, 30 min, agua/DOP = 6.00) | 25 | 26.23 | +4.9 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 230 °C, 30 min, agua/DOP = 6.00) | 26.1 | 27.15 | +4.0 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 250 °C, 30 min, agua/DOP = 6.00) | 27.6 | 27.59 | -0.0 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 30 min, agua/DOP = 10.00) | 26.1 | 26.74 | +2.4 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 30 min, agua/DOP = 4.29) | 26.3 | 26.74 | +1.7 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 30 min, agua/DOP = 3.33) | 26.5 | 26.74 | +0.9 | Tabla 3, p. 285 | Cumple |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 30 min, agua/DOP = 2.00) | 26.3 | 26.74 | +1.7 | Tabla 3, p. 285 | Cumple |
+
+**MAPE del HHV de Missaoui = 2.3 % (n = 10; meta < 10 %): Cumple.** El error del HHV aumenta a baja temperatura (180 y 200 °C) y CIRCULA no distingue la relación agua/DOP (el rendimiento depende solo de la severidad), que en los datos cambia el HHV en 0.4 MJ/kg o menos.
+
+**Validación cruzada dejando uno fuera con n = 3** (ED_db; cada estudio con la media de los d₁ de los otros dos):
+
+| Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
+|---|---|---|---|---|---|---|
+| Urbanowska et al. (2020) | ED_db con la media de los d₁ de los otros dos = 0.491 | 1.197 | 1.217 | +1.7 |  | Cumple |
+| Mendecka et al. (2020) | ED_db con la media de los d₁ de los otros dos = 0.462 | 1.274 | 1.244 | -2.4 |  | Cumple |
+| Missaoui et al. (2017) | ED_db con la media de los d₁ de los otros dos = 0.470 | 1.191 | 1.188 | -0.2 |  | Cumple |
+
+**MAPE = 1.4 % (n = 3): Cumple.** Con tres puntos, dos de ellos en el dominio, d₁ queda mejor acotado que con n = 2 (0.441-0.499), aunque sigue siendo una calibración de un solo parámetro con tres datos.
+
+**Informativas (no entran en ningún MAPE).** Condiciones fuera del dominio (0, 5 y 120 min) y rendimiento másico:
+
+| Estudio | Métrica | Publicado | CIRCULA | Error (%) | Página | Veredicto |
+|---|---|---|---|---|---|---|
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 0 min, agua/DOP = 6.00; fuera del dominio) | 24.9 | 22.79 | -8.5 | Tabla 3, p. 285 | Informativo |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 5 min, agua/DOP = 6.00; fuera del dominio) | 25.6 | 25.77 | +0.7 | Tabla 3, p. 285 | Informativo |
+| Missaoui et al. (2017) | HHV del hidrochar, b.s. (MJ/kg; 215 °C, 120 min, agua/DOP = 6.00; fuera del dominio) | 26.2 | 27.28 | +4.1 | Tabla 3, p. 285 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 0 min, agua/DOP = 6.00) | 66 | 98.66 | +49.5 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 5 min, agua/DOP = 6.00) | 70 | 63.41 | -9.4 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 30 min, agua/DOP = 6.00) | 69 | 53.69 | -22.2 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 60 min, agua/DOP = 6.00) | 66 | 50.75 | -23.1 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 120 min, agua/DOP = 6.00) | 61 | 48.18 | -21.0 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 180 °C, 30 min, agua/DOP = 6.00) | 71 | 67.37 | -5.1 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 200 °C, 30 min, agua/DOP = 6.00) | 67 | 58.79 | -12.3 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 230 °C, 30 min, agua/DOP = 6.00) | 63 | 49.51 | -21.4 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 250 °C, 30 min, agua/DOP = 6.00) | 56 | 45.08 | -19.5 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 30 min, agua/DOP = 10.00) | 62 | 53.69 | -13.4 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 30 min, agua/DOP = 4.29) | 67 | 53.69 | -19.9 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 30 min, agua/DOP = 3.33) | 67 | 53.69 | -19.9 | Tablas 3 y 4, pp. 285-286 | Informativo |
+| Missaoui et al. (2017) | Rendimiento másico Y_db (%; 215 °C, 30 min, agua/DOP = 2.00) | 64 | 53.69 | -16.1 | Tablas 3 y 4, pp. 285-286 | Informativo |
+
+Rendimiento másico (13 condiciones): MAPE 19.4 %, sesgo medio -11.8 %. **CIRCULA lo subestima**: el DOP tiene 18.6 % de extractivos (aceite residual) que quedan en el sólido, algo que el modelo, con el rendimiento determinado solo por la severidad (log R₀), no representa. Los coeficientes de rendimiento (`y0`, `y_inf`, `k_y`) siguen **indicativos** y no se ajustan. La única excepción es 0 min: el modelo no ve reacción sin tiempo de residencia (Y ≈ 99 %), pero el calentamiento (~6 °C/min) ya carboniza la muestra en el reactor real; por eso el rendimiento queda sobrestimado y el HHV subestimado (la condición está fuera del dominio).
+
 ### 1.x Owsianiak et al. (2016): comprobación de banda
 
 **Comprobación de BANDA, no punto a punto, y no entra en ningún MAPE.** Del SI (Tabla S3) se usan humedad, cenizas, C, N y S (dwaf) de cada residuo; el SI no da H, O, VM, FC ni HHV de entrada, así que H se estima en 6 % daf (valor típico lignocelulósico; sensibilidad 5.5-6.5) y O por diferencia; el HHV del residuo lo estima el modelo con Channiwala y Parikh. La banda es el rango que CIRCULA predice para 200-250 °C y 30-60 min (dentro del dominio): rendimiento másico en base seca (Y_db, con las cenizas que retiene CIRCULA) y HHV de los pellets, convertido a la base publicada (HHV libre de cenizas de CIRCULA × (1 − cenizas del hidrochar lavado) × (1 − 0.05 de agua)). Distancia = (publicado − extremo más cercano)/extremo. Poda y digestato son los agropecuarios; comida y FORSU son urbanos.
@@ -84,12 +146,12 @@ Residuo municipal (fracción bajo criba de RSU mixtos, ~60 % papel y plástico; 
 
 Rendimiento: 1 de 4 valores publicados caen dentro de la banda (digestato); poda queda un 3.7 % por encima del extremo superior, comida un 14.7 % por debajo del inferior y FORSU un 28 % por encima. HHV con H = 6 % daf: 0 de 4 dentro; con la incertidumbre de H (5.5-6.5 %) el digestato entra por el borde superior y poda sigue fuera. Los valores publicados fuera de la banda se informan tal cual: el modelo no los reproduce para FORSU (rendimiento y HHV muy por encima: 32.7 % de cenizas y un HHV de pellets que CIRCULA no alcanza) ni para comida (su rendimiento publicado, 0.37, es menor que el mínimo del modelo, y la banda de CIRCULA no cierra los balances en algún punto). La banda de rendimiento no depende de la composición (el rendimiento sale de la severidad) salvo por las cenizas retenidas. El rendimiento publicado es de hidrochar crudo y CIRCULA retiene la mitad de las cenizas del residuo; poda pierde 0.05 kg/kg al lavarse (0.59 → 0.54), compatible con esa mitad, pero es una inferencia, no un dato. Conclusión: **comprobación de banda parcial** (2 residuos agropecuarios: digestato dentro en rendimiento; poda cerca, fuera; ambos HHV ligeramente por encima de la banda con H = 6 %).
 
-### 1.5 No evaluable
+### 1.6 No evaluable
 
 - **Gómez et al. (2019)**: No se publica la caracterización de las biomasas de entrada (análisis próximo, elemental ni HHV; solo valores sueltos de HTC-BM6) ni el tiempo de residencia; el modelo es de conversiones fraccionales fijas que, según los autores, no evalúan la temperatura ni el tiempo (p. 17). Los rendimientos en batch se leen de la Fig. 3 (REVISAR) y vienen de la tesis de Carrasco (2018).
 - **Owsianiak et al. (2016)**: pasa de «no evaluable» a **comprobación de banda parcial** (§1.x): el SI (Tabla S3) da humedad, cenizas, C, N y S, rendimiento del hidrochar y HHV de los pellets, pero no H, O, VM, FC, HHV de entrada, tiempo de residencia ni contenido de sólidos; no se hace comparación punto a punto.
 
-### 1.6 Formulación alternativa de ED con techo (no adoptada)
+### 1.7 Formulación alternativa de ED con techo (no adoptada)
 
 **Intento de formulación con techo (no adoptada).** Se probó sustituir ED = 1 + d₁(1 − Y_daf)^d₂ (que no depende del HHV del residuo y sobrestima el HHV del hidrochar en residuos de HHV de entrada alto) por una forma con techo: HHV_char,daf = HHV_feed,daf + (HHV_max,daf − HHV_feed,daf)·(1 − exp(−a·(1 − Y_daf))), ED = HHV_char,daf / HHV_feed,daf (monótona, ED = 1 con Y = 1, nunca supera HHV_max). **HHV_max,daf = 32.6 MJ/kg** (14 000 Btu/lb: límite inferior del carbón bituminoso alto en volátiles A de ASTM D388, base húmeda libre de materia mineral; el umbral de 14 000 Btu/lb se confirmó en una búsqueda, la tabla completa no se pudo abrir: estado `literature`, `verified` falso, ±10 % en Monte Carlo), fijado a priori y no ajustado a los datos de validación. `a` se calibró SOLO con Urbanowska (2020) y Mendecka (2020), como promedio de los `a` que reproducen cada estudio (0.937 y 1.557; **a = 1.247**), con validación cruzada dejando uno fuera y evaluación sin reajuste de las métricas independientes. Se probó también la variante con el exponente d₂ = 1.2 en (1 − Y)^k (a = 1.396). **Regla de decisión (fijada antes de medir):** adoptar solo si mejora el MAPE de las métricas independientes sin empeorar más de ~2 puntos el de la validación cruzada ni romper los balances.
 
@@ -108,6 +170,8 @@ Rendimiento: 1 de 4 valores publicados caen dentro de la banda (digestato); poda
 Casos y ejemplo (modelo actual → techo con k = 1). **Ejemplo por defecto** (`config_ejemplo.json`): LCC del compromiso 119.3 → 111.7 USD/t, GWP horario 84.9 → 67.3, ecotoxicidad 538.6 → 443.9, rendimiento energético 0.788 → 0.843, soluciones del frente de Pareto 684 → 782, temperatura del compromiso 180 °C en ambos. `leiva2025`: LCC 204.9 → 197.6, GWP 462.7 → 446.0, EY 0.721 → 0.776, frente 90 → 132. `urbanowska2020`: HHV del hidrochar 23.84 → 24.51 (publicado 23.63; razón 1.01 → 1.04), LCC 837.0 → 838.6, EY 0.592 → 0.608. `benavente2017`: HHV a 225 °C 30.24 → 27.61 (publicado 27.87; razón 1.09 → 0.99), LCC 66.7 → 65.7, GWP 104.0 → 103.8, EY 0.562 → 0.513. Los balances cierran en los cuatro. En los 9 residuos del catálogo y todo el dominio (500 puntos aleatorios + 64 vértices por residuo) la coherencia del HHV del líquido, los elementos del líquido, HHV_liq y EY no tienen violaciones, el cierre elemental es < 3e-14 %, ED queda en 1.07-1.40 y el HHV daf máximo del hidrochar es 29.5 MJ/kg (< 32.6; C_c ≤ C_char_max por construcción).
 
 **Decisión: NO se adopta; el modelo queda como está.** Mejora las métricas independientes (8.6 → 5.1 %, sobre todo el HHV de Benavente) y no rompe balances, pero **empeora la validación cruzada 4.4 puntos (2.6 → 7.0 %), por encima de los ~2 permitidos**. La causa: con la forma saturante los dos puntos de calibración piden valores muy distintos de `a` (0.94 frente a 1.56; cociente 1.66, frente a 1.14 de d₁ del modelo actual), porque Mendecka (260 °C, fuera del dominio) tiene una densificación mayor a un rendimiento solo algo menor, algo que una curva cóncava con techo no reproduce con un único `a`. El resultado es robusto al techo elegido (HHV_max = 30 → a = 2.10, VC 8.2 %, independientes 4.7 %; HHV_max = 35 → a = 0.93, VC 6.4 %, independientes 5.3 %), y la ganancia en independientes se apoya en un solo residuo (Benavente, n = 3) con la reserva HHV/LHV. Una reevaluación necesitaría un tercer punto de calibración dentro del dominio (HHV de entrada y de hidrochar a 180-250 °C y 30-60 min). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py` (no modifica el modelo).
+
+**Reevaluación con un tercer punto en el dominio (Missaoui et al., 2017; 215 °C, 30 min).** Missaoui (orujo de oliva seco, 215 °C, 30 min, 1:6; ED = 26.8/22.5 = 1.191) es el tercer punto en el dominio que pedía esta nota. El d₁ que reproduce cada estudio es 0.441 (Urbanowska) / 0.499 (Mendecka) / 0.483 (Missaoui): el d₁ = 0.47 actual predice Missaoui con −0.4 % en la ED daf (−0.2 % en ED_db) sin haberlo visto. El parámetro `a` del techo (HHV_max = 32.6, k = 1) que reproduce cada estudio es 0.937 / 1.557 / 1.345 (cociente máximo 1.66, frente a 1.13 de d₁). Validación cruzada dejando uno fuera con n = 3 (ED daf): modelo actual **1.3 %** frente a techo **3.7 %** (+2.4 puntos, por encima de los ~2 permitidos por la regla de decisión) → **sigue sin adoptarse**. Tampoco se recalibra d₁: la media de los tres, 0.474, difiere 0.9 % de 0.47; Missaoui queda como validación fuera de muestra (§1.5). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py`.
 
 ## 2. Jerarquía de etapas críticas
 

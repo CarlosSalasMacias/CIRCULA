@@ -45,6 +45,22 @@ def test_d1_final_es_el_promedio_de_los_dos_estudios(bal):
     assert abs(np.mean(d1) - 0.47) < 0.01 and min(d1) < 0.47 < max(d1)
 
 
+def test_missaoui_validacion_fuera_de_muestra(bal):
+    """Missaoui et al. (2017): bloque aparte; no altera los MAPE de rows_cv ni de rows_ind (valores fijados antes de integrarlo)."""
+    assert bal["mape_cv"] == pytest.approx(2.636202812341331, abs=1e-9)
+    assert bal["mape_ind"] == pytest.approx(8.635510844177876, abs=1e-9)
+    assert bal["mape_ind_prev"] == pytest.approx(3.4375089460875743, abs=1e-9)
+    assert not any("Missaoui" in r["study"] for k in ("rows_cv", "rows_ind", "rows_fit", "info") for r in bal[k])
+    M = bal["missaoui"]
+    assert M["n"] == 10 and M["mape"] < V.MAPE_GOAL
+    assert abs(M["row_ed"]["error_pct"]) < 5.0
+    d1 = bal["d1_by_study"]
+    d1_m = d1["Missaoui et al. (2017)"]
+    assert d1["Urbanowska et al. (2020)"] < d1_m < d1["Mendecka et al. (2020)"]      # 0.441 < 0.483 < 0.499
+    assert len(M["cv"]) == 3 and M["mape_cv3"] < V.MAPE_GOAL
+    assert M["bias_my"] < 0 and all(not r["in_mape"] for r in M["info"] + M["my_rows"])   # el rendimiento queda subestimado
+
+
 def test_gomez_no_evaluable_y_owsianiak_en_banda_parcial(bal):
     names = [n for n, _ in bal["no_evaluable"]]
     assert any("Gómez" in n for n in names) and not any("Owsianiak" in n for n in names)

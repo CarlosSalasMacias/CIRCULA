@@ -47,6 +47,24 @@ MEND["ED"] = MEND["HHV_char"] / MEND["HHV_feed"]            # 1.274
 # (p. 3); DQO 31 650 y COD (carbono orgánico disuelto) 15 281 mg C/L (Tabla 2, p. 6)
 URB = {"HHV_raw": 19.74, "HHV_char": 23.63, "cake_pct": 51.32, "cod_mg_L": 31650.0, "doc_mg_L": 15281.0}
 URB["ED"] = URB["HHV_char"] / URB["HHV_raw"]                # 1.197
+
+# Missaoui et al. (2017): orujo de oliva seco (DOP), HTC discontinuo de 50 mL, agua/DOP = inverso de la relación DOP/agua.
+# Tabla 1, p. 283: humedad 7.4, VM 74.2, FC 16.1, cenizas 2.3 % (tal como se recibe); C 53.5, H 6.8, N 1.1, O 38.6 (sin
+# cenizas: se toma daf); HHV 22.5 MJ/kg seco; extractivos 18.6 %. Tablas 3 y 4, pp. 285-286: MY (% sobre biomasa seca) y HHV del
+# hidrochar (MJ/kg seco). Contrastado con el PDF (docs/entrenamiento/10_missaoui_2017.md).
+_ASH_M = 2.3 / (100.0 - 7.4) * 100.0
+_F_M = 1.0 - _ASH_M / 100.0
+MISS = {"props": {"moisture_pct": 0.0, "VM_pct": 74.2 / 0.926, "FC_pct": 100.0 - 74.2 / 0.926 - _ASH_M, "ash_pct": _ASH_M,
+                  "C_pct": 53.5 * _F_M, "H_pct": 6.8 * _F_M, "N_pct": 1.1 * _F_M, "S_pct": 0.0, "O_pct": 38.6 * _F_M,
+                  "HHV_MJ_kg": 22.5, "bulk_density_kg_m3": 300.0},
+        "HHV_feed": 22.5, "extractives_pct": 18.6, "page_feed": "Tabla 1, p. 283",
+        "page_HHV": "Tabla 3, p. 285", "page_MY": "Tablas 3 y 4, pp. 285-286",
+        # (t min, T °C, agua/DOP, MY %, HHV MJ/kg)
+        "rows": [(0, 215, 6.0, 66, 24.9), (5, 215, 6.0, 70, 25.6), (30, 215, 6.0, 69, 26.8), (60, 215, 6.0, 66, 26.5),
+                 (120, 215, 6.0, 61, 26.2), (30, 180, 6.0, 71, 24.1), (30, 200, 6.0, 67, 25.0), (30, 230, 6.0, 63, 26.1),
+                 (30, 250, 6.0, 56, 27.6), (30, 215, 10.0, 62, 26.1), (30, 215, 30.0 / 7.0, 67, 26.3),
+                 (30, 215, 10.0 / 3.0, 67, 26.5), (30, 215, 2.0, 64, 26.3)]}
+MISS["ED"] = 26.8 / MISS["HHV_feed"]                  # 1.191 (215 °C, 30 min, 1:6)
 # Lombardi et al. (2023), Tabla 1, p. 186 (contrastado con el PDF): hidrochar por t de USF, DS/W 0.15, 1 h (solo se cita en el
 # informe: la tendencia se evalúa con la Tabla S7, que contiene la misma información y 18 condiciones)
 LOMB = {"T": [180.0, 200.0, 220.0], "kg_t": [450.0, 408.0, 384.0]}
@@ -85,7 +103,7 @@ WANG = {"materia prima": 47.0, "capital": 33.0, "catalizador": 11.0, "mantenimie
 MEND_GWP = {"low": 0.468, "high": 1.024}
 
 # Intento de formulación con techo (no adoptado); cifras de docs/entrenamiento/experimento_ed_techo.py
-ED_TECHO_NOTA = '**Intento de formulación con techo (no adoptada).** Se probó sustituir ED = 1 + d₁(1 − Y_daf)^d₂ (que no depende del HHV del residuo y sobrestima el HHV del hidrochar en residuos de HHV de entrada alto) por una forma con techo: HHV_char,daf = HHV_feed,daf + (HHV_max,daf − HHV_feed,daf)·(1 − exp(−a·(1 − Y_daf))), ED = HHV_char,daf / HHV_feed,daf (monótona, ED = 1 con Y = 1, nunca supera HHV_max). **HHV_max,daf = 32.6 MJ/kg** (14 000 Btu/lb: límite inferior del carbón bituminoso alto en volátiles A de ASTM D388, base húmeda libre de materia mineral; el umbral de 14 000 Btu/lb se confirmó en una búsqueda, la tabla completa no se pudo abrir: estado `literature`, `verified` falso, ±10 % en Monte Carlo), fijado a priori y no ajustado a los datos de validación. `a` se calibró SOLO con Urbanowska (2020) y Mendecka (2020), como promedio de los `a` que reproducen cada estudio (0.937 y 1.557; **a = 1.247**), con validación cruzada dejando uno fuera y evaluación sin reajuste de las métricas independientes. Se probó también la variante con el exponente d₂ = 1.2 en (1 − Y)^k (a = 1.396). **Regla de decisión (fijada antes de medir):** adoptar solo si mejora el MAPE de las métricas independientes sin empeorar más de ~2 puntos el de la validación cruzada ni romper los balances.\n\n| Métrica | Modelo actual (d₁ = 0.47, d₂ = 1.2) | Con techo (k = 1; a = 1.247) | Con techo (k = 1.2; a = 1.396) |\n|---|---|---|---|\n| MAPE de calibración (ED_db en la muestra, n = 2) | 1.5 % (+0.9, −2.1) | 3.7 % (+3.7, −3.6) | 3.4 % (+3.4, −3.5) |\n| **MAPE de validación cruzada (ED_db, n = 2)** | **2.6 %** (+2.0, −3.3) | **7.0 %** (+7.1, −7.0) | **6.6 %** (+6.5, −6.6) |\n| **MAPE de las métricas independientes (n = 5)** | **8.6 %** | **5.1 %** | **5.0 %** |\n| MAPE independientes sin Benavente (n = 2) | 3.4 % | 3.4 % | 3.4 % |\n| MAPE del HHV de Benavente (n = 3; conversión con cenizas publicadas) | 12.1 % | 6.2 % | 6.1 % |\n| HHV de Benavente 200 / 225 / 250 °C, error | +18.7 / +12.8 / +4.9 % | +10.2 / +3.0 / −5.4 % | +9.9 / +2.9 / −5.4 % |\n| HHV directo de Benavente (con cenizas de CIRCULA; publicado 25.54 / 27.87 / 30.63) | 29.69 / 30.24 / 30.60 | 27.57 / 27.61 / 27.60 | 27.50 / 27.59 / 27.61 |\n| MAPE de la tendencia de Lombardi (n = 16) | 7.3 % | 7.3 % | 7.3 % |\n| Banda de Owsianiak, HHV de pellets dentro (H = 6 % / H 5.5-6.5 %), 4 residuos | 0 de 4 / 1 de 4 | 2 de 4 / 3 de 4 | 3 de 4 / 3 de 4 |\n\nCasos y ejemplo (modelo actual → techo con k = 1). **Ejemplo por defecto** (`config_ejemplo.json`): LCC del compromiso 119.3 → 111.7 USD/t, GWP horario 84.9 → 67.3, ecotoxicidad 538.6 → 443.9, rendimiento energético 0.788 → 0.843, soluciones del frente de Pareto 684 → 782, temperatura del compromiso 180 °C en ambos. `leiva2025`: LCC 204.9 → 197.6, GWP 462.7 → 446.0, EY 0.721 → 0.776, frente 90 → 132. `urbanowska2020`: HHV del hidrochar 23.84 → 24.51 (publicado 23.63; razón 1.01 → 1.04), LCC 837.0 → 838.6, EY 0.592 → 0.608. `benavente2017`: HHV a 225 °C 30.24 → 27.61 (publicado 27.87; razón 1.09 → 0.99), LCC 66.7 → 65.7, GWP 104.0 → 103.8, EY 0.562 → 0.513. Los balances cierran en los cuatro. En los 9 residuos del catálogo y todo el dominio (500 puntos aleatorios + 64 vértices por residuo) la coherencia del HHV del líquido, los elementos del líquido, HHV_liq y EY no tienen violaciones, el cierre elemental es < 3e-14 %, ED queda en 1.07-1.40 y el HHV daf máximo del hidrochar es 29.5 MJ/kg (< 32.6; C_c ≤ C_char_max por construcción).\n\n**Decisión: NO se adopta; el modelo queda como está.** Mejora las métricas independientes (8.6 → 5.1 %, sobre todo el HHV de Benavente) y no rompe balances, pero **empeora la validación cruzada 4.4 puntos (2.6 → 7.0 %), por encima de los ~2 permitidos**. La causa: con la forma saturante los dos puntos de calibración piden valores muy distintos de `a` (0.94 frente a 1.56; cociente 1.66, frente a 1.14 de d₁ del modelo actual), porque Mendecka (260 °C, fuera del dominio) tiene una densificación mayor a un rendimiento solo algo menor, algo que una curva cóncava con techo no reproduce con un único `a`. El resultado es robusto al techo elegido (HHV_max = 30 → a = 2.10, VC 8.2 %, independientes 4.7 %; HHV_max = 35 → a = 0.93, VC 6.4 %, independientes 5.3 %), y la ganancia en independientes se apoya en un solo residuo (Benavente, n = 3) con la reserva HHV/LHV. Una reevaluación necesitaría un tercer punto de calibración dentro del dominio (HHV de entrada y de hidrochar a 180-250 °C y 30-60 min). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py` (no modifica el modelo).\n'
+ED_TECHO_NOTA = '**Intento de formulación con techo (no adoptada).** Se probó sustituir ED = 1 + d₁(1 − Y_daf)^d₂ (que no depende del HHV del residuo y sobrestima el HHV del hidrochar en residuos de HHV de entrada alto) por una forma con techo: HHV_char,daf = HHV_feed,daf + (HHV_max,daf − HHV_feed,daf)·(1 − exp(−a·(1 − Y_daf))), ED = HHV_char,daf / HHV_feed,daf (monótona, ED = 1 con Y = 1, nunca supera HHV_max). **HHV_max,daf = 32.6 MJ/kg** (14 000 Btu/lb: límite inferior del carbón bituminoso alto en volátiles A de ASTM D388, base húmeda libre de materia mineral; el umbral de 14 000 Btu/lb se confirmó en una búsqueda, la tabla completa no se pudo abrir: estado `literature`, `verified` falso, ±10 % en Monte Carlo), fijado a priori y no ajustado a los datos de validación. `a` se calibró SOLO con Urbanowska (2020) y Mendecka (2020), como promedio de los `a` que reproducen cada estudio (0.937 y 1.557; **a = 1.247**), con validación cruzada dejando uno fuera y evaluación sin reajuste de las métricas independientes. Se probó también la variante con el exponente d₂ = 1.2 en (1 − Y)^k (a = 1.396). **Regla de decisión (fijada antes de medir):** adoptar solo si mejora el MAPE de las métricas independientes sin empeorar más de ~2 puntos el de la validación cruzada ni romper los balances.\n\n| Métrica | Modelo actual (d₁ = 0.47, d₂ = 1.2) | Con techo (k = 1; a = 1.247) | Con techo (k = 1.2; a = 1.396) |\n|---|---|---|---|\n| MAPE de calibración (ED_db en la muestra, n = 2) | 1.5 % (+0.9, −2.1) | 3.7 % (+3.7, −3.6) | 3.4 % (+3.4, −3.5) |\n| **MAPE de validación cruzada (ED_db, n = 2)** | **2.6 %** (+2.0, −3.3) | **7.0 %** (+7.1, −7.0) | **6.6 %** (+6.5, −6.6) |\n| **MAPE de las métricas independientes (n = 5)** | **8.6 %** | **5.1 %** | **5.0 %** |\n| MAPE independientes sin Benavente (n = 2) | 3.4 % | 3.4 % | 3.4 % |\n| MAPE del HHV de Benavente (n = 3; conversión con cenizas publicadas) | 12.1 % | 6.2 % | 6.1 % |\n| HHV de Benavente 200 / 225 / 250 °C, error | +18.7 / +12.8 / +4.9 % | +10.2 / +3.0 / −5.4 % | +9.9 / +2.9 / −5.4 % |\n| HHV directo de Benavente (con cenizas de CIRCULA; publicado 25.54 / 27.87 / 30.63) | 29.69 / 30.24 / 30.60 | 27.57 / 27.61 / 27.60 | 27.50 / 27.59 / 27.61 |\n| MAPE de la tendencia de Lombardi (n = 16) | 7.3 % | 7.3 % | 7.3 % |\n| Banda de Owsianiak, HHV de pellets dentro (H = 6 % / H 5.5-6.5 %), 4 residuos | 0 de 4 / 1 de 4 | 2 de 4 / 3 de 4 | 3 de 4 / 3 de 4 |\n\nCasos y ejemplo (modelo actual → techo con k = 1). **Ejemplo por defecto** (`config_ejemplo.json`): LCC del compromiso 119.3 → 111.7 USD/t, GWP horario 84.9 → 67.3, ecotoxicidad 538.6 → 443.9, rendimiento energético 0.788 → 0.843, soluciones del frente de Pareto 684 → 782, temperatura del compromiso 180 °C en ambos. `leiva2025`: LCC 204.9 → 197.6, GWP 462.7 → 446.0, EY 0.721 → 0.776, frente 90 → 132. `urbanowska2020`: HHV del hidrochar 23.84 → 24.51 (publicado 23.63; razón 1.01 → 1.04), LCC 837.0 → 838.6, EY 0.592 → 0.608. `benavente2017`: HHV a 225 °C 30.24 → 27.61 (publicado 27.87; razón 1.09 → 0.99), LCC 66.7 → 65.7, GWP 104.0 → 103.8, EY 0.562 → 0.513. Los balances cierran en los cuatro. En los 9 residuos del catálogo y todo el dominio (500 puntos aleatorios + 64 vértices por residuo) la coherencia del HHV del líquido, los elementos del líquido, HHV_liq y EY no tienen violaciones, el cierre elemental es < 3e-14 %, ED queda en 1.07-1.40 y el HHV daf máximo del hidrochar es 29.5 MJ/kg (< 32.6; C_c ≤ C_char_max por construcción).\n\n**Decisión: NO se adopta; el modelo queda como está.** Mejora las métricas independientes (8.6 → 5.1 %, sobre todo el HHV de Benavente) y no rompe balances, pero **empeora la validación cruzada 4.4 puntos (2.6 → 7.0 %), por encima de los ~2 permitidos**. La causa: con la forma saturante los dos puntos de calibración piden valores muy distintos de `a` (0.94 frente a 1.56; cociente 1.66, frente a 1.14 de d₁ del modelo actual), porque Mendecka (260 °C, fuera del dominio) tiene una densificación mayor a un rendimiento solo algo menor, algo que una curva cóncava con techo no reproduce con un único `a`. El resultado es robusto al techo elegido (HHV_max = 30 → a = 2.10, VC 8.2 %, independientes 4.7 %; HHV_max = 35 → a = 0.93, VC 6.4 %, independientes 5.3 %), y la ganancia en independientes se apoya en un solo residuo (Benavente, n = 3) con la reserva HHV/LHV. Una reevaluación necesitaría un tercer punto de calibración dentro del dominio (HHV de entrada y de hidrochar a 180-250 °C y 30-60 min). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py` (no modifica el modelo).\n\n**Reevaluación con un tercer punto en el dominio (Missaoui et al., 2017; 215 °C, 30 min).** Missaoui (orujo de oliva seco, 215 °C, 30 min, 1:6; ED = 26.8/22.5 = 1.191) es el tercer punto en el dominio que pedía esta nota. El d₁ que reproduce cada estudio es 0.441 (Urbanowska) / 0.499 (Mendecka) / 0.483 (Missaoui): el d₁ = 0.47 actual predice Missaoui con −0.4 % en la ED daf (−0.2 % en ED_db) sin haberlo visto. El parámetro `a` del techo (HHV_max = 32.6, k = 1) que reproduce cada estudio es 0.937 / 1.557 / 1.345 (cociente máximo 1.66, frente a 1.13 de d₁). Validación cruzada dejando uno fuera con n = 3 (ED daf): modelo actual **1.3 %** frente a techo **3.7 %** (+2.4 puntos, por encima de los ~2 permitidos por la regla de decisión) → **sigue sin adoptarse**. Tampoco se recalibra d₁: la media de los tres, 0.474, difiere 0.9 % de 0.47; Missaoui queda como validación fuera de muestra (§1.5). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py`.\n'
 
 # Factores de red indicativos, con fuente pendiente (catalog.GRIDS: ES, EU, SA)
 GRID_REF = {"ES": 0.17, "EU": 0.25, "SA": 0.57}
@@ -137,7 +155,8 @@ def d1_by_study():
     u = _urbanowska()
     out = {}
     for name, R, p, ed in (("Urbanowska et al. (2020)", u[0], u[1], URB["ED"]),
-                           ("Mendecka et al. (2020)", *_mendecka_point(), MEND["ED"])):
+                           ("Mendecka et al. (2020)", *_mendecka_point(), MEND["ED"]),
+                           ("Missaoui et al. (2017)", *_missaoui_point(), MISS["ED"])):
         y = float(R["Y_daf"][0])
         out[name] = (ed - 1.0) / (1.0 - y) ** float(p["d2"])
     return out
@@ -152,6 +171,10 @@ def _urbanowska():
 
 def _mendecka_point(params=None):
     return _evaluate(MEND["props"], MEND["x"], grid="EU", fu="1 t dry", params=params)
+
+
+def _missaoui_point(t=30.0, T=215.0, ratio=6.0, params=None):
+    return _evaluate(MISS["props"], [T, max(t, 1e-6), ratio, 0.0, 0.0, 0.0], grid="EU", fu="1 t dry", params=params)
 
 
 def _urbanowska_d1(d1):
@@ -287,6 +310,46 @@ def lombardi_trend():
             "logR0_min": min(logr0.values()), "dominio_logR0": (3.83, 6.19)}
 
 
+def missaoui():
+    """Missaoui et al. (2017): validación FUERA DE MUESTRA en el dominio (bloque aparte; no entra en rows_ind, mape_ind ni mape_cv).
+
+    d₁ = 0.47 se calibró con Urbanowska y Mendecka, sin Missaoui. Se evalúan (i) el HHV del hidrochar (b.s.) en las 10 condiciones
+    del dominio (30-60 min, 180-250 °C), (ii) la ED_db a 215 °C/30 min, (iii) filas informativas (0, 5 y 120 min y rendimiento másico
+    de las 13 condiciones) y (iv) la validación cruzada dejando uno fuera con n = 3 sobre ED_db."""
+    S = "Missaoui et al. (2017)"
+    ev = [(c, _missaoui_point(c[0], c[1], c[2])[0]) for c in MISS["rows"]]
+    rows, info, my_rows = [], [], []
+    for (t, T, r, my, hhv), R in ev:
+        cond = f"{T} °C, {t} min, agua/DOP = {r:.2f}"
+        h = float(R["HHV_char_db_MJ_kg"][0])
+        if 30 <= t <= 60:
+            rows.append(_row(S, f"HHV del hidrochar, b.s. (MJ/kg; {cond})", hhv, h, MISS["page_HHV"]))
+        else:
+            info.append(_row(S, f"HHV del hidrochar, b.s. (MJ/kg; {cond}; fuera del dominio)", hhv, h, MISS["page_HHV"],
+                             in_mape=False, verdict="Informativo"))
+        my_rows.append(_row(S, f"Rendimiento másico Y_db (%; {cond})", float(my), 100.0 * float(R["Y_db"][0]), MISS["page_MY"],
+                            in_mape=False, verdict="Informativo"))
+    R0, p0 = _missaoui_point()
+    ed_pub = MISS["ED"]
+    row_ed = _row(S, "ED_db (215 °C, 30 min, 1:6) con d₁ final, fuera de muestra", ed_pub, float(R0["ED_db"][0]), "Tablas 1 y 3, pp. 283-285")
+    # validación cruzada dejando uno fuera (n = 3), sobre ED_db: cada estudio con la media de los d₁ de los otros dos
+    d1 = d1_by_study()
+    U, M_ = "Urbanowska et al. (2020)", "Mendecka et al. (2020)"
+    pred = {U: lambda v: float(_urbanowska_d1(v)["ED_db"][0]),
+            M_: lambda v: float(_mendecka_point(params={"d1": float(v)})[0]["ED_db"][0]),
+            S: lambda v: float(_missaoui_point(params={"d1": float(v)})[0]["ED_db"][0])}
+    pub = {U: URB["ED"], M_: MEND["ED"], S: MISS["ED"]}
+    cv = []
+    for k in d1:
+        v = float(np.mean([x for kk, x in d1.items() if kk != k]))
+        cv.append(_row(k, f"ED_db con la media de los d₁ de los otros dos = {v:.3f}", pub[k], pred[k](v), "", in_mape=True))
+    errs = [r["error_pct"] for r in my_rows]
+    return {"rows": rows, "mape": _mape([r["error_pct"] for r in rows]), "n": len(rows), "row_ed": row_ed,
+            "info": info, "my_rows": my_rows, "mape_my": _mape(errs), "bias_my": float(np.mean(errs)), "n_my": len(my_rows),
+            "extractives": MISS["extractives_pct"], "d1": d1, "d1_final": float(p0["d1"]),
+            "d1_mean3": float(np.mean(list(d1.values()))), "cv": cv, "mape_cv3": _mape([r["error_pct"] for r in cv])}
+
+
 def balances():
     """Balances y proceso, informados por separado:
 
@@ -296,8 +359,7 @@ def balances():
     más la tendencia de Lombardi y las filas informativas (ajuste en la muestra de ED con d₁ final, HHV, DQO, DOC).
     El rendimiento energético EY = Y·ED no entra: es un doble conteo de Y y ED."""
     d1_each = d1_by_study()
-    names = list(d1_each)
-    d1_u, d1_m = d1_each[names[0]], d1_each[names[1]]
+    d1_u, d1_m = d1_each["Urbanowska et al. (2020)"], d1_each["Mendecka et al. (2020)"]
     Ru, pu = _urbanowska()
     Rm, _pm = _mendecka_point()
     d1_fin = float(pu["d1"])
@@ -350,7 +412,7 @@ def balances():
     lt = lombardi_trend()
     trend, mape_trend = lt["rows"], lt["mape"]
     ows = owsianiak_banda()
-    return {"rows_cv": rows_cv, "rows_ind": rows_ind, "rows_fit": rows_fit, "info": info, "trend": trend,
+    return {"missaoui": missaoui(), "rows_cv": rows_cv, "rows_ind": rows_ind, "rows_fit": rows_fit, "info": info, "trend": trend,
             "mape_cv": mape_cv, "mape_ind": mape_ind, "n_cv": len(rows_cv), "n_ind": len(rows_ind),
             "mape_ind_prev": mape_ind_prev, "n_ind_prev": len(rows_ind_prev), "benavente": ben, "lombardi": lt, "owsianiak": ows,
             "cv_daf_pct": cv_daf, "mape_trend": mape_trend, "n_trend": len(trend), "d1_by_study": d1_each,
@@ -587,7 +649,7 @@ def render_md(res):
     L.append("### 1.1 Validación cruzada de la densificación energética (n = 2)\n")
     d1 = B["d1_by_study"]
     L.append("d₁ que reproduce exactamente cada estudio por separado (ED daf): " + "; ".join(
-        f"{k}: {v:.3f}" for k, v in d1.items()) + f"; valor adoptado: {B['d1_final']:.2f} (≈ promedio). "
+        f"{k}: {v:.3f}" for k, v in d1.items() if "Missaoui" not in k) + f"; valor adoptado: {B['d1_final']:.2f} (≈ promedio). "
         "**d₁ está determinado con 2 puntos, uno de ellos fuera del dominio (log R₀ ≈ 7.0)**: la validación cruzada solo "
         "predice cada estudio con el d₁ del otro y no equivale a una validación independiente con más datos.\n")
     hdr = ["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Veredicto"]
@@ -643,6 +705,37 @@ def render_md(res):
              f"(DS/W 0.07); el modelo ordena igual {lt['pairs_concordant']} de {lt['pairs_total']} pares de condiciones con "
              "diferencia publicada. Solo tendencia: el valor absoluto del SY (0.44-0.71 kg/kg USF, sobre el residuo húmedo y con "
              "cenizas) no es comparable con el Y_daf de CIRCULA.\n")
+    M = B["missaoui"]
+    L.append("### 1.5 Validación fuera de muestra en el dominio: Missaoui et al. (2017)\n")
+    L.append("Orujo de oliva seco (DOP), HTC discontinuo (50 mL), 180-250 °C, 0-120 min y agua/DOP de 2 a 10 (Tablas 1, 3 y 4, pp. 283-286). "
+             "**Tercer punto en el dominio y validación fuera de muestra**: d₁ = " f"{M['d1_final']:.2f} se calibró con Urbanowska y Mendecka, "
+             "sin Missaoui, y no se recalibra. Este bloque es aparte: no entra en las métricas independientes (§1.2) ni en la validación "
+             "cruzada de n = 2 (§1.1).\n")
+    L.append("d₁ que reproduce exactamente cada estudio (ED daf): " + "; ".join(f"{k}: {v:.3f}" for k, v in M["d1"].items()) +
+             f". Media de los tres = {M['d1_mean3']:.3f} (difiere {100 * abs(M['d1_mean3'] - M['d1_final']) / M['d1_final']:.1f} % de "
+             f"{M['d1_final']:.2f}); por eso no se recalibra.\n")
+    L.append("**ED fuera de muestra** (215 °C, 30 min, 1:6; ED = 26.8/22.5 = " f"{MISS['ED']:.3f}" "):\n")
+    L.append(_tab(hdr, fmt([M["row_ed"]])))
+    L.append("\n**HHV del hidrochar en base seca, 10 condiciones del dominio** (30 y 60 min; verificación independiente: el HHV de "
+             "Missaoui no entró en la calibración):\n")
+    L.append(_tab(hdr, fmt(M["rows"])))
+    L.append(f"\n**MAPE del HHV de Missaoui = {M['mape']:.1f} % (n = {M['n']}; meta < {MAPE_GOAL:.0f} %): "
+             f"{'Cumple' if M['mape'] < MAPE_GOAL else 'No cumple'}.** El error del HHV aumenta a baja temperatura (180 y 200 °C) y "
+             "CIRCULA no distingue la relación agua/DOP (el rendimiento depende solo de la severidad), que en los datos cambia el "
+             "HHV en 0.4 MJ/kg o menos.\n")
+    L.append("**Validación cruzada dejando uno fuera con n = 3** (ED_db; cada estudio con la media de los d₁ de los otros dos):\n")
+    L.append(_tab(hdr, fmt(M["cv"])))
+    L.append(f"\n**MAPE = {M['mape_cv3']:.1f} % (n = 3): {'Cumple' if M['mape_cv3'] < MAPE_GOAL else 'No cumple'}.** Con tres puntos, "
+             "dos de ellos en el dominio, d₁ queda mejor acotado que con n = 2 (0.441-0.499), aunque sigue siendo una calibración "
+             "de un solo parámetro con tres datos.\n")
+    L.append("**Informativas (no entran en ningún MAPE).** Condiciones fuera del dominio (0, 5 y 120 min) y rendimiento másico:\n")
+    L.append(_tab(hdr, fmt(M["info"] + M["my_rows"])))
+    L.append(f"\nRendimiento másico (13 condiciones): MAPE {M['mape_my']:.1f} %, sesgo medio {M['bias_my']:+.1f} %. **CIRCULA lo "
+             "subestima**: el DOP tiene " f"{M['extractives']:.1f} % de extractivos (aceite residual) que quedan en el sólido, algo que el modelo, "
+             "con el rendimiento determinado solo por la severidad (log R₀), no representa. Los coeficientes de rendimiento "
+             "(`y0`, `y_inf`, `k_y`) siguen **indicativos** y no se ajustan. La única excepción es 0 min: el modelo no ve "
+             "reacción sin tiempo de residencia (Y ≈ 99 %), pero el calentamiento (~6 °C/min) ya carboniza la muestra en el reactor "
+             "real; por eso el rendimiento queda sobrestimado y el HHV subestimado (la condición está fuera del dominio).\n")
     L.append("### 1.x Owsianiak et al. (2016): comprobación de banda\n")
     L.append("**Comprobación de BANDA, no punto a punto, y no entra en ningún MAPE.** Del SI (Tabla S3) se usan humedad, cenizas, C, N y "
              f"S (dwaf) de cada residuo; el SI no da H, O, VM, FC ni HHV de entrada, así que H se estima en {OWS_H_DAF:g} % daf (valor "
@@ -679,14 +772,14 @@ def render_md(res):
              "mitad de las cenizas del residuo; poda pierde 0.05 kg/kg al lavarse (0.59 → 0.54), compatible con esa mitad, pero es "
              "una inferencia, no un dato. Conclusión: **comprobación de banda parcial** (2 residuos agropecuarios: digestato "
              "dentro en rendimiento; poda cerca, fuera; ambos HHV ligeramente por encima de la banda con H = 6 %).\n")
-    L.append("### 1.5 No evaluable\n")
+    L.append("### 1.6 No evaluable\n")
     for st, why in B["no_evaluable"]:
         L.append(f"- **{st}**: {why}")
     L.append("- **Owsianiak et al. (2016)**: pasa de «no evaluable» a **comprobación de banda parcial** (§1.x): el SI (Tabla S3) da "
              "humedad, cenizas, C, N y S, rendimiento del hidrochar y HHV de los pellets, pero no H, O, VM, FC, HHV de entrada, "
              "tiempo de residencia ni contenido de sólidos; no se hace comparación punto a punto.")
     L.append("")
-    L.append("### 1.6 Formulación alternativa de ED con techo (no adoptada)\n")
+    L.append("### 1.7 Formulación alternativa de ED con techo (no adoptada)\n")
     L.append(ED_TECHO_NOTA)
     # ------------------------------------------------------------------ 2
     L.append("## 2. Jerarquía de etapas críticas\n")
@@ -826,7 +919,7 @@ def main(path=None, fast=False, with_repro=True):
     B, H, C = res["balances"], res["hierarchy"], res["cost_split"]
     print(f"MAPE validación cruzada de ED = {B['mape_cv']:.2f} % (n = {B['n_cv']}); métricas independientes de d1 = "
           f"{B['mape_ind']:.2f} % (n = {B['n_ind']}; HHV Benavente solo {B['benavente']['mape']:.2f} %); tendencia Lombardi (18 cond.) = "
-          f"{B['mape_trend']:.2f} %")
+          f"{B['mape_trend']:.2f} %; HHV Missaoui (fuera de muestra, n = {B['missaoui']['n']}) = {B['missaoui']['mape']:.2f} %")
     for o in B["owsianiak"]:
         print(f"Owsianiak {o['name']}: Y {'dentro' if o['Y_inside'] else 'fuera'} de la banda, HHV {'dentro' if o['HHV_inside'] else 'fuera'}")
     for name, r in H["studies"].items():
