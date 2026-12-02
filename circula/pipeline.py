@@ -196,7 +196,7 @@ _OPEX_ITEMS = ("transport", "water", "electricity", "external_heat")   # lo que 
 
 
 # salidas escalares adicionales (por hora o intensivas) que los casos pueden comparar (circula/cases.py)
-_EXTRA_OUTPUTS = ("F_wet_kg_h", "Y_db", "ED", "ED_db", "HHV_char_db_MJ_kg", "COD_conc_mg_L", "N_conc_mg_L",
+_EXTRA_OUTPUTS = ("F_wet_kg_h", "Y_db", "ED", "ED_db", "HHV_char_db_MJ_kg", "COD_conc_mg_L", "N_conc_mg_L", "DOC_C_conc_mg_L",
                   "Q_htc_MJ_h", "Q_dry_MJ_h", "Q_ext_MJ_h", "W_el_htc_kWh_h", "W_el_kWh_h")
 _DERIVED_OUTPUTS = ("cake_moisture_pct", "Q_htcdry_MJ_h")
 

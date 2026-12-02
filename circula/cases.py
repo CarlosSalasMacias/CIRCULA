@@ -179,8 +179,8 @@ CASES = {
             # --- ACV ---
             {"key": "lca.transport_km", "label": "Distancia de transporte", "origin": _A, "source": "p. 7"},
             {"key": "lca.tortuosity", "label": "Tortuosidad de la red vial", "origin": _A, "source": "p. 7",
-             "note": "Leiva-González usó los valores de Golecha y Gan (2016; FC = 4.29 USD/t y β = 0.20 USD/t·km, Tabla 2, "
-                     "p. 325) sin tortuosidad ni retorno: 4.29 + 0.20 × 300 = 64.29 USD/t. Para reproducirlo, CIRCULA "
+             "note": "Los valores de Leiva-González coinciden con los de Golecha y Gan (2016; FC = 4.29 USD/t y β = 0.20 USD/t·km, "
+                     "Tabla 2, p. 325) y el artículo cita la ref. [2]; sin tortuosidad ni retorno: 4.29 + 0.20 × 300 = 64.29 USD/t. Para reproducirlo, CIRCULA "
                      "fija τ = 1 (su valor por defecto es 1.35)."},
             {"key": "lca.transport_roundtrip", "label": "Transporte de ida y vuelta", "origin": _A, "source": "p. 7",
              "note": "Mismo motivo: el artículo aplica β a la distancia de ida (300 km); CIRCULA la fija en falso "
@@ -275,15 +275,15 @@ CASES = {
             {"key": "ecotox_purge_h", "label_en": "Ecotoxicity of the purge", "label": "Ecotoxicidad de la purga", "value": 114.0, "unit": "CTUe/h",
              "basis": "por hora", "page": "p. 12", "circula_output": "ECOTOX_h@effluent_emissions",
              "point": "base",
-             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (b), diferencia de alcance: CIRCULA caracteriza los orgánicos del efluente (~19 kg/h tras el tratamiento) con una especiación supuesta (70 % ácido acético, 20 % furfural, 10 % fenol) y USEtox de TRACI 2.2; el artículo no declara la composición de la purga ni sus factores. La especiación es un supuesto de CIRCULA no verificado."},
+             "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. Discrepancia (b), diferencia de alcance: CIRCULA caracteriza los orgánicos del efluente (~23 kg/h tras el tratamiento en el punto base) con la especiación 0.90 ácido acético / 0.05 furfural / 0.05 fenol (informada por Urbanowska y Corvalán; los compuestos identificados son solo ≈ 4-8 % de la DQO) y USEtox de TRACI 2.2; el artículo no declara la composición de la purga ni sus factores. La especiación es un supuesto de CIRCULA no verificado y la brecha es de magnitud (factor ~22): los orgánicos del efluente de CIRCULA no son los de la purga del artículo."},
             {"key": "ecotox_gas_h", "label_en": "Ecotoxicity of the flue gas", "label": "Ecotoxicidad de los gases", "value": 21.1, "unit": "CTUe/h",
              "basis": "por hora", "page": "p. 12", "circula_output": "ECOTOX_h@gasification",
              "point": "base",
              "equivalence": "Punto «base» de CIRCULA (punto medio de los rangos = proceso sin optimizar), porque el artículo reporta esta cifra antes de optimizar. La etapa «gasificación y combustión» de CIRCULA incluye además la electricidad del soplante, las cenizas y su transporte; solo las emisiones al aire son equivalentes."},
         ],
         "scope_notes": [
-            "Transporte: el artículo usa los valores de Golecha y Gan (2016) sin tortuosidad ni retorno (64.29 USD/t); el "
-            "caso fija τ = 1 y ida sola para reproducirlos. Con los valores por defecto de CIRCULA (τ = 1.35, ida y "
+            "Transporte: los valores del artículo coinciden con los de Golecha y Gan (2016; cita la ref. [2]), sin tortuosidad "
+            "ni retorno (64.29 USD/t); el caso fija τ = 1 y ida sola para reproducirlos. Con los valores por defecto de CIRCULA (τ = 1.35, ida y "
             "vuelta) el costo sería 4.29 + 0.20 × 1.35 × 300 × 2 = 166.29 USD/t.",
             "El artículo es un modelo lineal (LP) en Aspen HYSYS; CIRCULA usa correlaciones no lineales abiertas.",
             "El costo del artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); CIRCULA calcula "
@@ -319,9 +319,9 @@ CASES = {
                       "C_pct": _db(44.63, 8.1), "H_pct": _db(6.99, 8.1), "O_pct": _db(44.52, 8.1),
                       "N_pct": _db(3.36, 8.1), "S_pct": _db(0.50, 8.1), "HHV_MJ_kg": 19.74,
                       "bulk_density_kg_m3": 400.0},
-            "source": ("Urbanowska et al. (2020), Tabla 1, p. 5: humedad tras prensado... no; humedad tal como se recibe "
+            "source": ("Urbanowska et al. (2020), Tabla 1, p. 5: humedad tal como se recibe "
                        "91.34 % b.h., VM 63.6 % b.s., cenizas 8.1 % b.s., FC por diferencia, C/H/O = 44.63/6.99/44.52 % daf "
-                       "convertidos a b.s. con las cenizas, HHV 19.74 MJ/kg (base no declarada: se supone b.s.). El "
+                       "convertidos a b.s. con las cenizas, HHV 19.74 MJ/kg (base seca: la coherencia con el LHV publicado, 5.93 frente a 5.97 y 9.54 frente a 9.63 MJ/kg, lo confirma). El "
                        "resto daf (3.86 %) se reparte entre N (3.36) y S (0.50) como SUPUESTO de CIRCULA; la densidad "
                        f"aparente es supuesta. {_PEND} (cifras extraídas sin contrastar con el PDF)")},
         "config": {
@@ -360,15 +360,15 @@ CASES = {
             {"key": "feedstock.overrides.S_pct", "label": "S (b.s.)", "origin": _S,
              "note": "SUPUESTO: véase N; el artículo no separa N y S."},
             {"key": "feedstock.overrides.HHV_MJ_kg", "label": "HHV del residuo", "origin": _A, "source": "Tabla 1, p. 5",
-             "note": "El artículo no declara la base: se supone base seca."},
+             "note": "Base seca (confirmada por la coherencia con el LHV publicado: 5.93 frente a 5.97 y 9.54 frente a 9.63 MJ/kg)."},
             {"key": "feedstock.overrides.bulk_density_kg_m3", "label": "Densidad aparente", "origin": _S,
              "note": "No reportada; no afecta a las métricas comparadas."},
             {"key": "process.bounds.T_htc_C", "label": "Temperatura HTC", "origin": _A, "source": "p. 3",
              "note": "Punto fijo (sin optimización)."},
             {"key": "process.bounds.t_htc_min", "label": "Tiempo de residencia HTC", "origin": _A, "source": "p. 3",
-             "note": "DISCREPANCIA: p. 3 dice 270 min y p. 5 dice 150 min; se usa 270. Fuera del rango por defecto de "
+             "note": "270 min (p. 3 y p. 7). Los 150 min de la p. 5 son de OTRO estudio (ref. [12]), no de este artículo. Fuera del rango por defecto de "
                      "CIRCULA (30-60 min): el modelo depende de la severidad y log R₀ = 5.38 (200 °C, 270 min) está dentro "
-                     "del dominio de CIRCULA (log R₀ ≈ 3.8-6.2 para 180-250 °C y 30-60 min). Con 150 min, log R₀ = 5.14."},
+                     "del dominio de CIRCULA (log R₀ ≈ 3.8-6.2 para 180-250 °C y 30-60 min)."},
             {"key": "process.bounds.water_ratio", "label": "Razón agua/biomasa seca", "origin": _A, "source": "p. 3",
              "note": "12:1 (p. 3). El autoclave se llenó con digestato SECO y agua destilada (p. 3), de modo que el agua total "
                      "es 12 kg/kg b.s.; CIRCULA lo representa como agua total = 12 (su humedad como recibida, 91.34 %, solo "
@@ -399,9 +399,9 @@ CASES = {
         ],
         "reported": [
             {"key": "hhv_char", "label_en": "Hydrochar HHV", "label": "HHV del hidrochar", "value": 23.63,
-             "unit": "MJ/kg d.b.", "basis": "intensiva (base seca supuesta)", "page": "Tabla 1, p. 5",
+             "unit": "MJ/kg d.b.", "basis": "intensiva (base seca)", "page": "Tabla 1, p. 5",
              "circula_output": "HHV_char_db_MJ_kg", "point": "base",
-             "equivalence": "Comparable: CIRCULA da E_hidrochar / masa seca del hidrochar (con las cenizas retenidas). La base del HHV publicado no se declara y se supone seca. d₁ se calibró con este dato (junto con Mendecka et al., 2020): no es una validación independiente; la validación cruzada está en docs/VALIDACION.md."},
+             "equivalence": "Comparable: CIRCULA da E_hidrochar / masa seca del hidrochar (con las cenizas retenidas). El HHV publicado es en base seca. d₁ se calibró con este dato (junto con Mendecka et al., 2020): no es una validación independiente; la validación cruzada está en docs/VALIDACION.md."},
             {"key": "cake_moisture", "label_en": "Moisture after pressing", "label": "Humedad tras prensado",
              "value": 51.32, "unit": "% w.b.", "basis": "intensiva", "page": "Tabla 1, p. 5",
              "circula_output": "cake_moisture_pct", "point": "base",
@@ -410,6 +410,11 @@ CASES = {
              "value": 31650.0, "unit": "mg/L", "basis": "intensiva", "page": "Tabla 2, p. 6",
              "circula_output": "COD_conc_mg_L", "point": "base",
              "equivalence": "Comparable: DQO teórica de los orgánicos disueltos de la purga ANTES del tratamiento, dividida entre el volumen del filtrado (η_tr = 0). El artículo mide DQO real (incluye compuestos no modelados) y la ultrafiltración de 10 kDa elimina como mucho 30 %."},
+            {"key": "doc_purge", "label_en": "Dissolved organic carbon of the process water (informative)",
+             "label": "Carbono orgánico disuelto del agua de proceso (informativo)", "value": 15281.0, "unit": "mg C/L",
+             "basis": "intensiva", "page": "Tabla 2, p. 6", "circula_output": "DOC_C_conc_mg_L", "point": "base",
+             "like_for_like": False,
+             "equivalence": "Solo informativo: CIRCULA da el C de los orgánicos disueltos de su líquido (composición elemental del líquido × orgánicos disueltos, ANTES del tratamiento); el artículo mide el COD (carbono orgánico disuelto) de la muestra real, que incluye compuestos no modelados."},
             {"key": "nh4_purge", "label_en": "N-NH4 of the process water (informative)",
              "label": "N-NH4 del agua de proceso (informativo)", "value": 700.0, "unit": "mg N/L",
              "basis": "intensiva", "page": "Tabla 2, p. 6", "circula_output": "N_conc_mg_L", "point": "base",
@@ -417,12 +422,12 @@ CASES = {
              "equivalence": "Solo informativo: CIRCULA da el N total del líquido (orgánico + amoniacal), no el N-NH4; el N del residuo es un supuesto (3.36 % daf). El pH (6.3) no se modela."},
         ],
         "scope_notes": [
-            "Discrepancia en el artículo: el tiempo de HTC es 270 min en la p. 3 y 150 min en la p. 5; el caso usa 270 min.",
+            "El tiempo de HTC es 270 min (p. 3 y p. 7); los 150 min de la p. 5 son de otro estudio (ref. [12]), no de este artículo.",
             "El tiempo (270 min) y la razón agua/biomasa (12:1) quedan fuera de los rangos por defecto de CIRCULA (30-60 min "
             "y 5-10), pero la severidad log R₀ = 5.38 está dentro del dominio de CIRCULA (log R₀ ≈ 3.8-6.2 para 180-250 °C "
             "y 30-60 min). Sin optimización: el caso fija los seis rangos a un punto (el «frente» tiene una solución).",
             "El N y el S del residuo no se separan en el artículo: el 3.86 % daf restante se reparte como supuesto "
-            "(N 3.36, S 0.50). El HHV del digestato (19.74 MJ/kg) no declara su base; se supone seca.",
+            "(N 3.36, S 0.50). El HHV del digestato (19.74 MJ/kg) es en base seca.",
             "La ultrafiltración de 10 kDa del artículo (0.20-0.45 MPa) elimina como mucho 30 % de la DQO, 10 % de la DBO y "
             "21 % del COD; no reporta su consumo de energía. El caso compara el agua de proceso antes de ese tratamiento "
             "(η_tr = 0); el pH (6.3) y el N-NH4 son solo informativos.",
@@ -443,7 +448,7 @@ CASES = {
                      "Cleaner Production, 142*, 2637–2648. https://doi.org/10.1016/j.jclepro.2016.11.013"),
         "doi": "10.1016/j.jclepro.2016.11.013",
         "description": (
-            "Validación de la energía por kg y de las etapas críticas del ACV de la HTC de orujo de almazara de dos fases "
+            "Validación de la energía por kg y comparación informativa de las etapas críticas del ACV de la HTC de orujo de almazara de dos fases "
             "(TPOMW, más de 65 % de agua) en España, escenario T.3.225 (225 °C) sin recuperación de calor declarada (ε = 0) y efluente "
             "sin tratar (Tabla 4, p. 2642; p. 2644). Unidad funcional: 1 kg de TPOMW fresco (1 t húmeda en CIRCULA, con "
             "las métricas por kg). Solo se comparan magnitudes de la etapa HTC."),
@@ -535,28 +540,29 @@ CASES = {
         "reported": [
             {"key": "heat_consumed", "label_en": "Heat consumed (HTC + drying)", "label": "Calor consumido (HTC + secado)",
              "value": 2.01, "unit": "MJ/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
-             "circula_output": "Q_htcdry_MJ_h", "per": "kg_wet", "point": "base", "tolerance": 3,
-             "equivalence": "Comparable con reservas: no está declarado si los 2.01 MJ/kg incluyen el secado del hidrochar; se compara con el calor neto de CIRCULA para HTC + secado de la torta. El modelo de calor es distinto (CIRCULA no incluye pre-calentamiento ni pérdidas de planta del artículo)."},
+             "circula_output": "Q_htcdry_MJ_h", "per": "kg_wet", "point": "base",
+             "equivalence": "Comparable con reservas: el artículo no declara si los 2.01 MJ/kg incluyen el secado del hidrochar; se compara con el calor neto de CIRCULA para HTC + secado de la torta (la fila siguiente da la otra interpretación). El modelo de calor es distinto (CIRCULA no incluye pre-calentamiento ni pérdidas de planta del artículo) y el residuo es el proxy de Mendecka et al. (2020), no el de Benavente."},
             {"key": "heat_htc_only", "label_en": "Heat consumed (HTC stage only)", "label": "Calor consumido (solo la etapa HTC)",
              "value": 2.01, "unit": "MJ/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
-             "circula_output": "Q_htc_MJ_h", "per": "kg_wet", "point": "base", "tolerance": 3, "like_for_like": False,
-             "equivalence": "Cota inferior: si los 2.01 MJ/kg fueran solo del reactor, CIRCULA los subestimaría; se informa para mostrar el rango de interpretaciones."},
+             "circula_output": "Q_htc_MJ_h", "per": "kg_wet", "point": "base", "like_for_like": False,
+             "equivalence": "Cota inferior: el artículo no declara si los 2.01 MJ/kg incluyen el secado; si fueran solo del reactor, CIRCULA los subestimaría. Se informa para mostrar el rango de interpretaciones."},
             {"key": "elec_consumed", "label_en": "Electricity consumed (HTC)", "label": "Electricidad consumida (HTC)",
              "value": 0.03, "unit": "kWh/kg", "basis": "por kg de TPOMW fresco", "page": "Tabla 4, p. 2642",
              "circula_output": "W_el_htc_kWh_h", "per": "kg_wet", "point": "base", "tolerance": 3,
-             "equivalence": "Comparable: bombeo de alta presión + equipos auxiliares de CIRCULA (sin el soplante del gasificador ni el calor eléctrico)."},
+             "equivalence": "Comparable con reservas: bombeo de alta presión + equipos auxiliares de CIRCULA (sin el soplante del gasificador ni el calor eléctrico). Esta fila usa una tolerancia propia de 3 (la del caso es 2.5) porque CIRCULA/publicado = 0.35 queda AL BORDE (el límite es 1/3 = 0.333): bajarla a 2.5 (límite 0.4) la haría fallar; se justifica por el proxy de residuo (Mendecka) y por el distinto modelo de equipos auxiliares del artículo."},
             {"key": "ecotox_effluent_share", "label_en": "Ecotoxicity share due to the liquid discharge (min.)",
-             "label": "Fracción de la ecotoxicidad por la descarga líquida (mínimo)", "value": 0.99,
+             "label": "Fracción de la ecotoxicidad por la descarga líquida (99 %, por metales Zn y Cu)", "value": 0.99,
              "unit": "fraction", "basis": "participación en la ecotoxicidad total", "page": "p. 2644",
              "kind": "min_share", "circula_output": "ECOTOX_h@effluent_emissions", "denominator": "ECOTOX_h",
-             "point": "base",
-             "equivalence": "Jerarquía: el artículo reporta ≥ 99 % (metales Zn y Cu); CIRCULA caracteriza los orgánicos del efluente con USEtox (TRACI 2.2) y la electricidad y el gas con factores indicativos."},
+             "point": "base", "like_for_like": False,
+             "equivalence": "Coincide en magnitud, mecanismo distinto: el 99 % del artículo es por los metales Zn y Cu del líquido, que CIRCULA no modela; CIRCULA caracteriza los orgánicos del efluente con USEtox (TRACI 2.2) y la electricidad y el gas con factores indicativos. No es una comparación estricta (informativa)."},
             {"key": "gwp_top_stage", "label_en": "Energy (HTC + drying) as the dominant GWP stage",
              "label": "Energía (HTC + secado) como etapa dominante del GWP", "value": 1.0, "unit": "rank (1 = largest)",
              "basis": "entre las etapas de proceso", "page": "p. 2644", "kind": "top_stage", "circula_output": "GWP_h",
              "category": "GWP", "stages": ["htc", "drying"],
              "among": ["htc", "drying", "gasification", "effluent_treatment", "effluent_emissions"], "point": "base",
-             "equivalence": "Jerarquía: se excluyen el transporte (la unidad funcional lo omite) y los créditos; la combustión del hidrochar del artículo (electricidad evitada) no es la gasificación de CIRCULA."},
+             "like_for_like": False,
+             "equivalence": "No equivalente (informativa): el artículo NO afirma que en T.3 la energía domine el GWP (eso es de T.1/T.2); en T.3 la electricidad del HTC es 8.3 % del GWP y el calor lo cubre sobre todo el incinerador de biorresiduos, con gas natural solo para el déficit (p. 2646). Es un resultado de CIRCULA bajo su supuesto de calor externo por gas natural, sin veredicto frente a lo publicado; se excluyen el transporte y los créditos."},
         ],
         "scope_notes": [
             "El hidrochar se incinera para electricidad en el artículo, frente a la gasificación con vapor de CIRCULA: solo se "
@@ -570,10 +576,17 @@ CASES = {
             "(η_tr = 0, p. 2644).",
             "Unidad funcional: 1 kg de TPOMW fresco, sin recolección ni transporte; en CIRCULA es «1 t wet» con las métricas "
             "divididas entre 1000 (por kg). La red de España (0.17 kg CO2-eq/kWh) es indicativa, con fuente pendiente.",
-            "Las métricas de jerarquía (≥ 99 % de la ecotoxicidad por la descarga líquida; energía como etapa dominante del "
-            "GWP) son cualitativas: el veredicto compara el orden de las etapas, no su magnitud absoluta.",
+            "Las dos métricas de jerarquía son informativas (no equivalentes): el 99 % de la ecotoxicidad del artículo es por metales (Zn y "
+            "Cu), no modelados por CIRCULA; y en T.3 el artículo no dice que la energía domine el GWP (la electricidad del HTC es "
+            "8.3 % y el calor lo cubre sobre todo el incinerador, p. 2646), de modo que la dominancia de la energía es un resultado "
+            "de CIRCULA con su supuesto de gas natural.",
+            "El residuo es el proxy de orujo de Mendecka et al. (2020), el mismo estudio con el que se calibró d₁: no es una "
+            "validación independiente del residuo. El valor de 2.01 MJ/kg no declara si incluye el secado; la comparación se "
+            "hace con las dos interpretaciones (HTC + secado y solo HTC).",
+            "Tolerancia: 2.5 en el caso; la electricidad (CIRCULA/publicado = 0.35) queda al borde de un factor 3 (1/3 = 0.333) y "
+            "usa una tolerancia propia de 3, justificada por el proxy de residuo y por el distinto modelo de equipos auxiliares.",
         ],
-        "tolerance": 3,
+        "tolerance": 2.5,
         "verified": False,
     },
 }

@@ -3,13 +3,14 @@
 Ejecutable con ``python run_cli.py --verificar``: calcula las verificaciones y escribe ``docs/VALIDACION.md``
 (valor publicado, valor de CIRCULA, error, página y veredicto). ``tests/test_verificacion.py`` aplica los umbrales.
 
-1. Balances y proceso (MAPE < 10 %, validación cruzada dejando un estudio fuera para d₁) y tendencia de Lombardi.
+1. Balances y proceso (MAPE < 10 %: validación cruzada de ED con n = 2 y métricas independientes de d₁, por separado) y
+   tendencia de Lombardi.
 2. Jerarquía de etapas críticas (Benavente, Mendecka, Yin) en condiciones equivalentes dentro del dominio.
 3. LCCA: Ec. 23 de Golecha y Gan (2016) y reparto del LCC frente a Wang et al. (2013).
 4. Reproducibilidad: salida de ``reproduce_analysis.py --estricto`` en CPython.
 
 No se ajusta ningún coeficiente aquí: todo se calcula con los valores de ``catalog.PARAMS``. Los datos publicados
-proceden de ``docs/entrenamiento/`` (cifras extraídas de los PDF, pendientes de contraste por el revisor).
+proceden de ``docs/entrenamiento/`` (cifras extraídas de los PDF; las contrastadas figuran en ENTRENAMIENTO.md §5).
 """
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ PROCESS_STAGES = ("htc", "drying", "gasification", "effluent_treatment", "efflue
 ENERGY_STAGES = ("htc", "drying")           # energía del reactor y del secado (incluye el calor externo)
 
 # ---------------------------------------------------------------------------------------------------------
-# Datos publicados (docs/entrenamiento/*.md; REVISAR = pendientes de contraste con el PDF)
+# Datos publicados (docs/entrenamiento/*.md; REVISAR = pendientes de contraste con el PDF; los demás se contrastaron)
 # ---------------------------------------------------------------------------------------------------------
 # Mendecka et al. (2020): orujo de oliva, base seca (Tabla 2, p. 5508), HTC a 260 °C, 180 min, 1:6 (Tabla 3)
 MEND = {"props": {"moisture_pct": 0.0, "VM_pct": 78.0, "FC_pct": 19.0, "ash_pct": 3.0, "C_pct": 52.47, "H_pct": 6.25,
@@ -41,17 +42,17 @@ MEND = {"props": {"moisture_pct": 0.0, "VM_pct": 78.0, "FC_pct": 19.0, "ash_pct"
         "x": [260.0, 180.0, 6.0, 0.0, 0.0, 0.0], "Y_db": 0.422, "HHV_char": 27.82, "HHV_feed": 21.83,
         "page_Y": "Tabla 3, p. 5508", "page_feed": "Tabla 2, p. 5508"}
 MEND["ED"] = MEND["HHV_char"] / MEND["HHV_feed"]            # 1.274
-MEND["EY"] = MEND["Y_db"] * MEND["ED"]                      # 0.538 = 0.422 × 27.82/21.83
-# Urbanowska et al. (2020): digestato agrícola (Tabla 1, p. 5) a 200 °C, 270 min, agua/biomasa seca 12:1 (p. 3)
-URB = {"HHV_raw": 19.74, "HHV_char": 23.63, "cake_pct": 51.32, "cod_mg_L": 31650.0}
+# Urbanowska et al. (2020): digestato agrícola (Tabla 1, p. 5; HHV en base seca) a 200 °C, 270 min, agua/biomasa seca 12:1
+# (p. 3); DQO 31 650 y COD (carbono orgánico disuelto) 15 281 mg C/L (Tabla 2, p. 6)
+URB = {"HHV_raw": 19.74, "HHV_char": 23.63, "cake_pct": 51.32, "cod_mg_L": 31650.0, "doc_mg_L": 15281.0}
 URB["ED"] = URB["HHV_char"] / URB["HHV_raw"]                # 1.197
-# Lombardi et al. (2023), Tabla 1, p. 186-187 (REVISAR): hidrochar por t de USF, DS/W 0.15, 1 h
+# Lombardi et al. (2023), Tabla 1, p. 186 (contrastado con el PDF): hidrochar por t de USF, DS/W 0.15, 1 h
 LOMB = {"T": [180.0, 200.0, 220.0], "kg_t": [450.0, 408.0, 384.0]}
-# Golecha y Gan (2016), Ec. 23, p. 326; Tabla 2, p. 325
+# Golecha y Gan (2016), Ec. 23 y Tabla 2, p. 325
 GOL = {"tau0": 1.35, "beta": 0.20, "FC": 4.29, "coef_paper": 1.33}
 # Wang et al. (2013), Fig. 10, p. 74 (REVISAR): reparto del costo a 20 años
 WANG = {"materia prima": 47.0, "capital": 33.0, "catalizador": 11.0, "mantenimiento": 7.0, "vapor": 2.0}
-# Mendecka et al. (2020), Figs. 4-7 (REVISAR): GWP por kg de OP, con y sin recuperación de calor
+# Mendecka et al. (2020), p. 5513 (contrastado; texto, sin asignar extremos a escenarios): GWP por kg de OP, con y sin recuperación de calor
 MEND_GWP = {"low": 0.468, "high": 1.024}
 
 # Factores de red indicativos, con fuente pendiente (catalog.GRIDS: ES, EU, SA)
@@ -121,40 +122,56 @@ def _mendecka_point(params=None):
     return _evaluate(MEND["props"], MEND["x"], grid="EU", fu="1 t dry", params=params)
 
 
+def _urbanowska_d1(d1):
+    """Punto de Urbanowska con un d₁ dado (para la validación cruzada)."""
+    cfg = pipeline.merge_config(cases.config_for("urbanowska2020"))
+    cfg["params"] = {"d1": float(d1)}
+    p = model.build_params(cfg)
+    lo, hi = pipeline.decision_bounds(cfg)
+    return model.evaluate(((lo + hi) / 2)[None, :], p)
+
+
 def balances():
-    """Rendimiento másico, ED, rendimiento energético y humedad de la torta (Urbanowska y Mendecka) y tendencia de
-    Lombardi. Devuelve filas con el d₁ final (0.47) y con d₁ de validación cruzada (dejando un estudio fuera)."""
+    """Balances y proceso, informados por separado:
+
+    (i)  validación cruzada de ED con n = 2: cada estudio se predice con el d₁ del OTRO (ED_db del modelo frente al cociente
+         de HHV en base seca publicado);
+    (ii) métricas independientes de d₁: rendimiento másico en base seca de Mendecka (Y_db) y humedad de la torta de Urbanowska;
+    más la tendencia de Lombardi y las filas informativas (ajuste en la muestra de ED con d₁ final, HHV, DQO, DOC).
+    El rendimiento energético EY = Y·ED no entra: es un doble conteo de Y y ED."""
     d1_each = d1_by_study()
     names = list(d1_each)
     d1_u, d1_m = d1_each[names[0]], d1_each[names[1]]
     Ru, pu = _urbanowska()
-    Rm, pm_ = _mendecka_point()
-    d2 = float(pu["d2"])
-    y_u, y_m = float(Ru["Y_daf"][0]), float(Rm["Y_daf"][0])
-    ed = lambda d1, y: 1.0 + d1 * (1.0 - y) ** d2     # noqa: E731
+    Rm, _pm = _mendecka_point()
     d1_fin = float(pu["d1"])
-    rows, rows_loo = [], []
-    spec = [
-        ("Urbanowska et al. (2020)", "Densificación energética ED (200 °C, 270 min)", URB["ED"], "Tabla 1, p. 5",
-         lambda d1: ed(d1, y_u), d1_m),
-        ("Mendecka et al. (2020)", "Densificación energética ED (260 °C, 180 min; ancla fuera del dominio)", MEND["ED"],
-         "Tabla 2, p. 5508", lambda d1: ed(d1, y_m), d1_u),
-        ("Mendecka et al. (2020)", "Rendimiento másico del hidrochar, b.s. (260 °C)", MEND["Y_db"], MEND["page_Y"],
-         lambda d1: float(Rm["Y_db"][0]), None),
-        ("Mendecka et al. (2020)", "Rendimiento energético EY = 0.422 × 27.82/21.83 (260 °C)", MEND["EY"],
-         MEND["page_Y"], lambda d1: y_m * ed(d1, y_m), d1_u),
-        ("Urbanowska et al. (2020)", "Humedad de la torta tras prensado (% b.h.)", URB["cake_pct"], "Tabla 1, p. 5",
-         lambda d1: 100.0 * float(Ru["cake_moisture"][0]), None),
-    ]
-    for st, met, pub, page, f, d1_other in spec:
-        c_fin = f(d1_fin)
-        rows.append(_row(st, met, pub, c_fin, page, unit=""))
-        c_loo = f(d1_other) if d1_other is not None else c_fin
-        r = _row(st, met + (" [d₁ de validación cruzada]" if d1_other is not None else ""), pub, c_loo, page)
-        rows_loo.append(r)
-    mape_fin = _mape([r["error_pct"] for r in rows])
-    mape_loo = _mape([r["error_pct"] for r in rows_loo])
-    # informativas (no entran en el MAPE)
+    ed_u = lambda d1: float(_urbanowska_d1(d1)["ED_db"][0])                              # noqa: E731
+    ed_m = lambda d1: float(_mendecka_point(params={"d1": float(d1)})[0]["ED_db"][0])    # noqa: E731
+    daf = lambda R: float(R["ED"][0])                                                    # noqa: E731
+    # (i) validación cruzada de ED (n = 2)
+    rows_cv = [
+        _row("Urbanowska et al. (2020)", f"ED_db (200 °C, 270 min) con d₁ de Mendecka = {d1_m:.3f}", URB["ED"],
+             ed_u(d1_m), "Tabla 1, p. 5"),
+        _row("Mendecka et al. (2020)", f"ED_db (260 °C, 180 min; fuera del dominio) con d₁ de Urbanowska = {d1_u:.3f}",
+             MEND["ED"], ed_m(d1_u), "Tabla 2, p. 5508")]
+    # la misma validación cruzada con la ED daf con la que se determinó d₁ (referencia)
+    cv_daf = [_pe(daf(_urbanowska_d1(d1_m)), URB["ED"]), _pe(daf(_mendecka_point(params={"d1": float(d1_u)})[0]), MEND["ED"])]
+    # (ii) métricas independientes de d₁
+    rows_ind = [
+        _row("Mendecka et al. (2020)", "Rendimiento másico del hidrochar Y_db (260 °C; fuera del dominio)", MEND["Y_db"],
+             float(Rm["Y_db"][0]), MEND["page_Y"]),
+        _row("Urbanowska et al. (2020)", "Humedad de la torta tras prensado (% b.h.)", URB["cake_pct"],
+             100.0 * float(Ru["cake_moisture"][0]), "Tabla 1, p. 5")]
+    # ajuste en la muestra de ED con d₁ final (informativo: d₁ se calibró con estos mismos dos puntos)
+    rows_fit = [
+        _row("Urbanowska et al. (2020)", "ED_db con d₁ final (en la muestra)", URB["ED"], float(Ru["ED_db"][0]),
+             "Tabla 1, p. 5", in_mape=False, verdict="Informativo", note="d₁ se calibró con este dato."),
+        _row("Mendecka et al. (2020)", "ED_db con d₁ final (en la muestra; fuera del dominio)", MEND["ED"],
+             float(Rm["ED_db"][0]), "Tabla 2, p. 5508", in_mape=False, verdict="Informativo",
+             note="d₁ se calibró con este dato.")]
+    mape_cv = _mape([r["error_pct"] for r in rows_cv])
+    mape_ind = _mape([r["error_pct"] for r in rows_ind])
+    # informativas (no entran en ningún MAPE)
     info = [
         _row("Mendecka et al. (2020)", "HHV del hidrochar, b.s. (MJ/kg; ancla)", MEND["HHV_char"],
              float(Rm["HHV_char_db_MJ_kg"][0]), "Tabla 2, p. 5508", in_mape=False,
@@ -164,9 +181,11 @@ def balances():
              note="d₁ se calibró con este dato: no es independiente."),
         _row("Urbanowska et al. (2020)", "DQO del agua de proceso antes del tratamiento (mg/L)", URB["cod_mg_L"],
              float(Ru["COD_conc_mg_L"][0]), "Tabla 2, p. 6", in_mape=False, verdict="Informativo",
-             note="DQO teórica de los orgánicos disueltos; el artículo mide la DQO real."),
+             note="DQO teórica de los orgánicos disueltos; el artículo mide la DQO real (> 90 % no identificada)."),
+        _row("Urbanowska et al. (2020)", "C orgánico disuelto del agua de proceso (mg C/L)", URB["doc_mg_L"],
+             float(Ru["DOC_C_conc_mg_L"][0]), "Tabla 2, p. 6", in_mape=False, verdict="Informativo",
+             note="C de los orgánicos disueltos del líquido de CIRCULA frente al COD medido."),
     ]
-    info[0]["metric"] = "HHV del hidrochar, b.s. (MJ/kg; ancla)"
     # tendencia de Lombardi: razones de rendimiento frente a 180 °C, 1 h
     ys = [float(_evaluate(MEND["props"], [T, 60.0, 6.0, 0.0, 0.0, 0.0])[0]["Y_daf"][0]) for T in LOMB["T"]]
     trend = []
@@ -175,10 +194,11 @@ def balances():
         circ = ys[i] / ys[0]
         trend.append(_row("Lombardi et al. (2023)",
                           f"Razón de rendimiento Y({LOMB['T'][i]:.0f} °C)/Y(180 °C), 1 h", pub, circ,
-                          "Tabla 1, p. 186-187", note="Fracción de residuos municipales: solo la tendencia."))
+                          "Tabla 1, p. 186", note="Fracción de residuos municipales: solo la tendencia."))
     mape_trend = _mape([r["error_pct"] for r in trend])
-    return {"rows": rows, "rows_loo": rows_loo, "info": info, "trend": trend, "mape": mape_fin, "mape_loo": mape_loo,
-            "n": len(rows), "mape_trend": mape_trend, "n_trend": len(trend), "d1_by_study": d1_each,
+    return {"rows_cv": rows_cv, "rows_ind": rows_ind, "rows_fit": rows_fit, "info": info, "trend": trend,
+            "mape_cv": mape_cv, "mape_ind": mape_ind, "n_cv": len(rows_cv), "n_ind": len(rows_ind),
+            "cv_daf_pct": cv_daf, "mape_trend": mape_trend, "n_trend": len(trend), "d1_by_study": d1_each,
             "d1_final": d1_fin, "ys_lombardi": ys,
             "no_evaluable": [
                 ("Gómez et al. (2019)", "No se publica la caracterización de las biomasas de entrada (análisis próximo, "
@@ -201,17 +221,25 @@ STUDIES = {
         "grid": "ES", "props": OLIVE_WET, "x": [225.0, 60.0, 3.0, 0.0, 0.0, 0.0], "ext": "natural_gas", "fu": "1 t wet",
         "cond": "225 °C (T.3.225), 60 min (supuesto), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % "
                 "de la Tabla 3 es del incinerador), gas natural; "
-                "residuo: proxy de orujo de Mendecka con 65 % de humedad"},
+                "residuo: proxy de orujo de Mendecka con 65 % de humedad",
+        "eco_cmp": "magnitud", "eco_pub": "99 % (metales Zn y Cu; p. 2644)",
+        "eco_verdict": "Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto",
+        "gwp_cmp": "circula"},
     "Mendecka et al. (2020), UE": {
         "grid": "EU", "props": MEND["props"], "x": [250.0, 60.0, 6.0, 0.0, 0.0, 0.0], "ext": "natural_gas",
         "fu": "1 t dry", "cond": "250 °C y 60 min (lo más cercano a 260 °C y 180 min dentro del dominio, declarado), "
-                                 "1:6, sin recuperación de calor (ε = 0), gas natural"},
+                                 "1:6, sin recuperación de calor (ε = 0), gas natural",
+        "eco_cmp": "estricto", "eco_pub": "> 99 % (fenol y furfural; p. 5511-5515)",
+        "eco_verdict": "Cumple (comparable: mismo mecanismo, orgánicos del líquido)", "gwp_cmp": "no_equiv"},
     "Yin et al. (2023), Arabia Saudí": {
         "grid": "SA", "props": dict(catalog.FEEDSTOCKS["benchmark_mix"]["props"], HHV_MJ_kg=None),
         "x": [230.0, 60.0, 10.0, 0.0, 0.0, 0.0], "ext": "electricity", "fu": "1 t dry",
         "cond": "230 °C, 60 min (dentro del dominio; el artículo usa 8 h), 1:10, sin recuperación de calor, calor "
                 "eléctrico (horno de laboratorio); residuo: mezcla lignocelulósica genérica (el artículo no caracteriza "
-                "las frondas)"},
+                "las frondas)",
+        "eco_cmp": "ninguno", "eco_pub": "sin dato comparable",
+        "eco_verdict": "Sin dato publicado comparable (Yin atribuye su ecotoxicidad, mínima, a las emisiones directas de CO del "
+                       "HTC, p. 9, y no inventaría el líquido)", "gwp_cmp": "estricto"},
 }
 
 
@@ -238,10 +266,12 @@ def _hierarchy_one(spec, grid_scale=None, x=None):
 
 def hierarchy():
     out = {"studies": {}, "sweep": {}, "mendecka_gwp": {}}
+    # criterio de robustez del barrido: Yin queda fuera de (a) (no hay dato publicado comparable)
     for name, spec in STUDIES.items():
         r = _hierarchy_one(spec)
-        r["pass_eco"] = bool(r["eco_share"] > ECOTOX_MIN_SHARE)
+        r["pass_eco"] = bool(r["eco_share"] > ECOTOX_MIN_SHARE)       # propiedad de CIRCULA (no es veredicto)
         r["pass_gwp"] = bool(r["energy_top"])
+        r["eco_cmp"], r["eco_verdict"], r["gwp_cmp"] = spec["eco_cmp"], spec["eco_verdict"], spec["gwp_cmp"]
         out["studies"][name] = r
         sw = []
         for g in GRID_SWEEP:
@@ -272,16 +302,25 @@ def hierarchy():
     out["mendecka_gwp"] = {
         "eps_equivalent": eps_eq, "reduction": 1 - best[1] / q0, "without": sin, "with": con,
         "rows": [
-            _gwp_row("sin recuperación de calor (ε = 0) frente al extremo superior del rango publicado", MEND_GWP["high"], sin),
+            _gwp_row("sin recuperación de calor (ε = 0)", sin),
             _gwp_row(f"con recuperación equivalente (ε = {eps_eq:.2f}: calor externo −{100 * (1 - best[1] / q0):.0f} %, "
-                     "Mendecka: −43 a −53 %) frente al extremo inferior del rango publicado", MEND_GWP["low"], con)]}
+                     "Mendecka: −43 a −53 %)", con)]}
     return out
 
 
-def _gwp_row(label, pub, circ):
-    ratio = circ / pub
-    return {"metric": f"GWP por kg de OP seco, {label}", "published": pub, "circula": circ, "ratio": ratio,
-            "pass": bool(1 / GWP_FACTOR <= ratio <= GWP_FACTOR), "page": "p. 5513 (texto; Figs. 4-7, REVISAR)"}
+def _gwp_row(label, circ):
+    """GWP de CIRCULA frente al RANGO COMPLETO publicado (0.468-1.024 kg CO2-eq/kg OP), sin elegir un extremo a posteriori.
+    Solo orden de magnitud: Mendecka calienta con pellets de madera / hidrochar (biomasa) y CIRCULA con gas natural."""
+    lo, hi = MEND_GWP["low"], MEND_GWP["high"]
+    if lo <= circ <= hi:
+        pos = "dentro del rango publicado"
+    elif circ < lo:
+        pos = f"por debajo del rango ({circ / lo:.2f} × el extremo inferior)"
+    else:
+        pos = f"por encima del rango ({circ / hi:.2f} × el extremo superior)"
+    oom = bool(lo / GWP_FACTOR <= circ <= hi * GWP_FACTOR)
+    return {"metric": f"GWP por kg de OP seco, {label}", "published_low": lo, "published_high": hi, "circula": circ,
+            "position": pos, "same_order": oom, "page": "p. 5513 (texto; Figs. 4-7)"}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -381,39 +420,45 @@ def render_md(res):
     L.append("# Validación y verificaciones de CIRCULA\n")
     L.append("Archivo generado por `python run_cli.py --verificar` (`circula/verificacion.py`); `tests/test_verificacion.py` "
              "aplica los umbrales. No se edita a mano. Diseño y decisiones: [ENTRENAMIENTO.md](ENTRENAMIENTO.md). Datos "
-             "publicados extraídos de los PDF (`docs/entrenamiento/`), **pendientes de contraste** por el revisor "
-             "(marcados REVISAR). Los factores de red de ES, EU y SA son **indicativos con fuente pendiente**.\n")
+             "publicados extraídos de los PDF (`docs/entrenamiento/`); las cifras de los parámetros, los casos y estas "
+             "verificaciones se contrastaron con el PDF (ENTRENAMIENTO.md §5); solo las marcadas REVISAR siguen pendientes. "
+             "Los factores de red de ES, EU y SA son **indicativos con fuente pendiente**.\n")
     L.append(f"Versión de CIRCULA: {res['version']}. d₁ = {B['d1_final']:.2f}.\n")
     # ------------------------------------------------------------------ 1
     L.append("## 1. Balances y proceso\n")
-    L.append("Dominio de CIRCULA: 180-250 °C y 30-60 min. Mendecka (260 °C, 180 min, 1:6) está FUERA del dominio y se usa solo "
-             "como ancla, declarada. Error = (CIRCULA − publicado)/publicado.\n")
-    L.append("### 1.1 Con d₁ final (0.47)\n")
-    L.append(_tab(["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Veredicto"],
-                  [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],
-                    r["verdict"]] for r in B["rows"]]))
-    L.append(f"\n**MAPE = {B['mape']:.1f} % (n = {B['n']}; meta < {MAPE_GOAL:.0f} %): "
-             f"{'Cumple' if B['mape'] < MAPE_GOAL else 'No cumple'}.** Las filas de ED y EY dependen de d₁, calibrado con "
-             "estos mismos dos estudios; por eso se informa también la validación cruzada.\n")
-    L.append("### 1.2 Validación cruzada dejando un estudio fuera (d₁ ajustado con el OTRO estudio)\n")
+    L.append("Dominio de CIRCULA: 180-250 °C y 30-60 min. Mendecka (260 °C, 180 min, 1:6) está FUERA del dominio (log R₀ ≈ 7.0) y "
+             "se usa solo como ancla, declarada. Error = (CIRCULA − publicado)/publicado. Se comparan magnitudes en base seca "
+             "(`ED_db` y `Y_db` del modelo) con los valores publicados en base seca (el HHV del digestato de Urbanowska está "
+             "en base seca, confirmado por el LHV). Se informan POR SEPARADO la validación cruzada de ED y las métricas "
+             "independientes de d₁; el rendimiento energético EY = Y·ED no se usa (doble conteo de Y y ED).\n")
+    L.append("### 1.1 Validación cruzada de la densificación energética (n = 2)\n")
     d1 = B["d1_by_study"]
-    L.append("d₁ que reproduce exactamente cada estudio por separado: " + "; ".join(
-        f"{k}: {v:.3f}" for k, v in d1.items()) + f"; valor adoptado: {B['d1_final']:.2f} (≈ promedio).\n")
-    L.append(_tab(["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Veredicto"],
-                  [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],
-                    r["verdict"]] for r in B["rows_loo"]]))
-    L.append(f"\n**MAPE de validación cruzada = {B['mape_loo']:.1f} % (n = {B['n']}): "
-             f"{'Cumple' if B['mape_loo'] < MAPE_GOAL else 'No cumple'}.**\n")
-    L.append("### 1.3 Informativas (no entran en el MAPE)\n")
+    L.append("d₁ que reproduce exactamente cada estudio por separado (ED daf): " + "; ".join(
+        f"{k}: {v:.3f}" for k, v in d1.items()) + f"; valor adoptado: {B['d1_final']:.2f} (≈ promedio). "
+        "**d₁ está determinado con 2 puntos, uno de ellos fuera del dominio (log R₀ ≈ 7.0)**: la validación cruzada solo "
+        "predice cada estudio con el d₁ del otro y no equivale a una validación independiente con más datos.\n")
+    hdr = ["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Veredicto"]
+    fmt = lambda rr: [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],   # noqa: E731
+                       r["verdict"]] for r in rr]
+    L.append(_tab(hdr, fmt(B["rows_cv"])))
+    L.append(f"\n**MAPE de la validación cruzada = {B['mape_cv']:.1f} % (n = {B['n_cv']}; meta < {MAPE_GOAL:.0f} %): "
+             f"{'Cumple' if B['mape_cv'] < MAPE_GOAL else 'No cumple'}**, con la reserva de n = 2. Con la ED daf con la que se "
+             f"determinó d₁ los errores son {B['cv_daf_pct'][0]:+.1f} % y {B['cv_daf_pct'][1]:+.1f} %; la diferencia con la tabla "
+             "es la ceniza retenida en el hidrochar (base seca).\n")
+    L.append("### 1.2 Métricas independientes de d₁\n")
+    L.append("No dependen de d₁ (no se calibraron con la ED): rendimiento másico en base seca de Mendecka (extrapolación a "
+             "260 °C) y humedad de la torta de Urbanowska.\n")
+    L.append(_tab(hdr, fmt(B["rows_ind"])))
+    L.append(f"\n**MAPE de las métricas independientes = {B['mape_ind']:.1f} % (n = {B['n_ind']}; meta < {MAPE_GOAL:.0f} %): "
+             f"{'Cumple' if B['mape_ind'] < MAPE_GOAL else 'No cumple'}**, con la reserva de n = 2 (uno fuera del dominio).\n")
+    L.append("### 1.3 Informativas (no entran en ningún MAPE)\n")
     L.append(_tab(["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Nota"],
                   [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],
-                    r["note"]] for r in B["info"]]))
+                    r["note"]] for r in B["rows_fit"] + B["info"]]))
     L.append("\n### 1.4 Tendencia del rendimiento frente a la temperatura (Lombardi et al., 2023)\n")
     L.append("Residuo municipal (no agropecuario): solo se compara la TENDENCIA, como razones frente a 180 °C (1 h, DS/W 0.15: "
-             "450, 408 y 384 kg/t a 180, 200 y 220 °C; REVISAR). CIRCULA: razones de Y_daf a 60 min.\n")
-    L.append(_tab(["Estudio", "Métrica", "Publicado", "CIRCULA", "Error (%)", "Página", "Veredicto"],
-                  [[r["study"], r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['error_pct']:+.1f}", r["page"],
-                    r["verdict"]] for r in B["trend"]]))
+             "450, 408 y 384 kg/t a 180, 200 y 220 °C, Tabla 1, p. 186). CIRCULA: razones de Y_daf a 60 min.\n")
+    L.append(_tab(hdr, fmt(B["trend"])))
     L.append(f"\n**MAPE de la tendencia = {B['mape_trend']:.1f} % (n = {B['n_trend']}): "
              f"{'Cumple' if B['mape_trend'] < MAPE_GOAL else 'No cumple'}.**\n")
     L.append("### 1.5 No evaluable\n")
@@ -425,40 +470,56 @@ def render_md(res):
     L.append("Condiciones equivalentes DENTRO del dominio, con calor externo (`heat_integration = none`) y efluente sin "
              "tratar (η_tr = 0) en los tres estudios. Las redes de España (0.17), UE (0.25) y Arabia Saudí (0.57 kg CO2-eq/kWh) "
              "son **indicativas, con fuente pendiente**; el resto de sus categorías se escala con el GWP. Criterios: "
-             "(a) en la ecotoxicidad, la etapa de emisiones del efluente > 90 %; (b) en el GWP, la energía (HTC + secado + calor "
-             "externo) es la mayor entre las etapas de proceso (sin créditos ni transporte); (c) GWP por t dentro de un factor "
-             f"{GWP_FACTOR:g} del publicado, cuando existe.\n")
+             "(a) ecotoxicidad: la participación de las emisiones del efluente de CIRCULA se compara con lo publicado SOLO "
+             "cuando el mecanismo es el mismo; (b) GWP: participación de la energía (HTC + secado + calor externo) entre las "
+             "etapas de proceso (sin créditos ni transporte), un resultado de CIRCULA bajo su supuesto de calor externo; "
+             f"(c) GWP por t de orden de magnitud respecto del rango publicado, cuando existe.\n")
     rows = []
     for name, r in H["studies"].items():
-        rows.append([name, STUDIES[name]["cond"], f"{100 * r['eco_share']:.2f} %", "Cumple" if r["pass_eco"] else "No cumple",
+        rows.append([name, STUDIES[name]["cond"],
+                     f"{100 * r['eco_share']:.2f} % (publicado: {STUDIES[name]['eco_pub']})", r["eco_verdict"],
                      f"{100 * r['energy_share']:.1f} % (siguiente: {r['next_stage']}, {100 * r['next_share']:.1f} %)",
-                     "Cumple" if r["pass_gwp"] else "No cumple", _f(r["gwp_per_t"]) + (" por t b.h." if
-                     STUDIES[name]["fu"] == "1 t wet" else " por t b.s.")])
+                     {"estricto": "Cumple (cualitativo; laboratorio)" if r["pass_gwp"] else "No cumple",
+                      "circula": "Resultado de CIRCULA bajo su supuesto de calor externo por gas; sin veredicto frente a lo publicado",
+                      "no_equiv": "Resultado de CIRCULA; Mendecka reporta la combustión del hidrochar como dominante "
+                                  "(no equivalente a la gasificación de CIRCULA): sin veredicto"}[r["gwp_cmp"]],
+                     _f(r["gwp_per_t"]) + (" por t b.h." if STUDIES[name]["fu"] == "1 t wet" else " por t b.s.")])
     L.append(_tab(["Estudio", "Condiciones de CIRCULA", "(a) Ecotox: efluente", "Veredicto (a)", "(b) GWP: energía",
                    "Veredicto (b)", "GWP (kg CO2-eq)"], rows))
-    L.append("\nPublicado: Benavente (p. 2644) ≥ 99 % de la ecotoxicidad por la descarga del líquido y GWP dominado por el secado "
-             "y la energía; Mendecka (p. 5511-5515) emisión del líquido > 99 % de la ecotoxicidad y combustión (hasta ~95 %) "
-             "dominante en el GWP; Yin (2023) HTC y secado dominan sobre la molienda (escala de laboratorio, no representativo).\n")
+    L.append("\nPublicado: **Benavente** (p. 2644): 99 % de la ecotoxicidad por metales (Zn y Cu) de la descarga del líquido, un "
+             "mecanismo que CIRCULA no modela (solo orgánicos con USEtox): coincide en magnitud, pero no es comparable de forma "
+             "estricta. En el GWP del escenario T.3 la electricidad del HTC es 8.3 % y el calor lo cubre sobre todo el incinerador "
+             "de biorresiduos (el gas solo cubre el déficit, p. 2646); que la energía domine el GWP es una conclusión de los "
+             "escenarios T.1/T.2, no de T.3: aquí es un resultado de CIRCULA bajo su supuesto de calor externo por gas. "
+             "**Mendecka** (p. 5511-5515): emisión del líquido > 99 % de la ecotoxicidad por fenol y furfural (mismo mecanismo que "
+             "CIRCULA: única comparación estricta de (a)); combustión del hidrochar (hasta ~95 %) dominante en el GWP. **Yin** "
+             "(2023, p. 9): su ecotoxicidad (mínima) se atribuye a emisiones directas de CO del HTC y no inventaría el líquido: "
+             "**sin dato publicado comparable** en (a); HTC y secado dominan sobre la molienda en su GWP (escala de laboratorio, "
+             "no representativo).\n")
     e0 = H["es_eps0"]
     L.append(f"Sensibilidad de Benavente a ε (el caso usa ε = 0; el 56 % de su Tabla 3 es la eficiencia del incinerador, no la del "
              f"intercambiador del HTC): con ε = 0.56 la ecotoxicidad del efluente es {100 * e0['eco_share']:.2f} % y la energía es "
              f"{100 * e0['energy_share']:.1f} % del GWP de proceso ({'sigue siendo' if e0['energy_top'] else 'deja de ser'} la mayor "
-             "etapa): la jerarquía no depende de ε.\n")
+             "etapa): el resultado de CIRCULA no depende de ε.\n")
     L.append("### 2.1 Orden de magnitud del GWP por t (c): Mendecka et al. (2020)\n")
     m = H["mendecka_gwp"]
-    L.append(_tab(["Métrica", "Publicado (kg CO2-eq/kg OP)", "CIRCULA", "Razón", "Página", "Veredicto (factor 3)"],
-                  [[r["metric"], _f(r["published"]), _f(r["circula"]), f"{r['ratio']:.2f}", r["page"],
-                    "Cumple" if r["pass"] else "No cumple"] for r in m["rows"]]))
-    L.append("\nEl rango publicado 0.468-1.024 kg CO2-eq/kg OP (p. 5513) abarca 260-305 °C y los escenarios con y sin recuperación de calor; "
-             "el texto no asigna cada extremo a un escenario concreto (están en las Figs. 4-7), así que cada valor de CIRCULA se compara con el "
-             f"extremo más cercano. CIRCULA sin recuperación ({m['without']:.3f}) cae DENTRO del rango publicado; con recuperación "
-             f"({m['with']:.3f}) queda por debajo de su extremo inferior.\n")
+    L.append("**Solo orden de magnitud, sin veredicto «Cumple»**: Mendecka calienta con pellets de madera / hidrochar (biomasa) y "
+             "CIRCULA con gas natural, así que los GWP no son equivalentes. Cada valor de CIRCULA se compara con el rango "
+             "completo publicado, sin elegir el extremo más cercano.\n")
+    L.append(_tab(["Métrica", "Rango publicado (kg CO2-eq/kg OP)", "CIRCULA", "Posición frente al rango", "Mismo orden (factor 3)",
+                   "Página"],
+                  [[r["metric"], f"{_f(r['published_low'])}-{_f(r['published_high'])}", _f(r["circula"]), r["position"],
+                    "sí" if r["same_order"] else "no", r["page"]] for r in m["rows"]]))
+    L.append("\nEl rango publicado 0.468-1.024 kg CO2-eq/kg OP (p. 5513) abarca 260-305 °C y los escenarios con y sin recuperación de "
+             "calor; el texto no asigna cada extremo a un escenario concreto (están en las Figs. 4-7). CIRCULA sin recuperación "
+             f"({m['without']:.3f}) cae dentro del rango; con recuperación ({m['with']:.3f}) queda por debajo de su extremo inferior.\n")
     L.append("No hay GWP publicado utilizable para Benavente (material suplementario no disponible) ni para Yin (laboratorio; "
              "no representativo). El GWP de CIRCULA no cuenta el CO2 biogénico y su gasificación difiere de la combustión "
              "del hidrochar de Mendecka (que domina su GWP): la comparación es de orden de magnitud.\n")
     L.append("### 2.2 Robustez frente al factor de red (0.1-0.8 kg CO2-eq/kWh)\n")
     L.append("Se escalan las siete categorías de la red con el GWP. Ecotox = participación de las emisiones del efluente; GWP = "
-             "participación de la energía (HTC + secado) entre las etapas de proceso y si es la mayor.\n")
+             "participación de la energía (HTC + secado) entre las etapas de proceso y si es la mayor. Yin se muestra pero queda "
+             "fuera del criterio de robustez de la ecotoxicidad (no hay dato publicado comparable).\n")
     hd = ["Factor de red"] + [n_.split(" (")[0] + ": Ecotox / GWP energía" for n_ in H["sweep"]]
     rr = []
     for i, g in enumerate(GRID_SWEEP):
@@ -469,24 +530,28 @@ def render_md(res):
                        f"{'✓' if s['energy_top'] else '✗'}")
         rr.append(row)
     L.append(_tab(hd, rr))
-    ok_all = all(s["pass_eco"] and s["energy_top"] for sw in H["sweep"].values() for s in sw)
-    eco_all = all(s["pass_eco"] for sw in H["sweep"].values() for s in sw)
+    sw_eco = {k: sw for k, sw in H["sweep"].items() if STUDIES[k]["eco_cmp"] != "ninguno"}
+    eco_all = all(s["pass_eco"] for sw in sw_eco.values() for s in sw)
     gwp_all = all(s["energy_top"] for sw in H["sweep"].values() for s in sw)
-    L.append(f"\nEn todo el barrido: ecotoxicidad > 90 % en los tres estudios: {'sí' if eco_all else 'NO'}; energía como "
-             f"mayor etapa del GWP en los tres: {'sí' if gwp_all else 'NO'} → ranking {'robusto' if ok_all else 'NO robusto en todo el barrido'}. "
+    yin_eco = [s for k, sw in H["sweep"].items() if STUDIES[k]["eco_cmp"] == "ninguno" for s in sw]
+    L.append(f"\nEn todo el barrido: ecotoxicidad > 90 % en Benavente y Mendecka (criterio de robustez; Yin excluido): "
+             f"{'sí' if eco_all else 'NO'}; energía como mayor etapa del GWP en los tres (resultado de CIRCULA): "
+             f"{'sí' if gwp_all else 'NO'} → ranking {'robusto' if eco_all and gwp_all else 'NO robusto en todo el barrido'}. "
+             f"(Yin, informativo: ecotoxicidad entre {100 * min(s['eco_share'] for s in yin_eco):.1f} y "
+             f"{100 * max(s['eco_share'] for s in yin_eco):.1f} %.) "
              "La ecotoxicidad por kWh de las redes es indicativa (inventada, escalada con el GWP): este barrido muestra la "
-             "sensibilidad del veredicto a ese supuesto.\n")
+             "sensibilidad del resultado a ese supuesto.\n")
     # ------------------------------------------------------------------ 3
     L.append("## 3. LCCA\n")
     L.append("Todo en USD. Golecha y Gan (2016) no declaran el año de los USD: no se aplica actualización por inflación.\n")
-    L.append("### 3.1 Ec. 23 de Golecha y Gan (2016), p. 326\n")
+    L.append("### 3.1 Ec. 23 de Golecha y Gan (2016), p. 325\n")
     L.append("Con ρ = δ = 0, VTC = 1.33·τ₀·β·R (sin costo fijo). CIRCULA: `lcca.transport_cost_USD_t` con FC = 0, τ = 1.35, "
              "β = 0.20 USD/t·km, ida y vuelta y la distancia media de ida d = 2R/3. El coeficiente 1.33 del artículo es el "
              "redondeo de 4/3 = 2·(2/3): contra 4/3 la diferencia es 0.00 %; contra el 1.33 literal es 0.25 %.\n")
     L.append(_tab(["R (km)", "VTC Ec. 23 con 4/3 (USD/t)", "VTC Ec. 23 con 1.33 (USD/t)", "CIRCULA (USD/t)",
                    "Diferencia con 4/3 (%)", "Diferencia con 1.33 (%)", "Página", "Veredicto"],
                   [[f"{r['R']:.0f}", f"{r['ec23_exact']:.4f}", f"{r['ec23_1p33']:.4f}", f"{r['circula']:.4f}",
-                    f"{r['diff_exact_pct']:.2f}", f"{r['diff_1p33_pct']:.2f}", "Ec. 23, p. 326",
+                    f"{r['diff_exact_pct']:.2f}", f"{r['diff_1p33_pct']:.2f}", "Ec. 23, p. 325",
                     "Cumple" if abs(r["diff_exact_pct"]) < 0.005 else "No cumple"] for r in G["rows"]]))
     L.append(f"\nCaso Leiva-González et al. (2025): τ = 1, sin retorno, 300 km → {G['leiva_USD_t']:.2f} USD/t frente a "
              f"{G['leiva_pub']:.2f} publicados (p. 7). Con los valores por defecto (τ = 1.35, ida y vuelta, 30 km): "
@@ -536,11 +601,11 @@ def main(path=None, fast=False, with_repro=True):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_md(res), encoding="utf-8")
     B, H, C = res["balances"], res["hierarchy"], res["cost_split"]
-    print(f"MAPE balances (d1 final) = {B['mape']:.2f} % (n = {B['n']}); validación cruzada = {B['mape_loo']:.2f} %; "
-          f"tendencia Lombardi = {B['mape_trend']:.2f} %")
+    print(f"MAPE validación cruzada de ED = {B['mape_cv']:.2f} % (n = {B['n_cv']}); métricas independientes de d1 = "
+          f"{B['mape_ind']:.2f} % (n = {B['n_ind']}); tendencia Lombardi = {B['mape_trend']:.2f} %")
     for name, r in H["studies"].items():
-        print(f"{name}: ecotox efluente {100 * r['eco_share']:.2f} % ({'ok' if r['pass_eco'] else 'FALLA'}); "
-              f"GWP energía {100 * r['energy_share']:.1f} % ({'ok' if r['pass_gwp'] else 'FALLA'})")
+        print(f"{name}: ecotox efluente {100 * r['eco_share']:.2f} % ({r['eco_verdict'].split(' (')[0]}); "
+              f"GWP energía {100 * r['energy_share']:.1f} % (resultado de CIRCULA)")
     print(f"Materia prima + capital = {C['raw_plus_capital']:.1f} % del LCC")
     print(f"Escrito: {path}")
     return 0

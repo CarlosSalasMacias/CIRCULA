@@ -81,16 +81,18 @@ def _p(value, unit, label, label_en, source, pm=None, verified=False, status=Non
 
 _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del residuo. {PENDING}"
 _S_D1 = ("Calibrado con datos publicados: Urbanowska et al. (2020; ED = 23.63/19.74 = 1.197 a 200 °C y 270 min, Tabla 1, "
-         "p. 5; d₁ = 0.44 por separado) y Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 a 260 °C y 180 min, Tabla 3; "
+         "p. 5; d₁ = 0.44 por separado) y Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 a 260 °C y 180 min, Tabla 2, p. 5508; "
          "d₁ = 0.50 por separado); validación cruzada dejando un estudio fuera (docs/ENTRENAMIENTO.md §2.1, "
          "docs/VALIDACION.md). Cifras extraídas pendientes de contraste con el PDF.")
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
-_S_SPEC = ("Especiación calibrada con datos publicados (suma de fracciones = 1): Urbanowska et al. (2020), Fig. 3 y "
-           "Tabla 2 (ácido acético 0.65 g/L, fenoles ~0.035 g/L, sin furanos detectados) y Corvalán et al. (2021), "
-           "inventario p. 31-32 (ácido acético 29.07 kg/t, fenol 1.95 kg/t); los fenólicos son ~5-6 % y los furanos "
-           "no se detectaron (±100 % en Monte Carlo). El supuesto de Mendecka et al. (2020; solo fenol y furfural) "
-           "queda como escenario pesimista (docs/ENTRENAMIENTO.md §2.2). Sustituir por la medida del agua de proceso "
-           "propia.")
+_S_SPEC = ("Especiación informada por datos publicados (suma de fracciones = 1), NO calibrada con un ajuste: Urbanowska et "
+           "al. (2020), Fig. 3 y Tabla 2 (ácido acético 0.65 g/L, fenoles ~0.035 g/L, sin furanos detectados) y Corvalán "
+           "et al. (2021), inventario p. 30 (ácido acético 29.07 kg/t, fenol 1.95 kg/t); los fenólicos son ~5-6 % de lo "
+           "cuantificado y los furanos no se detectaron (±100 % en Monte Carlo). Limitación: los compuestos identificados "
+           "son solo ≈ 4-8 % de la DQO (> 90 % no identificada) y la hidroxiacetona y el 3-piridinol (38 % de lo "
+           "cuantificado por Urbanowska) no entran en la especiación. El supuesto de Mendecka et al. (2020; solo fenol y "
+           "furfural) queda como escenario pesimista (docs/ENTRENAMIENTO.md §2.2). Sustituir por la medida del agua de "
+           "proceso propia.")
 _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
 _S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
@@ -106,7 +108,7 @@ PARAMS = {
                     "Entrada del usuario", verified=True),
     "operating_h_y": _p(7920.0, "h/año", "Horas de operación anuales", "Operating hours per year",
                         "Entrada del usuario (330 d)", verified=True),
-    "transport_km": _p(30.0, "km", "Distancia de transporte del residuo", "Feedstock transport distance",
+    "transport_km": _p(30.0, "km", "Distancia de transporte del residuo (en línea recta)", "Feedstock transport distance (straight line)",
                        "Entrada del usuario", verified=True),
     "ash_km": _p(20.0, "km", "Distancia de transporte de cenizas", "Ash transport distance",
                  f"{MODELO} §5", verified=True),
@@ -218,11 +220,11 @@ PARAMS = {
                           "DQO separada (cálculo propio; solo concentra la DQO, el retenido sigue necesitando gestión). "
                           f"La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). {PENDING}"), 0.70),
     "f_acids": _p(0.90, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
-                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="calibrated"),
+                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="literature"),
     "f_furans": _p(0.05, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
-                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00, status="calibrated"),
+                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00, status="literature"),
     "f_phenolics": _p(0.05, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
-                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50, status="calibrated"),
+                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50, status="literature"),
     # --- precios y finanzas (MODELO §8) ---
     "electricity_USD_kWh": _p(0.10, "USD/kWh", "Precio de la electricidad", "Electricity price", _S_PRICE, 0.20),
     "biomass_USD_t": _p(5.0, "USD/t b.h.", "Precio del residuo (compra y acopio)", "Feedstock price",
@@ -235,11 +237,11 @@ PARAMS = {
                                 status="literature"),
     "tortuosity": _p(1.35, "-", "Tortuosidad de la red vial (τ)", "Road-network tortuosity (tau)",
                      ("Golecha y Gan (2016), Tabla 2, p. 325: τ₀ = 1.35 cerca de la planta (en el artículo decrece con el "
-                      "radio, τ_r = τ₀ − 0.001·r; CIRCULA usa τ₀ constante). Multiplica la distancia en el costo y en "
-                      "las emisiones de transporte."), status="literature"),
+                      "radio, τ_r = τ₀ − 0.001·r; CIRCULA usa τ₀ constante). Convierte la distancia de entrada (en línea recta) en distancia por "
+                      "carretera, en el costo y en las emisiones de transporte."), status="literature"),
     "transport_roundtrip": _p(True, "-", "Transporte de ida y vuelta (el costo se aplica a los km recorridos)",
                               "Round-trip transport (cost applies to km travelled)",
-                              ("Golecha y Gan (2016), Ec. 23, p. 326 (factor 1.33 ≈ 2·(2R/3)/R): el costo variable se "
+                              ("Golecha y Gan (2016), Ec. 23, p. 325 (factor 1.33 ≈ 2·(2R/3)/R): el costo variable se "
                                "aplica a ida y vuelta (k_rt = 2). Las emisiones usan t·km de ida porque los factores de "
                                "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
@@ -577,9 +579,9 @@ def _build_fields():
     F.append(_f("lca.grid", "lca", "Matriz eléctrica", "", "select", "EC", "Matriz eléctrica del país.",
                 "Catálogo de redes", options={k: v["name"] for k, v in GRIDS.items()}))
     F.append(_param_field("transport_km", "lca", min_=0, max_=5000, step="any",
-                          help_="Distancia de ida en camión desde el origen del residuo hasta la planta."))
+                          help_="Distancia EN LÍNEA RECTA desde el origen del residuo hasta la planta; la tortuosidad la convierte en distancia por carretera."))
     F.append(_param_field("tortuosity", "lca", min_=1, max_=3, step="any",
-                          help_="Distancia recorrida = tortuosidad × distancia (costo y emisiones de transporte)."))
+                          help_="Distancia por carretera = tortuosidad × distancia en línea recta (costo y emisiones de transporte)."))
     F.append(_f("lca.transport_roundtrip", "lca", PARAMS["transport_roundtrip"]["label"], "", "bool",
                 PARAMS["transport_roundtrip"]["value"],
                 "El costo variable (USD/t·km) se aplica a ida y vuelta; las emisiones usan t·km de ida.",

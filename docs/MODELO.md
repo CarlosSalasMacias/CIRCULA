@@ -140,9 +140,10 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad de agua
   dulce caracteriza los orgánicos residuales con factores USEtox de TRACI 2.2 (U.S. EPA, 2022; emisión a agua dulce):
   ácido acético 49.84, furfural 386.8 y fenol 933.1 CTUe/kg (verificados), ponderados por la especiación SUPUESTA
-  `f_acids` = 0.90, `f_furans` = 0.05, `f_phenolics` = 0.05 (**calibrada con datos publicados**: Urbanowska et al., 2020, Fig. 3 y
-  Tabla 2, ácidos dominantes, fenoles ~5 % y sin furanos detectados; Corvalán et al., 2021, p. 31–32, ácido acético 29.07 y
-  fenol 1.95 kg/t; sustituir por la medida del agua de proceso propia). `CF_mix = Σ f·CF` ≈ 111 CTUe/kg (antes 206 con 70/20/10).
+  `f_acids` = 0.90, `f_furans` = 0.05, `f_phenolics` = 0.05 (estado `literature`, **informada por datos publicados**, no calibrada con un ajuste: Urbanowska et al., 2020, Fig. 3 y
+  Tabla 2, ácidos dominantes, fenoles ~5 % y sin furanos detectados; Corvalán et al., 2021, p. 30, ácido acético 29.07 y
+  fenol 1.95 kg/t; sustituir por la medida del agua de proceso propia). Limitación: los compuestos identificados son solo ≈ 4–8 % de la
+  DQO (> 90 % no identificada), y la hidroxiacetona y el 3-piridinol (38 % de lo cuantificado por Urbanowska) no entran en la especiación. `CF_mix = Σ f·CF` ≈ 111 CTUe/kg (antes 206 con 70/20/10).
   El supuesto de Mendecka et al. (2020; solo fenol y furfural) queda como escenario pesimista. El validador exige suma 1 y
   fracciones ≥ 0.
 
@@ -154,7 +155,7 @@ de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: t
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
 (si aplica). Estas son las *hotspots* de la Figura 2.
 
-**Transporte del residuo.** Las emisiones usan t·km de ida con tortuosidad: `t·km = (t de residuo) · τ · d` (los factores por t·km de las
+**Transporte del residuo.** Las emisiones usan t·km de ida con tortuosidad: `t·km = (t de residuo) · τ · d`, donde d es la distancia en línea recta de entrada (los factores por t·km de las
 bases de datos ya incluyen el retorno vacío). Factores de segundo plano con respaldo de literatura (Taskhiri et al., 2019,
 Tabla 7, p. 309; fuente secundaria): camión 0.13 kg CO₂-eq/t·km y gas natural 0.067 kg CO₂-eq/MJ (estado `literature`, solo
 GWP); las demás categorías de segundo plano siguen siendo indicativas.
@@ -170,12 +171,12 @@ GWP); las demás categorías de segundo plano siguen siendo indicativas.
   `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (3 %). Los costos de
   referencia son indicativos y se marcan como tales.
 - Crédito opcional por vapor exportado.
-- **Transporte del residuo** (Golecha y Gan, 2016, Tabla 2, p. 325 y Ec. 23, p. 326): costo por tonelada = `FC + β · τ · d · k_rt`, con
+- **Transporte del residuo** (Golecha y Gan, 2016, Tabla 2 y Ec. 23, p. 325): costo por tonelada = `FC + β · τ · d · k_rt`, con
   FC = 4.29 USD/t (carga y descarga), β = 0.20 USD/t·km, tortuosidad τ = 1.35 (`tortuosity`; en el artículo τ₀ decrece con el radio,
-  CIRCULA usa τ₀ constante), d la distancia de ida (`transport_km`) y `k_rt` = 2 si `transport_roundtrip` es verdadero (ida y
+  CIRCULA usa τ₀ constante), d la distancia de ida EN LÍNEA RECTA (`transport_km`; τ la convierte en distancia por carretera) y `k_rt` = 2 si `transport_roundtrip` es verdadero (ida y
   vuelta: β se aplica a los km recorridos) o 1 si no. Con ρ = δ = 0 y d = 2R/3, `FC = 0` reproduce la Ec. 23, VTC = 1.33·τ₀·β·R (1.33 es el
   redondeo de 4/3; diferencia 0.00 % con 4/3 y 0.25 % con 1.33; `docs/VALIDACION.md`). El caso `leiva2025` fija τ = 1 y `transport_roundtrip`
-  = falso para reproducir sus 64.29 USD/t (Leiva-González usó los valores de Golecha sin tortuosidad ni retorno). El año de los USD no se
+  = falso para reproducir sus 64.29 USD/t (los valores de Leiva-González coinciden con los de Golecha y Gan (2016) y cita la ref. [2], sin tortuosidad ni retorno). El año de los USD no se
   declara y no se aplica actualización por inflación. El transporte de cenizas conserva `β · ash_km` sin tortuosidad.
 
 ## 9. Objetivos y restricciones
@@ -236,8 +237,8 @@ las demás categorías. La sensibilidad global usa el ρ de Spearman de cada par
 ## 12. Estado de los parámetros
 
 Cada parámetro de `catalog.PARAMS` tiene un `status`: **verified** (contrastado con la fuente primaria), **calibrated**
-(«calibrado con datos publicados» del entrenamiento: `d1`, `f_acids`, `f_furans`, `f_phenolics`), **literature** (valor de
-literatura de fuente secundaria: los parámetros de transporte de Golecha y Gan, 2016) o **indicative** (pendiente de verificar; es lo
+(«calibrado con datos publicados» del entrenamiento: `d1`), **literature** (valor informado por la literatura: los parámetros de
+transporte de Golecha y Gan, 2016, y la especiación `f_acids`, `f_furans`, `f_phenolics`) o **indicative** (pendiente de verificar; es lo
 único que el pipeline señala con el aviso «verified = false»). La interfaz lo muestra en la ayuda de cada campo y en la tarjeta del
 caso («Parámetros del modelo calibrados con datos publicados»); el borrador, en la columna «Verified» de la Table 2. Las verificaciones
 (MAPE, jerarquía de etapas, LCCA) están en [VALIDACION.md](VALIDACION.md) y se regeneran con `python run_cli.py --verificar`.

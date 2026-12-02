@@ -289,6 +289,7 @@ def evaluate(X, p, with_lca_lcca=True):
     W_eff_pos = np.maximum(W_eff, 1e-9)
     COD_conc = 1000.0 * COD_gen * g("rho_slurry") / W_eff_pos
     N_conc = 1000.0 * liq_tot["N"] * (1 - phi) * g("rho_slurry") / W_eff_pos
+    DOC_C_conc = 1000.0 * DOC * x_l["C"] * g("rho_slurry") / W_eff_pos     # C orgánico disuelto (mg C/L)
 
     # ---------------- calor externo y electricidad total ---------------------------------------------------
     if p.get("heat_integration", "internal") == "none":
@@ -370,7 +371,7 @@ def evaluate(X, p, with_lca_lcca=True):
         HHV_liq_comp_MJ_kg=HHV_liq_comp, HHV_coh_err=HHV_coh_err, elem_err_pct=elem_err, comp_sum_err=comp_sum_err,
         liq_C=x_l["C"], liq_H=x_l["H"], liq_O=x_l["O"], liq_N=x_l["N"], liq_S=x_l["S"], elem_liq_min=elem_liq_min,
         Y_db=m_char_dry / np.maximum(m_ds, 1e-12), HHV_char_db_MJ_kg=E_char / np.maximum(m_char_dry, 1e-12),
-        ED_db=(E_char / np.maximum(m_char_dry, 1e-12)) / ch["HHV_db"], COD_conc_mg_L=COD_conc, N_conc_mg_L=N_conc,
+        ED_db=(E_char / np.maximum(m_char_dry, 1e-12)) / ch["HHV_db"], COD_conc_mg_L=COD_conc, N_conc_mg_L=N_conc, DOC_C_conc_mg_L=DOC_C_conc,
         W_el_htc_kWh_h=W_pump + W_aux,
         mass_in_kg_h=mass_in, mass_out_kg_h=mass_out, energy_in_MJ_h=en_in, energy_out_MJ_h=en_out,
         mass_err_pct=100.0 * (mass_in - mass_out) / np.where(mass_in != 0, mass_in, 1.0),

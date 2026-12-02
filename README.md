@@ -108,7 +108,7 @@ tests.
 CIRCULA se calibró y se verifica con 12 estudios publicados (diseño y decisiones en [docs/ENTRENAMIENTO.md](docs/ENTRENAMIENTO.md); las
 extracciones, con su página, en `docs/entrenamiento/`). Solo se aplicaron los ajustes con evidencia: el coeficiente de
 densificación energética d₁ = 0.47 (Urbanowska et al., 2020, y Mendecka et al., 2020), la especiación del efluente 0.90/0.05/0.05
-(Urbanowska y Corvalán et al., 2021), el transporte con tortuosidad e ida y vuelta (Golecha y Gan, 2016) y los factores de
+(informada por Urbanowska et al., 2020, y Corvalán et al., 2021; estado «de literatura»), el transporte con tortuosidad (la distancia de entrada es en línea recta y τ la convierte en distancia por carretera) e ida y vuelta (Golecha y Gan, 2016) y los factores de
 camión y gas natural (Taskhiri et al., 2019). Esos parámetros se muestran como **«calibrado con datos publicados»** (o «de literatura»)
 en la interfaz y en la Table 2 del borrador. Los estudios que no son casos del selector (Mendecka, Lombardi, Yin, Corvalán,
 Gómez, Owsianiak, Golecha, Wang, Taskhiri y Pandey) son bibliografía de entrenamiento.

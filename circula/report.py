@@ -347,7 +347,7 @@ def _methods(R):
     sec.append(("2.1 Unidad funcional y límites del sistema", [
         f"La unidad funcional es {fu_es} y todos los resultados (costo del ciclo de vida, impactos y objetivos) se "
         f"expresan por esa unidad (ISO 14040:2006; ISO 14044:2006). El sistema se analiza de la cuna a la puerta de "
-        f"la planta e incluye: el transporte del residuo ({n(p['transport_km'])} km de ida en camión, con tortuosidad "
+        f"la planta e incluye: el transporte del residuo ({n(p['transport_km'])} km en línea recta, convertidos en distancia por carretera con una tortuosidad "
         f"τ = {n(p['tortuosity'])}{' e ida y vuelta para el costo' if p['transport_roundtrip'] else ', solo de ida'}), la carbonización "
         f"hidrotermal (HTC) con integración térmica, la separación sólido-líquido y el secado del hidrochar, su "
         f"gasificación con quemador y caldera de vapor, el tratamiento de la purga acuosa y la disposición de las "

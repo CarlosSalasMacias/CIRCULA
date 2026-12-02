@@ -24,9 +24,14 @@ def hier():
 
 # ---------------------------------------------------------------- 1. balances y proceso
 def test_mape_de_balances_bajo_10_por_ciento(bal):
-    assert bal["n"] == 5 and len(bal["rows"]) == 5
-    assert bal["mape"] < V.MAPE_GOAL
-    assert bal["mape_loo"] < V.MAPE_GOAL            # d₁ ajustado con el otro estudio
+    # (i) validación cruzada de ED (n = 2) y (ii) métricas independientes de d₁ (n = 2): por separado; EY no entra (doble conteo)
+    assert bal["n_cv"] == 2 and len(bal["rows_cv"]) == 2 and bal["n_ind"] == 2 and len(bal["rows_ind"]) == 2
+    assert bal["mape_cv"] < V.MAPE_GOAL and bal["mape_ind"] < V.MAPE_GOAL
+    assert not any("EY" in r["metric"] for k in ("rows_cv", "rows_ind", "rows_fit", "info") for r in bal[k])
+    assert [round(r["error_pct"], 1) for r in bal["rows_cv"]] == [2.0, -3.3]       # ED_db con el d₁ del otro estudio
+    assert [round(e, 1) for e in bal["cv_daf_pct"]] == [2.2, -2.5]                 # ED daf con la que se determinó d₁
+    assert all("Y_db" in r["metric"] or "Humedad" in r["metric"] for r in bal["rows_ind"])
+    assert any("DOC" in r["metric"] or "C orgánico disuelto" in r["metric"] for r in bal["info"])
     assert bal["n_trend"] == 2 and bal["mape_trend"] < V.MAPE_GOAL
 
 
@@ -43,24 +48,30 @@ def test_gomez_y_owsianiak_figuran_como_no_evaluables(bal):
 
 
 # ---------------------------------------------------------------- 2. jerarquía de etapas críticas
-def test_ecotoxicidad_del_efluente_supera_90_por_ciento_en_los_tres(hier):
+def test_ecotoxicidad_del_efluente_supera_90_por_ciento_y_solo_mendecka_es_comparable(hier):
     assert set(hier["studies"]) and len(hier["studies"]) == 3
     for name, r in hier["studies"].items():
         assert r["balance_ok"], name
-        assert r["eco_share"] > V.ECOTOX_MIN_SHARE and r["pass_eco"], name
+        assert r["eco_share"] > V.ECOTOX_MIN_SHARE and r["pass_eco"], name      # propiedad de CIRCULA, no veredicto
+    cmp_ = {n.split(" (")[0]: r for n, r in hier["studies"].items()}
+    assert cmp_["Mendecka et al."]["eco_cmp"] == "estricto" and cmp_["Mendecka et al."]["eco_verdict"].startswith("Cumple")
+    assert cmp_["Benavente et al."]["eco_cmp"] == "magnitud" and "mecanismo distinto" in cmp_["Benavente et al."]["eco_verdict"]
+    assert cmp_["Yin et al."]["eco_cmp"] == "ninguno" and "Sin dato publicado comparable" in cmp_["Yin et al."]["eco_verdict"]
 
 
-def test_la_energia_es_la_mayor_etapa_de_proceso_del_gwp(hier):
-    for name, r in hier["studies"].items():
+def test_la_energia_es_la_mayor_etapa_de_proceso_del_gwp_en_circula(hier):
+    for name, r in hier["studies"].items():           # resultado de CIRCULA; Benavente y Mendecka sin veredicto «Cumple»
         assert r["energy_top"] and r["pass_gwp"], name
         assert r["energy_share"] > 0.5, name
+    assert {r["gwp_cmp"] for r in hier["studies"].values()} == {"circula", "no_equiv", "estricto"}
 
 
-def test_gwp_por_t_de_mendecka_dentro_de_un_factor_3(hier):
+def test_gwp_por_t_de_mendecka_orden_de_magnitud_frente_al_rango_completo(hier):
     m = hier["mendecka_gwp"]
     assert len(m["rows"]) == 2 and 0.43 <= m["reduction"] <= 0.53
-    for r in m["rows"]:
-        assert 1 / V.GWP_FACTOR <= r["ratio"] <= V.GWP_FACTOR and r["pass"]
+    for r in m["rows"]:               # rango completo 0.468-1.024; sin veredicto «Cumple» ni extremo elegido a posteriori
+        assert (r["published_low"], r["published_high"]) == (0.468, 1.024) and r["same_order"] and "pass" not in r
+    assert m["rows"][0]["position"] == "dentro del rango publicado" and m["rows"][1]["position"].startswith("por debajo")
     assert m["without"] > m["with"]
 
 
@@ -70,6 +81,7 @@ def test_ranking_de_energia_es_robusto_al_factor_de_red(hier):
         assert all(s["energy_top"] for s in sw), name
     # la ecotoxicidad del efluente es > 90 % en todo el barrido para España y la UE; para Arabia Saudí (calor eléctrico)
     # lo es hasta 0.6 kg CO2-eq/kWh y baja a ~88-89 % con 0.7-0.8 (se informa en docs/VALIDACION.md, no se fuerza)
+    # (Yin queda fuera del criterio de robustez de la ecotoxicidad: no hay dato publicado comparable; se informa)
     for name, sw in hier["sweep"].items():
         if "Yin" in name:
             assert all(s["pass_eco"] for s in sw if s["grid"] <= 0.6)
@@ -115,6 +127,8 @@ def test_parametros_calibrados_y_su_estado():
     assert P["d1"]["value"] == 0.47 and P["d1"]["status"] == "calibrated" and not P["d1"]["verified"]
     assert "Urbanowska" in P["d1"]["source"] and "Mendecka" in P["d1"]["source"]
     assert (P["f_acids"]["value"], P["f_furans"]["value"], P["f_phenolics"]["value"]) == (0.90, 0.05, 0.05)
+    for k in ("f_acids", "f_furans", "f_phenolics"):        # informada por datos (literatura), no calibrada con un ajuste
+        assert P[k]["status"] == "literature" and "4-8 %" in P[k]["source"] and "3-piridinol" in P[k]["source"]
     assert P["f_furans"]["pm"] == 1.0 and P["f_phenolics"]["pm"] == 0.5
     assert P["e_tr_kWh_kgCOD"]["value"] == 1.2 and P["e_tr_kWh_kgCOD"]["pm"] == 0.7
     assert "0.33" in P["e_tr_kWh_kgCOD"]["source"] and "Lombardi" in P["e_tr_kWh_kgCOD"]["source"]
@@ -171,5 +185,5 @@ def test_main_escribe_validacion_md(tmp_path):
     assert V.main(out, fast=True, with_repro=False) == 0
     txt = out.read_text(encoding="utf-8")
     for s in ("## 1. Balances y proceso", "## 2. Jerarquía de etapas críticas", "## 3. LCCA", "## 4. Reproducibilidad",
-              "MAPE", "Gómez et al. (2019)", "Owsianiak et al. (2016)", "Golecha", "Wang", "indicativas"):
+              "MAPE", "validación cruzada", "independientes de d₁", "sin dato publicado comparable", "Gómez et al. (2019)", "Owsianiak et al. (2016)", "Golecha", "Wang", "indicativas"):
         assert s in txt, s

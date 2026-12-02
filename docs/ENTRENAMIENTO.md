@@ -20,7 +20,7 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
 | Corvalán et al. (2021) | Entrenamiento: composición del agua de proceso (ácido acético y fenol) y HTC frente a gasificación | Residuos urbanos; solo ReCiPe endpoint |
 | Gómez et al. (2019) | Entrenamiento: modelo base de Leiva-González; HHV y rendimiento a 220 °C | Sin la caracterización de las biomasas de entrada ni el tiempo de residencia |
 | Owsianiak et al. (2016) | Bibliografía | Los datos están en el material suplementario, que no está disponible |
-| Golecha & Gan (2016) | Entrenamiento: modelo de costo de transporte (tortuosidad, ida y vuelta, costo fijo) | Fuente de los 4.29 USD/t y 0.20 USD/t·km que usa Leiva-González |
+| Golecha & Gan (2016) | Entrenamiento: modelo de costo de transporte (tortuosidad, ida y vuelta, costo fijo) | Sus valores (4.29 USD/t y 0.20 USD/t·km) coinciden con los de Leiva-González, que cita la ref. [2] |
 | Wang et al. (2013) | Verificación cualitativa del reparto de costos | Biorrefinería FT, no HTC |
 | Taskhiri et al. (2019) | Factores de transporte (0.13 kg CO2-eq/t·km) y de gas natural (0.067 kg CO2-eq/MJ) | Fuente secundaria (ecoinvent) |
 | Pandey et al. (2019) | Rango de ER de la gasificación con aire (0.20–0.34) | Revisión |
@@ -29,16 +29,20 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
 
 1. **Densificación energética (d1).** ED = 1 + d1·(1 − Y_daf)^d2. Con d1 = 0.9, el modelo da ED = 1.40 frente a 1.197
    medido por Urbanowska (200 °C, 270 min) y 1.50 frente a 1.274 de Mendecka (260 °C, 180 min). Los dos estudios,
-   por separado, dan d1 ≈ 0.44 y 0.50. **Nuevo valor: d1 = 0.47** (validación cruzada dejando un estudio fuera:
-   error en ED de ~2.4 %). Hay que comprobar que la comprobación de coherencia energética del líquido siga
-   pasando.
+   por separado, dan d1 ≈ 0.44 y 0.50. **Nuevo valor: d1 = 0.47**. Validación cruzada con n = 2 (cada estudio predicho con el d1 del otro): +2.2 % y −2.5 % en
+   la ED daf con la que se determinó d1 (+2.0 % y −3.3 % en ED_db, base seca, que es la de los HHV publicados). **d1 está
+   determinado con 2 puntos, uno de ellos fuera del dominio (260 °C, 180 min; log R0 ≈ 7.0)**, así que la validación
+   cruzada no equivale a una validación independiente. Hay que comprobar que la comprobación de coherencia energética del
+   líquido siga pasando.
 2. **Especiación de los orgánicos del efluente.** Los compuestos medidos (Urbanowska: ácido acético 0.65 g/L,
    fenoles 0.035 g/L, sin furanos; Corvalán: ácido acético 29.07 kg/t, fenol 1.95 kg/t) muestran que dominan los
    ácidos y que los fenólicos son ~5–6 %. **Nuevo valor: ácidos 0.90, furanos 0.05, fenólicos 0.05**, con ±100 %
-   en los furanos y ±50 % en los fenólicos dentro de Monte Carlo. El supuesto de Mendecka (solo fenol y furfural)
-   queda como escenario pesimista documentado.
+   en los furanos y ±50 % en los fenólicos dentro de Monte Carlo. Estado `literature` (informado por datos), **no
+   `calibrated`**: no hay un ajuste. Limitación: los compuestos identificados son solo ≈ 4–8 % de la DQO (> 90 % no
+   identificada) y la hidroxiacetona y el 3-piridinol (38 % de lo cuantificado por Urbanowska) no entran en la especiación. El
+   supuesto de Mendecka (solo fenol y furfural) queda como escenario pesimista documentado.
 3. **Transporte (Golecha & Gan, 2016).** Costo = FC + β·τ·d·k_rt, con FC = 4.29 USD/t, β = 0.20 USD/t·km, tortuosidad
-   τ = 1.35 y k_rt = 2 (ida y vuelta: β se aplica a los km recorridos). Las emisiones usan t·km de ida (τ·d),
+   τ = 1.35 y k_rt = 2 (ida y vuelta: β se aplica a los km recorridos); d es la distancia de entrada EN LÍNEA RECTA y τ la convierte en distancia por carretera. Las emisiones usan t·km de ida (τ·d),
    porque los factores de t·km de las bases de datos ya incluyen el retorno vacío. El caso Leiva-González usa
    τ = 1 y k_rt = 1, que reproduce sus 4.29 + 0.20 × 300 = 64.29 USD/t.
 4. **Factores de segundo plano.** Camión: 0.13 kg CO2-eq/t·km. Gas natural: 0.067 kg CO2-eq/MJ. Ambos de Taskhiri
@@ -51,14 +55,22 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
 
 ## 3. Las cuatro verificaciones
 
-1. **Balances de masa y energía (meta: MAPE < 10 %).** Se comparan el rendimiento másico, el HHV (o ED), el
-   rendimiento energético y la humedad de la torta con Urbanowska (200 °C) y Mendecka (260 °C, ancla), dejando un
-   estudio fuera en cada ajuste. Con Gómez (2019) y Owsianiak (2016) no se puede hacer: falta la caracterización
+1. **Balances de masa y energía (meta: MAPE < 10 %).** Se informan POR SEPARADO: (i) la validación cruzada de la ED
+   (n = 2: cada estudio con el d1 del otro, ED_db frente al cociente de HHV en base seca) y (ii) las métricas
+   independientes de d1 (rendimiento másico Y_db de Mendecka, a 260 °C, y humedad de la torta de Urbanowska). El
+   rendimiento energético EY = Y·ED se quita del MAPE (doble conteo de Y y ED). Con Gómez (2019) y Owsianiak (2016) no se puede hacer: falta la caracterización
    de entrada y los datos están en el material suplementario o en la tesis de Carrasco (2018).
 2. **Jerarquía de etapas críticas.** Se reproduce cada estudio en condiciones equivalentes dentro del dominio, con la
-   red eléctrica de su país (España, UE/Italia, Arabia Saudí; factores indicativos). Se verifica que (a) para el
-   GWP domina la energía térmica o eléctrica del reactor y del secado, si el calor es externo; y (b) para la
-   ecotoxicidad domina la purga líquida (> 90 %). También se comprueba el orden de magnitud del GWP por t.
+   red eléctrica de su país (España, UE/Italia, Arabia Saudí; factores indicativos). (a) Ecotoxicidad: CIRCULA da > 90 % por
+   la purga líquida en los tres, pero solo se compara con lo publicado cuando el mecanismo es el mismo. **Mendecka** (> 99 %
+   por fenol y furfural) es la única comparación estricta («Cumple»). **Benavente** reporta 99 % por metales (Zn y Cu), que
+   CIRCULA no modela: «coincide en magnitud, mecanismo distinto», no comparable estricto. **Yin** atribuye su ecotoxicidad
+   (mínima) a emisiones directas de CO del HTC (p. 9) y no inventaría el líquido: «sin dato publicado comparable», y queda
+   fuera del criterio de robustez del barrido. (b) GWP: que la energía del reactor y del secado domine es un resultado de
+   CIRCULA bajo su supuesto de calor externo; para Benavente no se puede presentar como «Cumple» frente a lo publicado (en
+   T.3 la electricidad del HTC es 8.3 % del GWP y el calor lo cubre sobre todo el incinerador, p. 2646). (c) El GWP por t de
+   Mendecka se compara solo en orden de magnitud con el rango completo (0.468–1.024), sin veredicto: Mendecka calienta con
+   pellets de madera / hidrochar (biomasa) y CIRCULA con gas natural.
 3. **LCCA.** CIRCULA reproduce la Ec. 23 de Golecha & Gan con ρ = δ = 0 (diferencia de 0.00 %) y se compara el
    costo unitario de transporte. Se informa el reparto de CAPEX anualizado, electricidad y acopio frente a Wang et
    al. (2013) como verificación cualitativa (materia prima + capital ≈ 80 % del costo), en USD.
@@ -72,8 +84,9 @@ del selector en `circula/cases.py`, las verificaciones en `circula/verificacion.
 umbrales en `tests/test_verificacion.py`. Los resultados están en [VALIDACION.md](VALIDACION.md) y la ficha de cada caso en
 [CASOS.md](CASOS.md). Aclaraciones surgidas al implementar:
 
-- **ED y d₁.** ED se compara con el cociente de HHV publicado (23.63/19.74 y 27.82/21.83) con la ED daf del modelo, que es con lo
-  que se calibró d₁; el rendimiento másico de Mendecka se compara en base seca con las cenizas retenidas (`Y_db`).
+- **ED y d₁.** d₁ se determinó con la ED daf del modelo frente al cociente de HHV publicado (23.63/19.74 y 27.82/21.83); la validación
+  cruzada se informa en base seca (`ED_db`, con las cenizas retenidas), la de los HHV publicados, y también en daf. El rendimiento másico
+  de Mendecka se compara en base seca (`Y_db`). El HHV del digestato de Urbanowska está en base seca (coherente con su LHV).
 - **Ec. 23 de Golecha y Gan.** El coeficiente 1.33 del artículo es el redondeo de 4/3: la diferencia es 0.00 % frente a 4/3 y
   0.25 % frente al 1.33 literal (`VALIDACION.md` §3.1).
 - **Condiciones de los casos de un solo punto.** Urbanowska y Benavente fijan los seis rangos a un punto; el «frente» tiene una
@@ -89,15 +102,15 @@ contraste por su cuenta.
 
 | Estudio | Cifra | Resultado |
 |---|---|---|
-| Urbanowska (2020), Tabla 1, p. 5 | 91.34, 59.67, 63.6, 8.1, 19.74, C/H/O 44.63/6.99/44.52 (crudo); 51.32, 9.7, 23.63 (tras HTC) | coincide; la base del HHV no se declara |
-| Urbanowska (2020), pp. 3 y 5 | 270 min (p. 3) y 150 min (p. 5); agua/biomasa seca 12:1 (p. 3) | coincide; **el HTC se hizo con digestato SECO y agua destilada** (p. 3) |
-| Urbanowska (2020), Tabla 2, p. 6 y Fig. 3, p. 7 | DQO 31 650 mg/L, N-NH4 700 mg/L, pH 6.3; ácido acético ~0.65, hidroxiacetona ~0.16, 3-piridinol ~0.26, fenol ~0.005, guayacol ~0.03 g/L; UF de 10 kDa hasta 30 % | coincide |
-| Benavente (2017), Tabla 4, p. 2642 | T.3.225: calor consumido 2.01 MJ/kg, electricidad consumida 0.03 kWh/kg | coincide; el calor total incluye el secado (T.1 sin HTC: 3 MJ/kg) |
-| Benavente (2017), p. 2637 y p. 2644 | «> 65 %» de agua; 99 % de la ecotoxicidad por los metales Zn y Cu del líquido; electricidad del HTC 8.3 % del GWP | coincide (el 99 % es de metales, que CIRCULA no modela) |
+| Urbanowska (2020), Tabla 1, p. 5 | 91.34, 59.67, 63.6, 8.1, 19.74, C/H/O 44.63/6.99/44.52 (crudo); 51.32, 9.7, 23.63 (tras HTC) | coincide; el HHV es en base seca (coherente con el LHV: 5.93 frente a 5.97 y 9.54 frente a 9.63) |
+| Urbanowska (2020), pp. 3, 5 y 7 | 270 min (p. 3 y p. 7); agua/biomasa seca 12:1 (p. 3) | coincide; los 150 min de la p. 5 son de OTRO estudio (ref. [12]); **el HTC se hizo con digestato SECO y agua destilada** (p. 3) |
+| Urbanowska (2020), Tabla 2, p. 6 y Fig. 3, p. 7 | DQO 31 650 mg/L, COD 15 281 mg C/L, N-NH4 700 mg/L, pH 6.3; ácido acético ~0.65, hidroxiacetona ~0.16, 3-piridinol ~0.26, fenol ~0.005, guayacol ~0.03 g/L; UF de 10 kDa hasta 30 % | coincide |
+| Benavente (2017), Tabla 4, p. 2642 | T.3.225: calor consumido 2.01 MJ/kg, electricidad consumida 0.03 kWh/kg | coincide; el artículo no declara si los 2.01 MJ/kg incluyen el secado (se comparan las dos interpretaciones) |
+| Benavente (2017), p. 2637 y p. 2644 | «> 65 %» de agua; 99 % de la ecotoxicidad por los metales Zn y Cu del líquido; electricidad del HTC 8.3 % del GWP | coincide (el 99 % es de metales, que CIRCULA no modela; en T.3 la energía no domina el GWP: la electricidad del HTC es 8.3 %) |
 | Benavente (2017), Tabla 3, p. 2641 | «recuperación de calor 56 %» | **no coincide con el uso del diseño**: es la eficiencia de recuperación de calor de referencia del incinerador (SA3), no un ε del HTC |
-| Mendecka (2020), Tablas 2 y 3, p. 5508 | C/H/N/O 52.47/6.25/1.53/36.75; HHV 21.83 y 27.82; SY 0.422; 260 °C, 180 min, 1:6 | coincide (las dos tablas están en la p. 5508, no en la 5509) |
+| Mendecka (2020), Tablas 2 y 3, p. 5508 | C/H/N/O 52.47/6.25/1.53/36.75; HHV 21.83 y 27.82; SY 0.422; 260 °C, 180 min, 1:6 | coincide (las dos tablas, con los HHV en la Tabla 2, están en la p. 5508, no en la 5509) |
 | Mendecka (2020), p. 5513 | GWP 0.468–1.024 kg CO2-eq/kg OP | coincide; es el rango sobre 260–305 °C y con/sin recuperación, sin asignar extremos a escenarios |
-| Golecha y Gan (2016), Tabla 2, p. 325 y Ec. 23, p. 326 | FC 4.29 USD/t, β 0.20, τ₀ 1.35; VTC = 1.33·τ₀·β·R(1−ρR)/(1−δR) | coincide |
+| Golecha y Gan (2016), Tabla 2 y Ec. 23, p. 325 | FC 4.29 USD/t, β 0.20, τ₀ 1.35; VTC = 1.33·τ₀·β·R(1−ρR)/(1−δR) | coincide |
 | Taskhiri (2019), Tabla 7, p. 309 | camión 0.13 kg CO2-eq/t·km, gas natural 0.067 kg CO2-eq/MJ | coincide |
 | Lombardi (2023), Tabla 1, p. 186 | hidrochar 450/430/422, 408/403/368, 384 kg/t | coincide |
 | Corvalán (2021), inventario (p. 30 del PDF) | acético 29.07 kg, fenol 1.95 kg, DQO 444.6 kg por t | coincide (la extracción decía p. 31–32) |

@@ -223,11 +223,13 @@ def test_urbanowska_punto_unico_y_datos_del_articulo():
     assert abs(props["C_pct"] - 44.63 * daf) < 1e-6 and abs(props["N_pct"] + props["S_pct"] - 3.86 * daf) < 1e-6
     assert not c["verified"] and c["tolerance"] > 1
     notes = " ".join(c["scope_notes"])
-    for s in ("270 min en la p. 3 y 150 min en la p. 5", "log R₀ = 5.38", "30 % de la DQO", "supone seca"):
+    for s in ("270 min (p. 3 y p. 7)", "150 min de la p. 5 son de otro estudio", "log R₀ = 5.38", "30 % de la DQO", "en base seca"):
         assert s in notes, s
+    assert "DISCREPANCIA" not in str(c["provenance"]) and "5.14" not in str(c)
     tm = {r["key"]: r for r in c["reported"]}
     assert (tm["hhv_char"]["value"], tm["cake_moisture"]["value"], tm["cod_purge"]["value"]) == (23.63, 51.32, 31650.0)
-    assert tm["nh4_purge"]["like_for_like"] is False
+    assert tm["nh4_purge"]["like_for_like"] is False and tm["doc_purge"]["like_for_like"] is False
+    assert tm["doc_purge"]["value"] == 15281.0
     out = pipeline.Session().run(_fast_cfg("urbanowska2020"))
     assert any("Punto de operación único" in w for w in out["warnings"])
     assert not any("degenerado" in w for w in out["warnings"])
@@ -243,6 +245,11 @@ def test_benavente_metricas_de_jerarquia_y_veredicto():
     assert rows["ecotox_effluent_share"]["within"] is True and rows["ecotox_effluent_share"]["circula"] >= 0.99
     assert rows["gwp_top_stage"]["within"] is True and rows["gwp_top_stage"]["circula"] == 1.0
     assert rows["gwp_top_stage"]["detail"] and rows["ecotox_effluent_share"]["ratio"] is None
+    # las dos métricas de jerarquía son informativas (no equivalentes): el 99 % es por metales y T.3 no dice que domine la energía
+    assert rows["gwp_top_stage"]["like_for_like"] is False and rows["ecotox_effluent_share"]["like_for_like"] is False
+    assert c["tolerance"] == 2.5 and rows["elec_consumed"]["tolerance"] == 3
+    assert out["validation"]["n_total"] == 2 and out["validation"]["n_total_all"] == 5
+    assert "mecanismo distinto" in rows["ecotox_effluent_share"]["equivalence"]
     assert rows["heat_consumed"]["unit"] == "MJ/kg" and rows["elec_consumed"]["unit"] == "kWh/kg"
     t5 = out["tables"]["table5_validation"]
     assert "Comparison" in t5["columns"] and any("stage ranked first" in str(r) for r in t5["rows"])
