@@ -270,8 +270,11 @@ PARAMS = {
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
     "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE),
-    "maintenance_frac": _p(0.03, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
-                           f"{MODELO} §8", verified=True),
+    "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
+                           "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, Tabla 3 (p. 6): 5 % del ISBL; "
+                           "Conversano et al. (2026), Biomass Bioenergy 209:108904, Tabla 5 (p. 6): O&M 5 % del TPC. "
+                           "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
+                           "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
                     verified=True),
     "install_factor": _p(2.0, "-", "Factor de instalación (equipo entregado a instalado)",

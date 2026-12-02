@@ -237,3 +237,9 @@ def test_residuo_humedo_se_carboniza_tal_cual():
     R2 = model.evaluate(X, p2, with_lca_lcca=False)
     assert not R2["wet_feed_adjusted"].any()
     assert np.array_equal(R2["water_ratio_eff"], X[:, 2]) and np.array_equal(R2["water_recycle_eff"], X[:, 4])
+
+
+def test_mantenimiento_de_literatura():
+    from circula import catalog
+    m = catalog.PARAMS["maintenance_frac"]
+    assert m["value"] == 0.05 and m["status"] == "literature" and not m["verified"]

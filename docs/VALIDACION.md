@@ -167,7 +167,7 @@ Rendimiento: 1 de 4 valores publicados caen dentro de la banda (digestato); poda
 | MAPE de la tendencia de Lombardi (n = 16) | 7.3 % | 7.3 % | 7.3 % |
 | Banda de Owsianiak, HHV de pellets dentro (H = 6 % / H 5.5-6.5 %), 4 residuos | 0 de 4 / 1 de 4 | 2 de 4 / 3 de 4 | 3 de 4 / 3 de 4 |
 
-Casos y ejemplo (modelo actual → techo con k = 1). **Ejemplo por defecto** (`config_ejemplo.json`): LCC del compromiso 119.3 → 111.7 USD/t, GWP horario 84.9 → 67.3, ecotoxicidad 538.6 → 443.9, rendimiento energético 0.788 → 0.843, soluciones del frente de Pareto 684 → 782, temperatura del compromiso 180 °C en ambos. `leiva2025`: LCC 204.9 → 197.6, GWP 462.7 → 446.0, EY 0.721 → 0.776, frente 90 → 132. `urbanowska2020`: HHV del hidrochar 23.84 → 24.51 (publicado 23.63; razón 1.01 → 1.04), LCC 837.0 → 838.6, EY 0.592 → 0.608. `benavente2017`: HHV a 225 °C 30.24 → 27.61 (publicado 27.87; razón 1.09 → 0.99), LCC 66.7 → 65.7, GWP 104.0 → 103.8, EY 0.562 → 0.513. Los balances cierran en los cuatro. En los 9 residuos del catálogo y todo el dominio (500 puntos aleatorios + 64 vértices por residuo) la coherencia del HHV del líquido, los elementos del líquido, HHV_liq y EY no tienen violaciones, el cierre elemental es < 3e-14 %, ED queda en 1.07-1.40 y el HHV daf máximo del hidrochar es 29.5 MJ/kg (< 32.6; C_c ≤ C_char_max por construcción).
+Casos y ejemplo (modelo actual → techo con k = 1; cifras con el catálogo vigente al hacer el experimento, antes de los lotes de catálogo 2-4). **Ejemplo por defecto** (`config_ejemplo.json`): LCC del compromiso 119.3 → 111.7 USD/t, GWP horario 84.9 → 67.3, ecotoxicidad 538.6 → 443.9, rendimiento energético 0.788 → 0.843, soluciones del frente de Pareto 684 → 782, temperatura del compromiso 180 °C en ambos. `leiva2025`: LCC 204.9 → 197.6, GWP 462.7 → 446.0, EY 0.721 → 0.776, frente 90 → 132. `urbanowska2020`: HHV del hidrochar 23.84 → 24.51 (publicado 23.63; razón 1.01 → 1.04), LCC 837.0 → 838.6, EY 0.592 → 0.608. `benavente2017`: HHV a 225 °C 30.24 → 27.61 (publicado 27.87; razón 1.09 → 0.99), LCC 66.7 → 65.7, GWP 104.0 → 103.8, EY 0.562 → 0.513. Los balances cierran en los cuatro. En los 9 residuos del catálogo y todo el dominio (500 puntos aleatorios + 64 vértices por residuo) la coherencia del HHV del líquido, los elementos del líquido, HHV_liq y EY no tienen violaciones, el cierre elemental es < 3e-14 %, ED queda en 1.07-1.40 y el HHV daf máximo del hidrochar es 29.5 MJ/kg (< 32.6; C_c ≤ C_char_max por construcción).
 
 **Decisión: NO se adopta; el modelo queda como está.** Mejora las métricas independientes (8.6 → 5.1 %, sobre todo el HHV de Benavente) y no rompe balances, pero **empeora la validación cruzada 4.4 puntos (2.6 → 7.0 %), por encima de los ~2 permitidos**. La causa: con la forma saturante los dos puntos de calibración piden valores muy distintos de `a` (0.94 frente a 1.56; cociente 1.66, frente a 1.14 de d₁ del modelo actual), porque Mendecka (260 °C, fuera del dominio) tiene una densificación mayor a un rendimiento solo algo menor, algo que una curva cóncava con techo no reproduce con un único `a`. El resultado es robusto al techo elegido (HHV_max = 30 → a = 2.10, VC 8.2 %, independientes 4.7 %; HHV_max = 35 → a = 0.93, VC 6.4 %, independientes 5.3 %), y la ganancia en independientes se apoya en un solo residuo (Benavente, n = 3) con la reserva HHV/LHV. Una reevaluación necesitaría un tercer punto de calibración dentro del dominio (HHV de entrada y de hidrochar a 180-250 °C y 30-60 min). Reproducible con `python docs/entrenamiento/experimento_ed_techo.py` (no modifica el modelo).
 
@@ -235,17 +235,17 @@ Caso Leiva-González et al. (2025): τ = 1, sin retorno, 300 km → 64.29 USD/t 
 
 ### 3.2 Reparto del LCC del ejemplo frente a Wang et al. (2013)
 
-Ejemplo = configuración por defecto, solución de compromiso (T = 180 °C, t = 30 min, η_tr = 0.92); LCC = 168.4 USD por t de residuo seco. Wang et al. (Fig. 10, p. 74, REVISAR; biorrefinería FT, no HTC): materia prima 47 %, capital 33 %, catalizador 11 %, mantenimiento 7 %, vapor 2 %. Verificación cualitativa: materia prima + capital ≥ 50 % del LCC; informativa (otra tecnología, otro horizonte: 20 años frente al CAPEX anualizado de CIRCULA).
+Ejemplo = configuración por defecto, solución de compromiso (T = 180 °C, t = 30 min, η_tr = 0.92); LCC = 179.2 USD por t de residuo seco. Wang et al. (Fig. 10, p. 74, REVISAR; biorrefinería FT, no HTC): materia prima 47 %, capital 33 %, catalizador 11 %, mantenimiento 7 %, vapor 2 %. Verificación cualitativa: materia prima + capital ≥ 50 % del LCC; informativa (otra tecnología, otro horizonte: 20 años frente al CAPEX anualizado de CIRCULA).
 
 | Componente de CIRCULA | USD por UF | % del LCC | Referencia de Wang et al. |
 |---|---|---|---|
-| CAPEX anualizado | 52.73 | 31.3 | capital 33 % |
-| Acopio + transporte (residuo) | 27.13 | 16.1 | materia prima 47 % |
-| Electricidad | 31.57 | 18.7 | (no desglosada) |
-| O&M (mano de obra + mantenimiento) | 21.61 | 12.8 | mantenimiento 7 % (solo) |
-| Otros (agua, calor externo, reactivos, cenizas) | 35.34 | 21.0 | catalizador 11 %, vapor 2 % |
+| CAPEX anualizado | 52.59 | 29.3 | capital 33 % |
+| Acopio + transporte (residuo) | 27.13 | 15.1 | materia prima 47 % |
+| Electricidad | 32.46 | 18.1 | (no desglosada) |
+| O&M (mano de obra + mantenimiento) | 30.57 | 17.1 | mantenimiento 7 % (solo) |
+| Otros (agua, calor externo, reactivos, cenizas) | 36.45 | 20.3 | catalizador 11 %, vapor 2 % |
 
-Materia prima + capital = 47.4 % del LCC (mantenimiento solo: 8.0 %). Veredicto cualitativo (≥ 50 %): **No cumple**; informativo.
+Materia prima + capital = 44.5 % del LCC (mantenimiento solo: 12.6 %). Veredicto cualitativo (≥ 50 %): **No cumple**; informativo.
 
 ## 4. Reproducibilidad
 
@@ -254,14 +254,14 @@ Resuelta: con seed = 42, la aplicación web y `reproduce_analysis.py --estricto`
 ```
 CIRCULA 0.1.0; el análisis original usó la versión 0.1.0 y la semilla 42.
 Resumen de la reproducción:
-  Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9): OK; 610 soluciones del frente, compromiso y caso base
+  Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9): OK; 519 soluciones del frente, compromiso y caso base
   Nivel 2 (Monte Carlo n = 2000 y Spearman, tol. 1e-6): OK
   Modo estricto (identidad, diferencia relativa máxima admitida 1e-12):
     Frente de Pareto: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Compromiso TOPSIS: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Intervalos de Monte Carlo: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Sensibilidad de Spearman: diferencia máxima 0.00 % (0.0e+00 relativa) OK
-  Nivel 3 estricto (reejecución idéntica de NSGA-II): OK; 610 soluciones guardadas, 610 reproducidas.
+  Nivel 3 estricto (reejecución idéntica de NSGA-II): OK; 519 soluciones guardadas, 519 reproducidas.
 RESULTADO: reproducción correcta.
 ```
 
