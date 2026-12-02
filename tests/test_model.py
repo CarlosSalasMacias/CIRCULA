@@ -140,11 +140,11 @@ def test_traci_2_2_y_especiacion_ecotox():
     assert cf["ECOTOX"]["cf"]["phenol"] == float(rows["PHENOL"]["ECOTOX_freshwater_emission_CTUe_kg"])
     assert cf["SMOG"]["cf"]["NOx"] == float(rows["NITROGEN OXIDES"]["SMOG_kgO3eq_kg"])
     assert cf["PM"]["cf"]["SO2"] == float(rows["SULFUR DIOXIDE"]["PM_kgPM25eq_kg"])
-    assert all(v for c in ("GWP", "AP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
+    assert all(v for c in ("GWP", "AP", "EP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
     ep = {r["circula_key"]: float(r["EP_kgNeq_kg"]) for r in csv.DictReader(
-        open(Path(__file__).resolve().parents[1] / "docs/data/useeio_traci21_ep_subset.csv"))}
+        open(Path(__file__).resolve().parents[1] / "docs/data/traci_2_1_ep_subset.csv"))}
+    assert set(ep) == set(cf["EP"]["cf"])
     assert all(cf["EP"]["cf"][k] == v and cf["EP"]["verified"][k] for k, v in ep.items())
-    assert not cf["EP"]["verified"]["COD_water"]     # DQO: sin fuente primaria en los archivos recibidos
     p = _setup()[1]
     assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
     mix = 0.90 * 49.839125665778596 + 0.05 * 386.8174421197062 + 0.05 * 933.0530804389432

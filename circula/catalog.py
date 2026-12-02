@@ -438,15 +438,14 @@ TRACI = {
     "AP": {"unit": "kg SO2-eq/kg", "source": _T_SRC, "cf": {"SO2": 1.0, "NOx": 0.7, "NH3": 1.88},
            "verified": {"SO2": True, "NOx": True, "NH3": True}},
     "EP": {"unit": "kg N-eq/kg",
-           "source": ("Factores de TRACI 2.1 (Bare, 2012) verificados en la compilación de la EPA «Elementary Flows "
-                      "and LCIA Characterization Factors for USEEIO» (Ingwersen y Garvey; hoja «AllElemFlows&CFs», "
-                      "columna «Eutrophication-EP»: nitrogen oxides fila 1028, ammonia/air fila 203, Nitrogen/water "
-                      "fila 1026, Phosphorus/water fila 1156). DQO: no figura en esa compilación ni en TRACI 2.2 "
-                      "(fila «CHEMICAL OXYGEN DEMAND» sin factor), PENDIENTE: verificar contra el manual de TRACI 2.1. "
-                      "TRACI 2.2 sustituye esta categoría por factores espaciales de agua dulce y marina (Henderson "
-                      "et al., 2021; docs/entrenamiento/08_inl_bfl_traci.md)"),
+           "source": ("TRACI 2.1 (U.S. EPA; Bare, 2012, EPA/600/R-12/554), hoja oficial traci_2_1_2014_dec_10_0.xlsx "
+                      "(epa.gov/sites/default/files/2015-12/), hoja «Substances», columnas «Eutrophication Air/Water»: "
+                      "PHOSPHORUS fila 2, NITROGEN 6, AMMONIA 8, NITROGEN OXIDES 11, CHEMICAL OXYGEN DEMAND 15; "
+                      "docs/data/traci_2_1_ep_subset.csv. Coinciden con la compilación USEEIO de la EPA. TRACI 2.2 "
+                      "sustituye esta categoría por factores espaciales (Henderson et al., 2021; "
+                      "docs/entrenamiento/08_inl_bfl_traci.md)"),
            "cf": {"NOx": 0.04429, "NH3": 0.1186, "N_water": 0.9864, "P_water": 7.29, "COD_water": 0.05},
-           "verified": {"NOx": True, "NH3": True, "N_water": True, "P_water": True, "COD_water": False}},
+           "verified": {"NOx": True, "NH3": True, "N_water": True, "P_water": True, "COD_water": True}},
     "SMOG": {"unit": "kg O3-eq/kg", "source": f"{_T_SRC}; NOx = fila «NITROGEN OXIDES» (NO2: 16.85)",
              "cf": {"NOx": 24.793589743589738, "CO": 0.05562230769230769, "CH4": 0.014379487179487182},
              "verified": {"NOx": True, "CO": True, "CH4": True}},

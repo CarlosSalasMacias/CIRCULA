@@ -1,5 +1,0 @@
-substance,compartment,EP_kgNeq_kg,source_sheet,source_row,circula_key
-nitrogen oxides,air,0.04429,AllElemFlows&CFs,1028,NOx
-ammonia,air,0.1186,AllElemFlows&CFs,203,NH3
-Nitrogen,water,0.9864,AllElemFlows&CFs,1026,N_water
-Phosphorus,water,7.29,AllElemFlows&CFs,1156,P_water

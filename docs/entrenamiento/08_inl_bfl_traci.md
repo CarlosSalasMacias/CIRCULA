@@ -2,7 +2,7 @@
 
 22 archivos recibidos el 2026-12-02 (tres son copias idénticas, md5 28db0ed9…, del Excel de eutrofización
 espacial). Cifras literales; la extracción de los Excel se hizo con un script (filas y columnas indicadas) y queda en
-`docs/data/useeio_traci21_ep_subset.csv` y `docs/data/bfl_residuos_subset.csv`.
+`docs/data/traci_2_1_ep_subset.csv` y `docs/data/bfl_residuos_subset.csv`.
 
 ## 1. Qué aporta cada archivo
 
@@ -27,7 +27,13 @@ espacial). Cifras literales; la extracción de los Excel se hizo con un script (
 | NH3 (aire) | 0.12 | 0.1186 (203) | verificado; **corrige el redondeo** |
 | N (agua) | 0.986 | 0.9864 (1026) | verificado |
 | P (agua) | 7.29 | 7.29 (1156) | verificado |
-| DQO (agua) | 0.05 | no figura | pendiente: hace falta el manual de TRACI 2.1 (Bare, 2012) |
+| DQO (agua) | 0.05 | no figura | verificado en la hoja oficial de TRACI 2.1 (abajo) |
+
+**Fuente primaria (añadida después):** el manual de TRACI 2.1 (`P100HN53.pdf`, EPA/600/R-12/554) describe el
+método pero no tabula los factores; remite a la hoja de cálculo. La hoja oficial `traci_2_1_2014_dec_10_0.xlsx`
+(descargada de epa.gov/sites/default/files/2015-12/, SHA-256 98babad8abaa7506…; hoja «Substances», columnas G-H)
+da los cinco valores: PHOSPHORUS fila 2 (7.29), NITROGEN fila 6 (0.9864), AMMONIA fila 8 (0.1186), NITROGEN OXIDES
+fila 11 (0.04429) y CHEMICAL OXYGEN DEMAND fila 15 (0.05). Los cinco factores de EP quedan verificados.
 
 Los cambios de NOx y NH3 no alteran `docs/VALIDACION.md` (regenerado sin diferencias).
 
