@@ -305,3 +305,19 @@ def test_gallinaza_pandey_y_densidad_bernhart():
     assert pr["bulk_density_kg_m3"] == round((546 + 533) / 2)       # Bernhart y Fasina (2009)
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "poultry_manure", "overrides": {}}})
     assert [k for t, k, *_ in items if t == "residuo"] == ["poultry_manure.moisture_pct"]
+
+
+def test_estiercol_bovino_maglinao_y_humedad_shen():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["cattle_manure"]["props"]
+    # Maglinao et al. (2015), Tabla 1 (b.s.); Shen et al. (2015), Tabla 1: humedad de 139 muestras de vacuno de carne
+    assert (pr["ash_pct"], pr["VM_pct"], pr["FC_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"],
+            pr["HHV_MJ_kg"], pr["moisture_pct"]) == (29.80, 59.05, 11.15, 35.40, 5.04, 1.79, 0.40, 15.93, 75.66)
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    # Shen (carne, media ± DE): la composición de Maglinao cae dentro de 1 DE
+    for k, (m, sd) in {"ash_pct": (22.64, 11.88), "C_pct": (37.64, 6.16), "H_pct": (5.26, 1.12),
+                       "N_pct": (2.16, 0.64), "S_pct": (0.59, 0.28), "VM_pct": (64.58, 8.14)}.items():
+        assert abs(pr[k] - m) <= sd, k
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cattle_manure", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == ["cattle_manure.bulk_density_kg_m3"]

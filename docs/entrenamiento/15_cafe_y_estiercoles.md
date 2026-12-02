@@ -69,4 +69,4 @@ Energy* 160:108-119 (139 muestras de vacuno de carne y 217 de lechero, China; hu
 (2015), *Energy Convers. Manag.* 105:578-587 (próximo, elemental y HHV completos); Sweeten et al. (2003), *Fuel*
 82:1167-1182; Wang et al. (2011), *Biomass Bioenergy* 35:171-178 (estiércol fresco, 70.7 %).
 
-Estiércol bovino: sigue indicativo; hacen falta esas fuentes primarias.
+Estiércol bovino: resuelto en el lote 9 con Maglinao, Shen y Wang (`16_estiercol_bovino.md`).

@@ -385,8 +385,16 @@ FEEDSTOCKS = {
                              "19:989-1004, doi:10.1080/00908319708908904, Tablas 1-2 (p. 994; 8.68-10.44 % y 86-114 "
                              "kg/m3). docs/entrenamiento/13_cascarillas.md y 14_cacao_y_arroz.md"),
                      verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
-    "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 70.0, 66.0, 12.0, 22.0,
-                         38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
+    "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 75.66, 59.05, 11.15, 29.80,
+                         35.40, 5.04, 27.57, 1.79, 0.40, 400.0, hhv=15.93,
+                         source=("Maglinao, Capareda y Nam (2015), Energy Convers. Manag. 105:578-587, doi:10.1016/"
+                                 "j.enconman.2015.08.005, Tabla 1 (p. 581; vacuno de carne, Texas; n = 3; b.s.; ASTM E1755, "
+                                 "D3175, D5373, D4239; HHV ASTM D5865, Parr 6200; FC y O por diferencia, O 27.58 → 27.57 "
+                                 "para cerrar a 100). Humedad del estiércol fresco 75.66 ± 7.82 % (139 muestras de vacuno de "
+                                 "carne): Shen et al. (2015), Appl. Energy 160:108-119, doi:10.1016/j.apenergy.2015.09.034, "
+                                 "Tabla 1 (p. 111), cuyas medias corroboran la composición dentro de 1 DE. Densidad "
+                                 "pendiente. docs/entrenamiento/16_estiercol_bovino.md"),
+                         verified_props=_BFL_COMP + ["moisture_pct"]),
     "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 69.6, 16.1, 14.3,
                           42.72, 5.5, 32.91, 3.93, 0.64, 540.0, hhv=18.0,
                           source=("Pandey et al. (2019), Sustainability 11:2533, doi:10.3390/su11092533, Tabla 1 (p. 4; "
