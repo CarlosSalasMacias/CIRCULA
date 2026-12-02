@@ -193,8 +193,11 @@ PARAMS = {
                    "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; pino torrefactado 0.52 frente a 0.66 en lecho fluidizado; "
                    "Kulkarni et al., 2016, Renew. Energy 93:460-468, doi:10.1016/j.renene.2016.03.006, Tabla 5). Límite superior, "
                    "con vapor y calor externo: hidrochar de álamo frente a crudo, pendiente 0.25-0.77 (Zeng et al., 2021, "
-                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2) (docs/entrenamiento/21_cge_aire.md, "
-                   "22_hidrochar_vs_crudo.md)",
+                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2). Con torrefacción húmeda y vapor en un ensayo limitado por la cinética "
+                   "(0.5 g, 30 min, horno eléctrico), la CGE sube 5-8 puntos a 900 °C con ED de solo 1.02-1.04, por "
+                   "reactividad y no por densificación: pendiente aparente de 1.9-9.1, fuera de este modelo (Fan et al., "
+                   "2017, Energy Fuels 31(12):13647-13654, doi:10.1021/acs.energyfuels.7b01785, Tablas 1 y 3). "
+                   "docs/entrenamiento/21_cge_aire.md y 22_hidrochar_vs_crudo.md",
                    1.0),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
     "CGE_max": _p(0.70, "-", "CGE máxima", "Maximum CGE",
