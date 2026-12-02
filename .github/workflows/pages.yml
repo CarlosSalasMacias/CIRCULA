@@ -38,6 +38,9 @@ jobs:
           mkdir _site
           cp -r index.html css js circula docs .nojekyll _site/
           find _site -name __pycache__ -type d -prune -exec rm -rf {} +
+          # Cada despliegue lleva el commit en las URL de app.js, worker.js y style.css: el navegador no reutiliza
+          # una interfaz en caché con un paquete Python nuevo (ModuleNotFoundError al añadir módulos).
+          sed -i "s/?v=[0-9.]*\"/?v=${GITHUB_SHA::7}\"/g" _site/index.html _site/js/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

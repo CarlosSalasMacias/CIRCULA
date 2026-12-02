@@ -1,7 +1,7 @@
 // CIRCULA — interfaz (hilo principal). El trabajo pesado ocurre en js/worker.js.
 // El formulario se construye desde catalog().groups / catalog().fields: no hay campos del modelo codificados aquí.
 const $ = (id) => document.getElementById(id);
-const worker = new Worker(new URL("./worker.js?v=0.1.0", import.meta.url), { type: "module" });
+const worker = new Worker(new URL("./worker.js?v=0.2.0", import.meta.url), { type: "module" });
 const OVR = "feedstock.overrides.", GOVR = "lca.grid_overrides.";
 const LS_KEY = "circula.cfg.v1";
 const state = { catalog: null, fields: [], extra: {}, ready: false, busy: false, validation: null,

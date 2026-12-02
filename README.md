@@ -10,7 +10,7 @@ Todo se ejecuta en el navegador: no se sube ningún dato a un servidor y no hace
 carga tarda alrededor de un minuto mientras se descarga Python (Pyodide); las siguientes son más rápidas.
 Se recomienda Chrome, Edge o Firefox actualizados.
 
-**Versión 0.1.0, Módulo 1:** residuos sólidos agropecuarios mediante carbonización hidrotermal (HTC) acoplada a
+**Versión 0.2.0, Módulo 1:** residuos sólidos agropecuarios mediante carbonización hidrotermal (HTC) acoplada a
 gasificación.
 
 ## Qué hace
