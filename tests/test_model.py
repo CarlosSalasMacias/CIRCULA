@@ -304,7 +304,9 @@ def test_gallinaza_pandey_y_densidad_bernhart():
     assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
     assert pr["bulk_density_kg_m3"] == round((546 + 533) / 2)       # Bernhart y Fasina (2009)
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "poultry_manure", "overrides": {}}})
-    assert [k for t, k, *_ in items if t == "residuo"] == ["poultry_manure.moisture_pct"]
+    assert [k for t, k, *_ in items if t == "residuo"] == []
+    # Coufal et al. (2006): cama 26.4 %, costra 46.9 %, costra = 39.8 % de la masa tal cual
+    assert abs(pr["moisture_pct"] - round(0.602 * 26.4 + 0.398 * 46.9, 1)) < 1e-9
 
 
 def test_estiercol_bovino_maglinao_y_humedad_shen():
@@ -320,4 +322,5 @@ def test_estiercol_bovino_maglinao_y_humedad_shen():
                        "N_pct": (2.16, 0.64), "S_pct": (0.59, 0.28), "VM_pct": (64.58, 8.14)}.items():
         assert abs(pr[k] - m) <= sd, k
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cattle_manure", "overrides": {}}})
-    assert [k for t, k, *_ in items if t == "residuo"] == ["cattle_manure.bulk_density_kg_m3"]
+    assert [k for t, k, *_ in items if t == "residuo"] == []
+    assert pr["bulk_density_kg_m3"] == 411.0          # Landry et al. (2004), Tabla 2, 23.4 % de sólidos

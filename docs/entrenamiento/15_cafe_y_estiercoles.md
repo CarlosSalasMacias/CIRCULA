@@ -41,7 +41,7 @@ la fila está en el bloque «wt.%, db»). Próximo y elemental con cenizas cierr
 | O (%) | 24.7 | 32.91 (32.6 + Cl 0.3, que CIRCULA no modela) | verificado |
 | HHV (MJ/kg) | Channiwala-Parikh | 18.0 (Channiwala-Parikh 17.7, −1.5 %) | verificado |
 | Densidad aparente (kg/m³) | 350 | 540 (Bernhart y Fasina) | verificado |
-| Humedad (% b.h.) | 35 | 35 | **pendiente** |
+| Humedad (% b.h.) | 35 | 34.6 (Coufal et al., 2006; lote 10) | verificado |
 
 - Coherencia energética del líquido: se cumple en todo el dominio.
 - Representatividad: la cama de turba sube el C (42.7 %) al extremo alto de la compilación de Maj (2022, Tabla 1:

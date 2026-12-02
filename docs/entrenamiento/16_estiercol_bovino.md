@@ -24,7 +24,7 @@ Extracción con el buscador; la Tabla 1 de Maglinao se contrastó con el PDF.
 | C / H / N / S (%) | 38.5 / 5.2 / 2.4 / 0.5 | 35.40 / 5.04 / 1.79 / 0.40 | 37.64 / 5.26 / 2.16 / 0.59 | daf | **Maglinao** |
 | O (%, por diferencia con cenizas) | 31.4 | 27.58 | 31.90 | daf | 27.57 (cierra a 100) |
 | HHV (MJ/kg b.s.) | Channiwala-Parikh | 15.93 ± 0.26 (ASTM D5865, Parr 6200) | 15.21 (Tabla 4; ASTM E711) | 13.3 (Parr 1241) | **15.93** |
-| Densidad aparente (kg/m³) | 400 | — | — | 780 (tras secado) | 400, **pendiente** |
+| Densidad aparente (kg/m³) | 400 | — | — | 780 (tras secado) | 411 (Landry et al., 2004; lote 10) |
 
 - **Por qué Maglinao para la composición:** es la única de las tres con próximo, elemental y HHV en bomba de la misma
   muestra, en base seca declarada y con sumas que cierran (próximo 100.00; elemental con cenizas 100.01). Las medias de

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Catálogo, lote 10 (humedad y densidad de estiércoles).** Humedad de la gallinaza 34.6 % (cama suelta 26.4 % y costra 46.9 %, ponderadas; Coufal et al., 2006, 18 lotes) y densidad aparente del estiércol bovino 411 kg/m³ con 23.4 % de sólidos (Landry et al., 2004). Gallinaza y estiércol bovino quedan sin propiedades pendientes. Detalle en [docs/entrenamiento/17_densidad_y_humedad_estiercoles.md](docs/entrenamiento/17_densidad_y_humedad_estiercoles.md).
+
 - **Catálogo, lote 9 (estiércol bovino).** Composición e HHV en bomba de Maglinao et al. (2015; vacuno de carne; cenizas 29.80 %, C 35.40 %, HHV 15.93 MJ/kg) y humedad del estiércol fresco 75.66 % de Shen et al. (2015; 139 muestras), cuyas medias corroboran la composición dentro de 1 DE; densidad pendiente. **Cambian los resultados con estiércol bovino.** Detalle en [docs/entrenamiento/16_estiercol_bovino.md](docs/entrenamiento/16_estiercol_bovino.md).
 
 - **Catálogo, lote 8 (café, gallinaza y estiércoles).** Densidad aparente de la cascarilla de café 215 kg/m³ (antes 250, indicativa) de Winter et al. (2025), que además corrobora C, H y HHV de Setter et al. (2020); la cascarilla de café queda sin propiedades pendientes. Gallinaza verificada: composición e HHV en bomba de Pandey et al. (2019; cenizas 14.3 %, antes 32 %; HHV 18.0 MJ/kg) y densidad aparente 540 kg/m³ de Bernhart y Fasina (2009; antes 350); humedad pendiente. **Cambian los resultados con gallinaza.** Revisiones de estiércoles (Maj, 2022; Font-Palma, 2019) usadas solo como índice de fuentes primarias; el estiércol bovino sigue indicativo. Detalle en [docs/entrenamiento/15_cafe_y_estiercoles.md](docs/entrenamiento/15_cafe_y_estiercoles.md).

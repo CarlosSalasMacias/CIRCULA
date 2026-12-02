@@ -386,25 +386,31 @@ FEEDSTOCKS = {
                              "kg/m3). docs/entrenamiento/13_cascarillas.md y 14_cacao_y_arroz.md"),
                      verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
     "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 75.66, 59.05, 11.15, 29.80,
-                         35.40, 5.04, 27.57, 1.79, 0.40, 400.0, hhv=15.93,
+                         35.40, 5.04, 27.57, 1.79, 0.40, 411.0, hhv=15.93,
                          source=("Maglinao, Capareda y Nam (2015), Energy Convers. Manag. 105:578-587, doi:10.1016/"
                                  "j.enconman.2015.08.005, Tabla 1 (p. 581; vacuno de carne, Texas; n = 3; b.s.; ASTM E1755, "
                                  "D3175, D5373, D4239; HHV ASTM D5865, Parr 6200; FC y O por diferencia, O 27.58 → 27.57 "
                                  "para cerrar a 100). Humedad del estiércol fresco 75.66 ± 7.82 % (139 muestras de vacuno de "
                                  "carne): Shen et al. (2015), Appl. Energy 160:108-119, doi:10.1016/j.apenergy.2015.09.034, "
-                                 "Tabla 1 (p. 111), cuyas medias corroboran la composición dentro de 1 DE. Densidad "
-                                 "pendiente. docs/entrenamiento/16_estiercol_bovino.md"),
-                         verified_props=_BFL_COMP + ["moisture_pct"]),
-    "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 69.6, 16.1, 14.3,
+                                 "Tabla 1 (p. 111), cuyas medias corroboran la composición dentro de 1 DE. Densidad aparente "
+                                 "411 ± 32 kg/m3 de estiércol de vacuno lechero con 23.4 % de sólidos totales (sin "
+                                 "compactar, barriles de 170 L): Landry, Laguë y Roberge (2004), Appl. Eng. Agric. "
+                                 "20(3):277-288, doi:10.13031/2013.16061, Tablas 1-2 (pp. 280-281). "
+                                 "docs/entrenamiento/16_estiercol_bovino.md y 17_densidad_y_humedad_estiercoles.md"),
+                         verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "poultry_manure": _fs("Gallinaza", "Poultry manure", 34.6, 69.6, 16.1, 14.3,
                           42.72, 5.5, 32.91, 3.93, 0.64, 540.0, hhv=18.0,
                           source=("Pandey et al. (2019), Sustainability 11:2533, doi:10.3390/su11092533, Tabla 1 (p. 4; "
                                   "cama de turba, granja de Finlandia, secada y peletizada; BS EN 14775, 15148, 14918 "
                                   "(bomba adiabática); b.s.; FC y O por diferencia): el O incluye el Cl (0.3 %), que "
                                   "CIRCULA no modela. Densidad aparente 540 kg/m3: Bernhart y Fasina (2009), Waste Manag. "
                                   "29:1392-1398, doi:10.1016/j.wasman.2008.09.005, p. 1395 (cama de viruta, Alabama; ASABE "
-                                  "S269.4; 546-533 kg/m3 con 10.3-30.6 % b.h.). Humedad pendiente (la de Pandey, 8.5 %, "
-                                  "es del pellet seco). docs/entrenamiento/15_cafe_y_estiercoles.md"),
-                          verified_props=_BFL_COMP + ["bulk_density_kg_m3"]),
+                                  "S269.4; 546-533 kg/m3 con 10.3-30.6 % b.h.). Humedad 34.6 % de la cama retirada (cama suelta "
+                                  "26.4 % y costra 46.9 %, con la costra el 39.8 % de la masa tal cual): Coufal et al. "
+                                  "(2006), Poult. Sci. 85:398-403, Tabla 1 y p. 403 (18 lotes de pollo de engorde, cama de "
+                                  "cascarilla de arroz reutilizada). docs/entrenamiento/15_cafe_y_estiercoles.md y "
+                                  "17_densidad_y_humedad_estiercoles.md"),
+                          verified_props=_BFL_COMP + ["bulk_density_kg_m3", "moisture_pct"]),
     "corn_stover": _fs("Rastrojo de maíz", "Corn stover", 16.9, 80.23, 14.95, 4.82,
                        47.96, 5.80, 40.87, 0.50, 0.05, 68.6, hhv=18.30,
                        source=_BFL.format("media de 24 muestras (HHV 18.30 ± 0.48 MJ/kg b.s.; cenizas 4.82 ± 3.49 %); "
