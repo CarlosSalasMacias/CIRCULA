@@ -387,8 +387,16 @@ FEEDSTOCKS = {
                      verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
     "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 70.0, 66.0, 12.0, 22.0,
                          38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
-    "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,
-                          34.0, 4.6, 24.7, 4.0, 0.7, 350.0),
+    "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 69.6, 16.1, 14.3,
+                          42.72, 5.5, 32.91, 3.93, 0.64, 540.0, hhv=18.0,
+                          source=("Pandey et al. (2019), Sustainability 11:2533, doi:10.3390/su11092533, Tabla 1 (p. 4; "
+                                  "cama de turba, granja de Finlandia, secada y peletizada; BS EN 14775, 15148, 14918 "
+                                  "(bomba adiabática); b.s.; FC y O por diferencia): el O incluye el Cl (0.3 %), que "
+                                  "CIRCULA no modela. Densidad aparente 540 kg/m3: Bernhart y Fasina (2009), Waste Manag. "
+                                  "29:1392-1398, doi:10.1016/j.wasman.2008.09.005, p. 1395 (cama de viruta, Alabama; ASABE "
+                                  "S269.4; 546-533 kg/m3 con 10.3-30.6 % b.h.). Humedad pendiente (la de Pandey, 8.5 %, "
+                                  "es del pellet seco). docs/entrenamiento/15_cafe_y_estiercoles.md"),
+                          verified_props=_BFL_COMP + ["bulk_density_kg_m3"]),
     "corn_stover": _fs("Rastrojo de maíz", "Corn stover", 16.9, 80.23, 14.95, 4.82,
                        47.96, 5.80, 40.87, 0.50, 0.05, 68.6, hhv=18.30,
                        source=_BFL.format("media de 24 muestras (HHV 18.30 ± 0.48 MJ/kg b.s.; cenizas 4.82 ± 3.49 %); "

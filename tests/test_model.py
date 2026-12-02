@@ -291,3 +291,17 @@ def test_cacao_villasana_convertido_a_base_seca():
     R = model.evaluate(X, model.build_params(pipeline.merge_config({"feedstock": {"id": "cocoa_pod_husk"}})),
                        with_lca_lcca=False)
     assert np.all(np.vstack(list(R["cons"].values())) <= 1e-9)
+
+
+def test_gallinaza_pandey_y_densidad_bernhart():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["poultry_manure"]["props"]
+    # Pandey et al. (2019), Tabla 1 (b.s.): O por diferencia + Cl (0.3) → 32.91 para cerrar sin Cl
+    assert (pr["ash_pct"], pr["VM_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"], pr["HHV_MJ_kg"]) == \
+        (14.3, 69.6, 42.72, 5.5, 3.93, 0.64, 18.0)
+    assert abs(pr["O_pct"] - (32.6 + 0.3)) < 0.02
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    assert pr["bulk_density_kg_m3"] == round((546 + 533) / 2)       # Bernhart y Fasina (2009)
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "poultry_manure", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == ["poultry_manure.moisture_pct"]
