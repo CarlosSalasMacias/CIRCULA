@@ -21,6 +21,15 @@ def crf(i, n):
     return np.where(i > 0, safe * (1 + safe) ** n / ((1 + safe) ** n - 1), 1.0 / n)
 
 
+def transport_cost_USD_t(p, d_km=None):
+    """Costo de transporte por tonelada (USD/t) de Golecha y Gan (2016): FC + β·τ·d·k_rt, con d la distancia de ida
+    (km), τ la tortuosidad y k_rt = 2 si el transporte es de ida y vuelta (``transport_roundtrip``) o 1 si no."""
+    d = np.asarray(p["transport_km"] if d_km is None else d_km, float)
+    k_rt = 1.0 + np.asarray(p["transport_roundtrip"], dtype=float)
+    return (np.asarray(p["transport_fixed_USD_t"], float)
+            + np.asarray(p["transport_USD_tkm"], float) * np.asarray(p["tortuosity"], float) * d * k_rt)
+
+
 def attach(R, p):
     """Añade a R: capex_USD[item], capex_total_USD, cost_h[item] (USD/h), cost_total_USD_h y cost_FU[item]."""
     n = R["Y_daf"].shape[0]
@@ -40,6 +49,8 @@ def attach(R, p):
     }
     # el intercambiador desaparece cuando ε = 0 (A_HX = 0): su costo escala a ~0
     cap["heat_exchanger"] = np.where(R["A_HX_m2"] > 1e-9, cap["heat_exchanger"], 0.0)
+    # sin tratamiento (η_tr = 0) no hay planta de efluentes
+    cap["effluent_plant"] = np.where(R["f_eta"] > 1e-12, cap["effluent_plant"], 0.0)
     cap = {k: v * g("install_factor") for k, v in cap.items()}
     capex_total = sum(cap.values())
     h = g("operating_h_y")
@@ -49,8 +60,7 @@ def attach(R, p):
     elec_price = g("electricity_USD_kWh")
     cost = {
         "biomass": g("biomass_USD_t") * R["F_wet_kg_h"] / 1000.0,
-        "transport": (g("transport_fixed_USD_t") + g("transport_USD_tkm") * g("transport_km"))
-                     * R["F_wet_kg_h"] / 1000.0,
+        "transport": transport_cost_USD_t(p) * R["F_wet_kg_h"] / 1000.0,
         "water": g("water_USD_m3") * np.maximum(R["W_mu_kg_h"], 0.0) / 1000.0,
         "electricity": elec_price * R["W_el_kWh_h"],
         "external_heat": ng_price * R["ng_fuel_MJ_h"],

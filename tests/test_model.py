@@ -80,7 +80,7 @@ def test_humedad_torta_y_cge_monotonas_con_severidad():
     assert np.all(np.diff(R["cake_moisture"]) < 0)       # más severidad -> mejor filtrado
     assert np.all(np.diff(R["m_evap_kg_h"] / R["m_char_dry_kg_h"]) < 0)
     assert np.all(np.diff(R["CGE"]) > 0) or np.all(R["CGE"] >= 0.4)
-    assert np.all((R["CGE"] >= 0.4) & (R["CGE"] <= 0.82))
+    assert np.all((R["CGE"] >= 0.4) & (R["CGE"] <= catalog.PARAMS["CGE_max"]["value"]))
     assert R["cake_moisture"].max() <= 0.70 and R["cake_moisture"].min() >= 0.45
 
 
@@ -140,11 +140,228 @@ def test_traci_2_2_y_especiacion_ecotox():
     assert cf["ECOTOX"]["cf"]["phenol"] == float(rows["PHENOL"]["ECOTOX_freshwater_emission_CTUe_kg"])
     assert cf["SMOG"]["cf"]["NOx"] == float(rows["NITROGEN OXIDES"]["SMOG_kgO3eq_kg"])
     assert cf["PM"]["cf"]["SO2"] == float(rows["SULFUR DIOXIDE"]["PM_kgPM25eq_kg"])
-    assert all(v for c in ("GWP", "AP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
-    assert not any(cf["EP"]["verified"].values())
+    assert all(v for c in ("GWP", "AP", "EP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
+    ep = {r["circula_key"]: float(r["EP_kgNeq_kg"]) for r in csv.DictReader(
+        open(Path(__file__).resolve().parents[1] / "docs/data/traci_2_1_ep_subset.csv"))}
+    assert set(ep) == set(cf["EP"]["cf"])
+    assert all(cf["EP"]["cf"][k] == v and cf["EP"]["verified"][k] for k, v in ep.items())
     p = _setup()[1]
     assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
-    mix = 0.7 * 49.839125665778596 + 0.2 * 386.8174421197062 + 0.1 * 933.0530804389432
+    mix = 0.90 * 49.839125665778596 + 0.05 * 386.8174421197062 + 0.05 * 933.0530804389432
     assert abs(float(lca.ecotox_cf_mix(p)) - mix) < 1e-9
-    bad = pipeline.Session().validate({"params": {"f_acids": 0.9}})
+    bad = pipeline.Session().validate({"params": {"f_acids": 0.8}})
     assert not bad["ok"] and any("especiación" in e for e in bad["errors"])
+
+
+def test_heat_integration_none_cubre_todo_el_calor_con_la_fuente_externa():
+    """heat_integration = none: Q_ext = Q_htc + Q_dry y todo el vapor se exporta; los balances siguen cerrando."""
+    import numpy as np
+    from circula import model, pipeline
+    base = {"process": {"bounds": {"heat_recovery": [0, 0], "water_recycle": [0, 0]}}}
+    res = {}
+    for mode in ("internal", "none"):
+        cfg = pipeline.merge_config({**base, "process": {**base["process"], "fixed": {"heat_integration": mode,
+                                                                                       "steam_credit": True}}})
+        p = model.build_params(cfg)
+        lo, hi = pipeline.decision_bounds(cfg)
+        R = model.evaluate(((lo + hi) / 2)[None, :], p)
+        assert model.check_balances(R)["closed"]
+        res[mode] = R
+    n_, i_ = res["none"], res["internal"]
+    assert np.allclose(n_["Q_ext_MJ_h"], n_["Q_htc_MJ_h"] + n_["Q_dry_MJ_h"])
+    assert np.allclose(n_["Q_exp_MJ_h"], n_["Q_steam_MJ_h"])
+    assert n_["Q_ext_MJ_h"][0] > i_["Q_ext_MJ_h"][0] and n_["W_el_kWh_h"][0] > i_["W_el_kWh_h"][0]
+    # lo que cambia entre modos es solo el enrutamiento: Q_ext − Q_exp es el mismo
+    assert np.allclose(n_["Q_ext_MJ_h"] - n_["Q_exp_MJ_h"], i_["Q_ext_MJ_h"] - i_["Q_exp_MJ_h"])
+    # el crédito de vapor se aplica al vapor exportado
+    assert n_["cost_h"]["steam_credit"][0] < i_["cost_h"]["steam_credit"][0] <= 0
+    assert pipeline.Session().validate({"process": {"fixed": {"heat_integration": "x"}}})["ok"] is False
+
+
+def test_residuos_bfl_medias_y_verificacion_por_propiedad():
+    import csv, statistics
+    from circula import catalog
+    rows = list(csv.DictReader(open(Path(__file__).resolve().parents[1] / "docs/data/bfl_residuos_subset.csv")))
+    for fid, crop in (("corn_stover", "Corn Stover"), ("wheat_straw", "Wheat Straw"),
+                      ("sugarcane_bagasse", "Sugarcane Bagasse")):
+        pr = catalog.FEEDSTOCKS[fid]["props"]
+        sel = [r for r in rows if r["crop"] == crop]
+        mean = lambda c: statistics.mean(float(r[c]) for r in sel)
+        assert abs(pr["HHV_MJ_kg"] - mean("HHV_BTU_lb") * 0.002326) < 0.006
+        for prop, col in (("ash_pct", "ash_pct_db"), ("C_pct", "C_pct_db"), ("H_pct", "H_pct_db"),
+                          ("VM_pct", "VM_pct_db"), ("FC_pct", "FC_pct_db")):
+            assert abs(pr[prop] - mean(col)) < 0.006, (fid, prop)
+        assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 0.05
+        assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 0.05
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "wheat_straw", "overrides": {}}})
+    res = [k for t, k, *_ in items if t == "residuo"]
+    assert sorted(res) == ["wheat_straw.bulk_density_kg_m3", "wheat_straw.moisture_pct"]
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "corn_stover", "overrides": {}}})
+    assert not [k for t, k, *_ in items if t == "residuo"]
+
+
+def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["banana_rachis"]["props"]
+    # Díaz Molina et al. (2024), Tabla 6 (p. 994): raquis «PPl»; FC y O por diferencia para cerrar a 100.
+    assert (pr["ash_pct"], pr["VM_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"]) == \
+        (25.92, 69.83, 39.09, 4.75, 1.58, 0.06)
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-9
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-9
+    assert pr["HHV_MJ_kg"] is None      # el medido (13.68) rompe la coherencia del líquido: Channiwala-Parikh
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "banana_rachis", "overrides": {}}})
+    # el HHV estimado (Channiwala-Parikh) se señala como pendiente; el resto de propiedades está verificado
+    assert [k for t, k, *_ in items if t == "residuo"] == ["banana_rachis.HHV_MJ_kg"]
+    assert pr["moisture_pct"] == 90.41
+    # Zeng et al. (2021), Tabla 2: CGE = HHVg·Yg/HHVs reproduce la columna CGE; 0.5 entre las pendientes ajustadas.
+    hhv_s = [19.41, 20.06, 21.53, 23.21, 26.85]
+    cge = [hg * yg / hs for hg, yg, hs in zip([13.41, 14.16, 14.29, 14.48, 13.31], [1.11, 1.18, 1.28, 1.50, 1.76], hhv_s)]
+    assert all(abs(a - b / 100) < 0.005 for a, b in zip(cge, [76.65, 82.95, 84.73, 93.57, 87.13]))
+    ed = np.array(hhv_s) / hhv_s[0] - 1
+    lo = np.polyfit(ed, np.array(cge), 1)[0]
+    hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
+    c = catalog.PARAMS["c_ED_CGE"]
+    # intervalo de Monte Carlo 0-0.5: límite superior dentro de las pendientes con vapor de Zeng; límite inferior 0 (aire);
+    # sigue indicativo: no hay ninguna CGE con aire de un hidrochar y su biomasa cruda
+    assert c["status"] == "indicative" and c["pm"] == 1.0
+    assert abs(c["value"] * (1 - c["pm"])) < 1e-12 and lo < c["value"] * (1 + c["pm"]) < hi
+
+
+def test_cge_con_aire_cerone_kulkarni_guerrero():
+    # Cerone et al. (2016), Tablas 1 y 3: CGE = gas seco y limpio (m3/kg) · PCI del gas / PCI de la alimentación (b.s.)
+    cge = {k: y * l / f for k, (y, l, f) in {"WE1": (1.96, 5.79, 16.8), "TE1": (2.19, 5.75, 18.8),
+                                             "TS1": (2.09, 5.35, 18.9)}.items()}
+    # la potencia térmica publicada (kW) = alimentación (kg/h) · gas · PCI / 3.6 confirma la lectura de la tabla
+    assert abs(18.8 * 2.19 * 5.75 / 3.6 - 65.9) < 0.5 and abs(9.4 * 2.09 * 5.35 / 3.6 - 29.1) < 0.5
+    assert abs(cge["WE1"] - cge["TE1"]) < 0.01          # torrefactado ≈ crudo con aire + vapor (ED = 18.8/16.8 = 1.12)
+    p = catalog.PARAMS
+    assert p["CGE_0"]["status"] == "literature" and p["CGE_0"]["pm"] == 0.15
+    lo0, hi0 = p["CGE_0"]["value"] * (1 - p["CGE_0"]["pm"]), p["CGE_0"]["value"] * (1 + p["CGE_0"]["pm"])
+    aire_crudo = [0.56, 0.57, cge["WE1"], 0.59, 0.668, 0.5085, 0.62]   # Cerone 2018, 2016; Carmo-Calado; Ma; Carmona
+    assert lo0 <= min(aire_crudo) + 0.01 and max(aire_crudo) <= hi0 + 0.01
+    # CGE_max: máximo con aire en gasificadores autotérmicos (Cerone 2018: 0.69; Carmo-Calado: 0.681; Cerone 2016: WE1);
+    # los 0.747 y 0.735 con calor externo (Guerrero 2025; Kulkarni 2016) quedan por encima, como sensibilidad
+    autotermicos = [0.69, 0.681, cge["WE1"]]
+    assert p["CGE_max"]["value"] == 0.70 and max(autotermicos) <= p["CGE_max"]["value"] < min(0.7469, 0.7350)
+    # con los valores centrales, el techo no se alcanza en el dominio: ED = 1 + d1·(1 − Y)^d2 ≤ 1.31 con Y ≥ 0.3
+    ed_max = 1 + p["d1"]["value"] * (1 - 0.3) ** p["d2"]["value"]
+    assert p["CGE_0"]["value"] + p["c_ED_CGE"]["value"] * (ed_max - 1) < p["CGE_max"]["value"]
+
+
+def test_residuo_humedo_se_carboniza_tal_cual():
+    """Con M/(1 − M) > razón nominal, la razón y la recirculación efectivas evitan el agua de reposición negativa;
+    los puntos antes factibles no cambian."""
+    rng = np.random.default_rng(1)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((400, 6))
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": "banana_rachis"}}))
+    R = model.evaluate(X, p, with_lca_lcca=False)
+    assert np.all(np.vstack(list(R["cons"].values())) <= 1e-9)
+    assert np.all(R["W_mu_kg_h"] >= -1e-9) and np.all(R["water_ratio_eff"] >= 0.9041 / 0.0959 - 1e-9)
+    p2 = model.build_params(pipeline.merge_config({"feedstock": {"id": "corn_stover"}}))
+    R2 = model.evaluate(X, p2, with_lca_lcca=False)
+    assert not R2["wet_feed_adjusted"].any()
+    assert np.array_equal(R2["water_ratio_eff"], X[:, 2]) and np.array_equal(R2["water_recycle_eff"], X[:, 4])
+
+
+def test_mantenimiento_de_literatura():
+    from circula import catalog
+    m = catalog.PARAMS["maintenance_frac"]
+    assert m["value"] == 0.05 and m["status"] == "literature" and not m["verified"]
+
+
+def test_cascarillas_de_cafe_y_arroz():
+    from circula import catalog
+    cafe = catalog.FEEDSTOCKS["coffee_husk"]["props"]
+    assert (cafe["HHV_MJ_kg"], cafe["C_pct"], cafe["H_pct"], cafe["N_pct"], cafe["ash_pct"]) == (18.5, 46.41, 6.33, 2.66, 3.55)
+    # Valdés et al. (2018), Tabla 1, base de análisis con M = 6.92 % → base seca (ASTM D3180)
+    M = 0.0692
+    arroz = catalog.FEEDSTOCKS["rice_husk"]["props"]
+    assert abs(arroz["HHV_MJ_kg"] - 14.089 / (1 - M)) < 0.005
+    assert abs(arroz["ash_pct"] - 19.33 / (1 - M)) < 0.005 and abs(arroz["C_pct"] - 33.87 / (1 - M)) < 0.005
+    assert abs(arroz["H_pct"] - (4.57 - 100 * M * 2.01588 / 18.01528) / (1 - M)) < 0.005
+    for pr in (cafe, arroz):
+        assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+        assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    res = lambda f: sorted(k for t, k, *_ in pipeline.unverified_items(
+        {**catalog.DEFAULTS, "feedstock": {"id": f, "overrides": {}}}) if t == "residuo")
+    assert res("coffee_husk") == []           # densidad: Winter et al. (2025), Tabla 1
+    assert cafe["bulk_density_kg_m3"] == 215.0
+    assert res("rice_husk") == []
+    # Mansaray y Ghaly (1997), Tablas 1-2: medias de seis variedades
+    assert abs(arroz["moisture_pct"] - round(sum([9.08, 8.68, 10.44, 10.20, 9.00, 10.16]) / 6, 2)) < 1e-9
+    assert abs(arroz["bulk_density_kg_m3"] - round(sum([92, 106, 86, 105, 114, 110]) / 6)) < 1e-9
+
+
+def test_cacao_villasana_convertido_a_base_seca():
+    from circula import catalog
+    # Villasana et al. (2023), Tabla 1 «as received», materia seca 92.6 % → b.s. (ASTM D3180)
+    M = 1 - 0.926
+    pr = catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"]
+    assert abs(pr["HHV_MJ_kg"] - 16.7 / (1 - M)) < 0.01 and abs(pr["ash_pct"] - 8.8 / (1 - M)) < 0.01
+    assert abs(pr["VM_pct"] - 74.2 / (1 - M)) < 0.01 and abs(pr["C_pct"] - 42.9 / (1 - M)) < 0.01
+    assert abs(pr["H_pct"] - (5.7 - 100 * M * 2.01588 / 18.01528) / (1 - M)) < 0.01
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    # el HHV convertido coincide con Channiwala-Parikh (±2 %)
+    cp = (0.3491 * pr["C_pct"] + 1.1783 * pr["H_pct"] + 0.1005 * pr["S_pct"] - 0.1034 * pr["O_pct"]
+          - 0.0151 * pr["N_pct"] - 0.0211 * pr["ash_pct"])
+    assert abs(cp / pr["HHV_MJ_kg"] - 1) < 0.02
+    assert pr["moisture_pct"] == 83.20       # Díaz Molina et al. (2024), residuo fresco
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cocoa_pod_husk", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == []
+    rng = np.random.default_rng(2)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((400, 6))
+    R = model.evaluate(X, model.build_params(pipeline.merge_config({"feedstock": {"id": "cocoa_pod_husk"}})),
+                       with_lca_lcca=False)
+    assert np.all(np.vstack(list(R["cons"].values())) <= 1e-9)
+
+
+def test_gallinaza_pandey_y_densidad_bernhart():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["poultry_manure"]["props"]
+    # Pandey et al. (2019), Tabla 1 (b.s.): O por diferencia + Cl (0.3) → 32.91 para cerrar sin Cl
+    assert (pr["ash_pct"], pr["VM_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"], pr["HHV_MJ_kg"]) == \
+        (14.3, 69.6, 42.72, 5.5, 3.93, 0.64, 18.0)
+    assert abs(pr["O_pct"] - (32.6 + 0.3)) < 0.02
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    assert pr["bulk_density_kg_m3"] == round((546 + 533) / 2)       # Bernhart y Fasina (2009)
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "poultry_manure", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == []
+    # Coufal et al. (2006): cama 26.4 %, costra 46.9 %, costra = 39.8 % de la masa tal cual
+    assert abs(pr["moisture_pct"] - round(0.602 * 26.4 + 0.398 * 46.9, 1)) < 1e-9
+
+
+def test_estiercol_bovino_maglinao_y_humedad_shen():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["cattle_manure"]["props"]
+    # Maglinao et al. (2015), Tabla 1 (b.s.); Shen et al. (2015), Tabla 1: humedad de 139 muestras de vacuno de carne
+    assert (pr["ash_pct"], pr["VM_pct"], pr["FC_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"],
+            pr["HHV_MJ_kg"], pr["moisture_pct"]) == (29.80, 59.05, 11.15, 35.40, 5.04, 1.79, 0.40, 15.93, 75.66)
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+    # Shen (carne, media ± DE): la composición de Maglinao cae dentro de 1 DE
+    for k, (m, sd) in {"ash_pct": (22.64, 11.88), "C_pct": (37.64, 6.16), "H_pct": (5.26, 1.12),
+                       "N_pct": (2.16, 0.64), "S_pct": (0.59, 0.28), "VM_pct": (64.58, 8.14)}.items():
+        assert abs(pr[k] - m) <= sd, k
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "cattle_manure", "overrides": {}}})
+    assert [k for t, k, *_ in items if t == "residuo"] == []
+    assert pr["bulk_density_kg_m3"] == 411.0          # Landry et al. (2004), Tabla 2, 23.4 % de sólidos
+
+
+def test_densidad_aparente_no_interviene_en_los_calculos():
+    """Estrada-Botello et al. (2024), Cuadro 3: cacao 0.27 y raquis 0.13 g/cm3 (molidos, secos al aire)."""
+    from circula import catalog
+    assert catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"]["bulk_density_kg_m3"] == 270.0
+    assert catalog.FEEDSTOCKS["banana_rachis"]["props"]["bulk_density_kg_m3"] == 130.0
+    rng = np.random.default_rng(3)
+    lo, hi = np.array([180, 30, 5, 0, 0, 0.5]), np.array([250, 60, 10, 0.85, 0.7, 0.95])
+    X = lo + (hi - lo) * rng.random((50, 6))
+    R = [model.evaluate(X, model.build_params(pipeline.merge_config(
+        {"feedstock": {"id": "cocoa_pod_husk", "overrides": {"bulk_density_kg_m3": rho}}})), with_lca_lcca=True)
+        for rho in (100.0, 900.0)]
+    for k in ("GWP", "LCC", "W_mu_kg_h"):
+        if k in R[0]:
+            assert np.allclose(R[0][k], R[1][k])

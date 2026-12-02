@@ -14,7 +14,6 @@
     <p class="sub">ACV · LCCA · NSGA-II · Monte Carlo</p>
     <p class="top-links">
       <a class="btnlike" href="docs/guia_rapida.html" target="_blank" rel="noopener">Guía rápida</a>
-      <a href="https://github.com/CarlosSalasMacias/CIRCULA" target="_blank" rel="noopener">Repositorio en GitHub</a>
     </p>
     <div id="env" class="env"><span class="dot"></span><span id="env-msg">Preparando el entorno…</span>
       <div class="bar small"><div id="env-bar"></div></div></div>
@@ -30,6 +29,14 @@
     <h2><span class="n">1</span> Configurar el sistema</h2>
     <p class="hint">Elija el residuo y ajuste los parámetros. Cada valor muestra su unidad y su fuente. Los grupos se
       generan desde el catálogo del modelo; sus valores por defecto son un caso de partida, no una recomendación.</p>
+    <div class="case-box">
+      <label for="case-select"><b>Caso de validación (estudio publicado)</b></label>
+      <select id="case-select" disabled><option value="">Ninguno (configuración propia)</option></select>
+      <p class="hint">Al elegir un caso se cargan todos los parámetros de su artículo y, al ejecutar, los resultados
+        se comparan con los publicados.</p>
+      <div id="case-mod" class="warn" hidden></div>
+      <div id="case-card" class="case-card" hidden></div>
+    </div>
     <div class="row">
       <button type="button" id="b-defaults" disabled>Restablecer valores por defecto</button>
       <button type="button" id="b-export-cfg" disabled>Exportar config.json</button>
@@ -61,6 +68,7 @@
     <div id="kpis" class="kpis"></div>
     <div id="balance"></div>
     <div id="warnings"></div>
+    <div id="validation"></div>
     <div id="tables"></div>
     <h3>Figuras</h3>
     <div id="gallery" class="gallery"></div>
@@ -80,9 +88,8 @@
   <div id="toast" hidden></div>
 </main>
 
-<footer class="wrap">CIRCULA · código abierto (MIT) en
-  <a href="https://github.com/CarlosSalasMacias/CIRCULA">GitHub</a> · Diseñado por
-  <a href="https://orcid.org/0000-0002-1641-1571">Carlos Salas-Macías</a> · <a href="docs/guia_rapida.html">Guía rápida</a></footer>
+<footer class="wrap">CIRCULA · código abierto (MIT) · Diseñado por
+  <a href="https://orcid.org/0000-0002-1641-1571">Carlos Salas-Macías</a> · <a href="docs/guia_rapida.html" target="_blank" rel="noopener">Guía rápida</a></footer>
 <script type="module" src="js/app.js?v=0.1.0"></script>
 </body>
 </html>

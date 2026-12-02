@@ -135,6 +135,7 @@ def build_params(cfg):
     fixed = cfg["process"].get("fixed") or {}
     p["external_heat_source"] = fixed.get("external_heat_source", "electricity")
     p["steam_credit"] = bool(fixed.get("steam_credit", False))
+    p["heat_integration"] = fixed.get("heat_integration", "internal")
     p["functional_unit"] = cfg["process"].get("functional_unit", "1 t dry")
     return p
 
@@ -163,6 +164,14 @@ def evaluate(X, p, with_lca_lcca=True):
     A = ch["ash"] / 100.0
     m_ds = F * (1 - M)                      # sólidos secos (kg/h)
     m_moist = F * M                         # humedad del residuo (kg/h)
+    # Residuo húmedo: la suspensión no puede ser más seca que el propio residuo (sin desaguado previo) ni recircular
+    # agua que no hace falta. Razón y recirculación efectivas: Rw ≥ M/(1 − M) y r ≤ 1 − M/((1 − M)·Rw). Los puntos en
+    # los que el agua del residuo cabe en la suspensión nominal (antes factibles) no cambian; en los demás el residuo
+    # se procesa tal cual, sin agua de reposición (Benavente et al., 2015: residuos con 70-86 % sin agua añadida).
+    Rw_nom, r_nom = Rw, r
+    Mr = M / (1.0 - M)
+    Rw = np.maximum(Rw, Mr)
+    r = np.clip(np.minimum(r, 1.0 - Mr / Rw), 0.0, None)
     m_ash = m_ds * A
     m_daf = m_ds - m_ash
     HHV_daf = ch["HHV_daf"]
@@ -273,7 +282,7 @@ def evaluate(X, p, with_lca_lcca=True):
 
     # ---------------- efluente -----------------------------------------------------------------------------
     COD_gen = COD_th * DOC                  # DQO teórica de la composición del líquido (kg O2/h)
-    eta = np.clip(eta_in, 1e-6, 0.999999)
+    eta = np.clip(eta_in, 0.0, 0.999999)    # η = 0: efluente sin tratar (sin electricidad, reactivos ni CAPEX)
     eta_ref = g("eta_tr_ref")
     f_eta = np.log(1.0 / (1.0 - eta)) / np.log(1.0 / (1.0 - eta_ref))   # =1 en η = η_ref; crece sin límite
     COD_rem = eta * COD_gen
@@ -284,9 +293,19 @@ def evaluate(X, p, with_lca_lcca=True):
     N_res = N_purge * (1 - eta)
     org_res = DOC * (1 - eta)
 
+    # concentraciones de la purga ANTES del tratamiento (mg/L; densidad de la suspensión): para compararlas con medidas
+    W_eff_pos = np.maximum(W_eff, 1e-9)
+    COD_conc = 1000.0 * COD_gen * g("rho_slurry") / W_eff_pos
+    N_conc = 1000.0 * liq_tot["N"] * (1 - phi) * g("rho_slurry") / W_eff_pos
+    DOC_C_conc = 1000.0 * DOC * x_l["C"] * g("rho_slurry") / W_eff_pos     # C orgánico disuelto (mg C/L)
+
     # ---------------- calor externo y electricidad total ---------------------------------------------------
-    Q_ext = np.maximum(D - Q_steam, 0.0)
-    Q_exp = np.maximum(Q_steam - D, 0.0)
+    if p.get("heat_integration", "internal") == "none":
+        Q_ext = D.copy() if hasattr(D, "copy") else D            # sin integración: todo el calor es externo
+        Q_exp = Q_steam + 0.0 * D                                # y todo el vapor sale como producto
+    else:
+        Q_ext = np.maximum(D - Q_steam, 0.0)
+        Q_exp = np.maximum(Q_steam - D, 0.0)
     if p.get("external_heat_source", "electricity") == "natural_gas":
         eta_ext = g("eta_ng")
         E_ext_in = Q_ext / eta_ext
@@ -340,6 +359,7 @@ def evaluate(X, p, with_lca_lcca=True):
     }
 
     R.update(dict(
+        water_ratio_eff=Rw, water_recycle_eff=r, wet_feed_adjusted=(Rw > Rw_nom) | (r < r_nom),
         F_wet_kg_h=F, m_ds_kg_h=m_ds, m_moist_kg_h=m_moist, m_ash_kg_h=m_ash, m_daf_kg_h=m_daf,
         HHV_db_MJ_kg=ch["HHV_db"], HHV_daf_MJ_kg=HHV_daf, E_feed_MJ_h=E_feed,
         logR0=logR0, Y_daf=Y, gas_frac=gas_f, L_frac=L, ED=ED, EY=EY, HHV_liq_MJ_kg=HHV_liq,
@@ -359,6 +379,9 @@ def evaluate(X, p, with_lca_lcca=True):
         CO2_bio_kg_h=f_CO2 + m_gas_htc, sludge_kg_h=sludge, E_syn_MJ_h=E_syn, COD_th=COD_th,
         HHV_liq_comp_MJ_kg=HHV_liq_comp, HHV_coh_err=HHV_coh_err, elem_err_pct=elem_err, comp_sum_err=comp_sum_err,
         liq_C=x_l["C"], liq_H=x_l["H"], liq_O=x_l["O"], liq_N=x_l["N"], liq_S=x_l["S"], elem_liq_min=elem_liq_min,
+        Y_db=m_char_dry / np.maximum(m_ds, 1e-12), HHV_char_db_MJ_kg=E_char / np.maximum(m_char_dry, 1e-12),
+        ED_db=(E_char / np.maximum(m_char_dry, 1e-12)) / ch["HHV_db"], COD_conc_mg_L=COD_conc, N_conc_mg_L=N_conc, DOC_C_conc_mg_L=DOC_C_conc,
+        W_el_htc_kWh_h=W_pump + W_aux,
         mass_in_kg_h=mass_in, mass_out_kg_h=mass_out, energy_in_MJ_h=en_in, energy_out_MJ_h=en_out,
         mass_err_pct=100.0 * (mass_in - mass_out) / np.where(mass_in != 0, mass_in, 1.0),
         energy_err_pct=100.0 * (en_in - en_out) / np.where(en_in != 0, en_in, 1.0),

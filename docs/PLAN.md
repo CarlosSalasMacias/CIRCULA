@@ -64,10 +64,10 @@ Véase `docs/ARQUITECTURA.md` (contrato interno) y `docs/MODELO.md` (especificac
 CIRCULA/
 ├── index.html, css/, js/app.js, js/worker.js   # Interfaz en español + Pyodide (GitHub Pages)
 ├── circula/                                    # Núcleo científico (Python)
-│   ├── catalog.py   model.py   lca.py   lcca.py
+│   ├── cases.py (casos de validación)   catalog.py   model.py   lca.py   lcca.py
 │   ├── optimizer.py (NSGA-II, TOPSIS)   uncertainty.py (Monte Carlo, Spearman)
 │   ├── plotting.py  report.py (.docx APA 7)   export.py (.zip)   pipeline.py
-├── run_cli.py, config_ejemplo.json, config_benchmark.json
+├── run_cli.py, config_ejemplo.json              # run_cli.py --caso leiva2025 reemplaza a config_benchmark.json
 ├── tests/                                      # pytest (CI)
 ├── docs/                                       # plan, arquitectura, modelo, referencias, guía
 ├── .github/workflows/                          # tests, pages, release

@@ -1,0 +1,6 @@
+substance,compartment,EP_kgNeq_kg,traci21_row,useeio_row,circula_key
+NITROGEN OXIDES,air,0.04429,11,1028,NOx
+AMMONIA,air,0.1186,8,203,NH3
+NITROGEN,water,0.9864,6,1026,N_water
+PHOSPHORUS,water,7.29,2,1156,P_water
+CHEMICAL OXYGEN DEMAND,water,0.05,15,,COD_water

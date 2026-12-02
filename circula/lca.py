@@ -56,7 +56,9 @@ def attach(R, p):
     fl = foreground_flows(R, p)
     fl = {k: np.broadcast_to(np.asarray(v, float), (n,)).copy() for k, v in fl.items()}
     R["foreground_kg_h"] = fl
-    tkm = R["F_wet_kg_h"] / 1000.0 * g("transport_km")                 # t·km/h (residuo)
+    # t·km/h (residuo): distancia recorrida de ida = tortuosidad × distancia (los factores por t·km de las bases de
+    # datos ya incluyen el retorno vacío; docs/MODELO.md §7)
+    tkm = R["F_wet_kg_h"] / 1000.0 * g("transport_km") * g("tortuosity")
     ash_t = (R["ash_out_kg_h"] + R["sludge_kg_h"]) / 1000.0              # t/h de cenizas y lodo
     ash_tkm = ash_t * g("ash_km")
     credit_on = 1.0 if p.get("steam_credit", False) else 0.0

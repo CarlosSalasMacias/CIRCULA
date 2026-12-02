@@ -6,7 +6,43 @@ generación con toda la población descendiente.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
+
+# ------------------------------------------------------------------ cuantización (reproducibilidad entre plataformas)
+# La libm de WebAssembly (Pyodide) y la de glibc (CPython nativo) pueden diferir en el último bit de pow/exp/log.
+# Para que NSGA-II recorra la MISMA trayectoria en ambas plataformas, las variables de decisión se proyectan a una
+# rejilla diádica del rango y los objetivos a una mantisa de 40 bits tras cada operador; ambas proyecciones usan solo
+# operaciones IEEE con redondeo correcto (+, -, *, /, redondeo, frexp/ldexp), idénticas en toda plataforma.
+GRID_BITS = 30      # rejilla de las variables de decisión: 2^30 divisiones del rango
+MANT_BITS = 40      # mantisa de los objetivos y de la violación de restricciones
+
+
+def quantize_x(X, lower, upper):
+    """X = lo + round((X - lo)/(hi - lo) * 2^30) / 2^30 * (hi - lo), recortado a [lo, hi]. Rango nulo: X = lo."""
+    X = np.asarray(X, dtype=float)
+    span = upper - lower
+    safe = np.where(span > 0, span, 1.0)
+    q = lower + np.rint((X - lower) / safe * float(2 ** GRID_BITS)) / float(2 ** GRID_BITS) * safe
+    q = np.where(span > 0, q, lower)
+    return np.minimum(np.maximum(q, lower), upper)
+
+
+def quantize_f(F, bits=MANT_BITS):
+    """Redondea la mantisa a `bits` bits con frexp/ldexp (exactas). Los valores no finitos se conservan."""
+    F = np.asarray(F, dtype=float)
+    m, e = np.frexp(F)
+    scale = float(2 ** bits)
+    return np.ldexp(np.rint(m * scale) / scale, e)
+
+
+def _stable_sum(a, axis=0):
+    """Suma exacta (math.fsum) por columnas: no depende del orden ni de la vectorización de numpy."""
+    a = np.asarray(a, dtype=float)
+    if axis == 0:
+        return np.array([math.fsum(c) for c in a.T])
+    return np.array([math.fsum(r) for r in a])
 
 
 # ------------------------------------------------------------------ dominancia
@@ -92,7 +128,8 @@ def _sbx(p1, p2, lower, upper, eta, pc, rng):
     swap = do_pair & do_var
     c1 = np.where(swap, c1, p1)
     c2 = np.where(swap, c2, p2)
-    return np.clip(c1, lower, upper), np.clip(c2, lower, upper)
+    return (quantize_x(np.clip(c1, lower, upper), lower, upper),
+            quantize_x(np.clip(c2, lower, upper), lower, upper))
 
 
 def _poly_mutation(X, lower, upper, eta, pm, rng):
@@ -107,17 +144,18 @@ def _poly_mutation(X, lower, upper, eta, pm, rng):
         1 - (2 * (1 - u)) ** (1 / (eta + 1)),
     )
     Y = np.where(mask, X + delta * span, X)
-    return np.clip(Y, lower, upper)
+    return quantize_x(np.clip(Y, lower, upper), lower, upper)
 
 
 def _eval(func, constraints, X):
     F = np.asarray(func(X), dtype=float)
     if F.ndim == 1:
         F = F[:, None]
+    F = quantize_f(F)
     if constraints is None:
         cv = np.zeros(X.shape[0])
     else:
-        cv = np.maximum(np.asarray(constraints(X), dtype=float).reshape(X.shape[0]), 0.0)
+        cv = quantize_f(np.maximum(np.asarray(constraints(X), dtype=float).reshape(X.shape[0]), 0.0))
     # valores no finitos se penalizan como infactibles muy malos para no romper la ordenación
     bad = ~np.all(np.isfinite(F), axis=1)
     if bad.any():
@@ -157,7 +195,7 @@ def _polish(func, constraints, X, F, lower, upper, step=0.01):
         for s in (-1.0, 1.0):
             C = X.copy()
             C[:, j] = np.clip(C[:, j] + s * step * span[j], lower[j], upper[j])
-            cands.append(C)
+            cands.append(quantize_x(C, lower, upper))
     C = np.vstack(cands)
     Fc, cvc = _eval(func, constraints, C)
     parent = np.tile(np.arange(m), 2 * d)
@@ -175,6 +213,12 @@ def _polish(func, constraints, X, F, lower, upper, step=0.01):
             X2[i], F2[i] = C[b], Fc[b]
             improved += 1
     return X2, F2, int(C.shape[0]), improved
+
+
+def _order_front(F, X):
+    """Orden por el primer objetivo con desempates deterministas (resto de objetivos, luego variables, luego índice)."""
+    keys = [X[:, j] for j in range(X.shape[1] - 1, -1, -1)] + [F[:, k] for k in range(F.shape[1] - 1, -1, -1)]
+    return np.lexsort(keys)    # lexsort es estable: el último criterio (F[:, 0]) es el principal
 
 
 # ------------------------------------------------------------------ NSGA-II
@@ -204,7 +248,7 @@ def nsga2(func, lower, upper, pop=80, gens=120, seed=42, constraints=None, progr
     pm = 1.0 / d if pm is None else float(pm)
     rng = np.random.default_rng(seed)
 
-    X = lower + rng.random((pop, d)) * (upper - lower)
+    X = quantize_x(lower + rng.random((pop, d)) * (upper - lower), lower, upper)
     F, cv = _eval(func, constraints, X)
     evals = pop
     rank, crowd, _ = _rank_and_crowding(F, cv)
@@ -262,13 +306,12 @@ def nsga2(func, lower, upper, pop=80, gens=120, seed=42, constraints=None, progr
             PX, PF, pe, pi = _polish(func, constraints, AX, AF, lower, upper)
             AX, AF = _archive_update(None, None, np.vstack([AX, PX]), np.vstack([AF, PF]),
                                      np.zeros(2 * len(AF)), cap)
-        order = np.argsort(AF[:, 0], kind="stable")
+        order = _order_front(AF, AX)
         return {"X": AX[order], "F": AF[order], "history": history, "evaluations": int(evals),
                 "polish_evaluations": int(pe), "polish_improved": int(pi), "archive_size": int(len(AF)),
                 "n_feasible_front": int(len(AF))}
     front = np.where(rank == 0)[0]
-    order = np.argsort(F[front, 0], kind="stable")
-    front = front[order]
+    front = front[_order_front(F[front], X[front])]
     return {"X": X[front], "F": F[front], "history": history, "evaluations": int(evals),
             "polish_evaluations": 0, "polish_improved": 0, "archive_size": 0, "n_feasible_front": 0}
 
@@ -290,7 +333,7 @@ def topsis(F, weights, benefit=None):
         raise ValueError("los pesos deben ser no negativos y sumar > 0")
     w = w / w.sum()
     ben = np.zeros(m, dtype=bool) if benefit is None else np.asarray(benefit, dtype=bool)
-    norm = np.sqrt((F ** 2).sum(axis=0))
+    norm = np.sqrt(_stable_sum(F ** 2, axis=0))
     norm[norm == 0] = 1.0
     V = F / norm * w
     ideal = np.where(ben, V.max(axis=0), V.min(axis=0))
@@ -299,6 +342,7 @@ def topsis(F, weights, benefit=None):
     d_neg = np.sqrt(((V - anti) ** 2).sum(axis=1))
     denom = d_pos + d_neg
     closeness = np.where(denom > 0, d_neg / np.where(denom > 0, denom, 1.0), 1.0)
+    closeness = quantize_f(closeness)     # el argmax no depende del último bit (empates: primer índice)
     return int(np.argmax(closeness)), closeness
 
 

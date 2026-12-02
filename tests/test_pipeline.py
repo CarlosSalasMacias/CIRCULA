@@ -35,8 +35,28 @@ def test_docx(sess):
     texto = "\n".join(p.text for p in d.paragraphs)
     for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 3."):
         assert k in texto
-    assert "[espacio para 2 oraciones de contexto local]" in texto
     assert len(d.tables) == 4 and len(d.inline_shapes) == 3
+    # palabras clave e indicaciones generadas con el residuo de la corrida
+    kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
+    assert "completar" not in kw and "carbonización hidrotermal" in kw
+    assert "[Escriba 2 oraciones sobre" in texto
+    # todo el texto en negro, cuerpo justificado, sin la sección 2.12 de reproducibilidad
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import RGBColor
+    for st in ("Normal", "Title", "Heading 1", "Heading 2"):
+        assert d.styles[st].font.color.rgb == RGBColor(0, 0, 0)
+    assert d.styles["Normal"].paragraph_format.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY
+    assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
+    # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
+    from docx.enum.section import WD_ORIENT
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 3
+    assert d.tables[1].rows[0].cells[4].text == "Source status"
+    assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
+    # los pendientes se resaltan en amarillo
+    from docx.enum.text import WD_COLOR_INDEX
+    marcados = [r.text for t in d.tables for row in t.rows for c in row.cells for par in c.paragraphs for r in par.runs
+                if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
+    assert "Pending verification" in marcados
 
 
 def test_zip_y_reproduccion(sess, tmp_path):
@@ -50,6 +70,12 @@ def test_zip_y_reproduccion(sess, tmp_path):
     z.extractall(tmp_path)
     r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+    # modo estricto: misma plataforma -> identidad (frente, compromiso e intervalos de Monte Carlo)
+    r = subprocess.run([sys.executable, "reproduce_analysis.py", "--estricto"], cwd=tmp_path, capture_output=True,
+                       text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Frente de Pareto: diferencia máxima 0.00 %" in r.stdout
+    assert "Intervalos de Monte Carlo: diferencia máxima 0.00 %" in r.stdout
 
 
 def test_ecotox_da_frente_con_conflicto():
@@ -153,3 +179,17 @@ def test_reproduccion_tres_niveles_con_divergencia(sess, tmp_path):
     (tmp_path / "results.json").write_text(json.dumps(res2), encoding="utf-8")
     r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 1 and "SUPERA la tolerancia" in r.stdout
+
+
+def test_difmax_del_script_de_reproduccion_ignora_ruido_de_balance_pero_no_otras_diferencias():
+    """Los residuos de balance (valor exacto 0) pueden diferir en ~1e-14 entre CPython y el navegador: no deben hacer fallar
+    el modo estricto; cualquier otra magnitud sigue exigiendo identidad relativa."""
+    from circula import export
+    ns = {}
+    src = next(v for v in vars(export).values() if isinstance(v, str) and "def difmax(" in v)
+    start = src.index("RUIDO_ABS")
+    exec(src[start:src.index("def nivel(")], ns)
+    d = ns["difmax"]
+    assert d({"mass_err_pct": -1.6e-14}, {"mass_err_pct": 0.0}) == 0.0
+    assert d({"GWP": 1.0 + 1e-10}, {"GWP": 1.0}) > 1e-12
+    assert d({"mass_err_pct": 1e-3}, {"mass_err_pct": 0.0}) == 1.0

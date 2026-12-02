@@ -2,7 +2,7 @@
 
 Este documento es la especificación que implementa `circula/model.py`, `lca.py` y `lcca.py`. También es la base
 del apartado *Materials and Methods* que genera `report.py`. Cada coeficiente tiene una clave en
-`catalog.PARAMS` con valor por defecto, unidad, fuente y estado (`verified: true/false`).
+`catalog.PARAMS` con valor por defecto, unidad, fuente y estado (`status`: `verified`, `calibrated` = «calibrado con datos publicados», `literature` = valor de literatura de fuente secundaria o `indicative` = pendiente de verificar; `verified` es verdadero solo para el primero). Véase §12 y [ENTRENAMIENTO.md](ENTRENAMIENTO.md).
 
 ## Diferencia con el estudio de referencia
 
@@ -12,7 +12,7 @@ incertidumbre. Su transporte es 4.29 + 0.20 × 300 = 64.29 USD/t (p. 7) y el agu
 factor 2.05 × 10⁻⁴ kg CO₂-eq/kJ es la «contribución a la energía requerida» (p. 8), que CIRCULA interpreta como
 factor de red. CIRCULA no intenta
 reproducir su simulación. Usa correlaciones abiertas, no lineales, con cada coeficiente trazable y editable, y
-compara su caso equivalente con los resultados publicados solo en orden de magnitud: 300 kg/h, 300 km,
+compara su caso equivalente con los resultados publicados (caso de validación `leiva2025`, `docs/CASOS.md`): 300 kg/h, 300 km,
 0.21 USD/kWh y red de 2.05 × 10⁻⁴ kg CO₂-eq/kJ (0.738 kg/kWh). El costo publicado es 167.05 USD/h y el GWP es
 179 kg CO₂-eq/h (p. 15).
 
@@ -25,7 +25,7 @@ compara su caso equivalente con los resultados publicados solo en orden de magni
 | R_w | `water_ratio` | 5–10 | kg agua / kg biomasa seca (≙ biomasa:agua 0.1–0.2) |
 | ε | `heat_recovery` | 0.0–0.85 | eficacia del intercambiador alimentación/producto |
 | r | `water_recycle` | 0.0–0.7 | fracción del agua de proceso recirculada |
-| η_tr | `eta_tr` | 0.50–0.95 | eficiencia de eliminación de DQO del tratamiento de efluentes (sexta variable; ver §6 y §9bis) |
+| η_tr | `eta_tr` | 0.50–0.95 | eficiencia de eliminación de DQO del tratamiento de efluentes (sexta variable; ver §6 y §9bis). Se admite η_tr = 0 (efluente sin tratar: sin electricidad, reactivos ni planta de efluentes); η_tr > 0.3 exige tratamiento avanzado (la ultrafiltración sola elimina 25–30 %) |
 
 ## 2. Caracterización del residuo
 
@@ -54,7 +54,7 @@ CO₂ biogénico.
 
 **Orgánicos disueltos:** `L = 1 − Y_daf − g` (kg/kg daf). El validador exige L ≥ 0.
 
-**Densificación energética** (no lineal): `ED = 1 + d_1 · (1 − Y_daf)^d_2`, con d_1 = 0.9 y d_2 = 1.2.
+**Densificación energética** (no lineal): `ED = 1 + d_1 · (1 − Y_daf)^d_2`, con d_1 = 0.47 (**calibrado con datos publicados**) y d_2 = 1.2. d_1 se calibró con la ED de Urbanowska et al. (2020; 23.63/19.74 = 1.197 a 200 °C y 270 min; d_1 = 0.44 por separado) y de Mendecka et al. (2020; 27.82/21.83 = 1.274 a 260 °C y 180 min; d_1 = 0.50 por separado); el valor adoptado es el promedio y la validación cruzada (un estudio fuera) da un error medio de ED de ~2 % ([VALIDACION.md](VALIDACION.md)). El valor anterior, 0.9, daba ED = 1.40 y 1.50 frente a 1.197 y 1.274.
 `HHV_char,daf = ED · HHV_daf`. El rendimiento energético es `EY = Y_daf · ED` y el validador exige EY < 1.
 
 **Partición elemental (por kg daf alimentado).** Las retenciones en el hidrochar son fracciones del elemento
@@ -69,9 +69,10 @@ diferencia de ese elemento (no del total). Con ella: DQO teórica = 32·(x_C/12 
 (`E_feed + ΔH_r = E_char + E_liq`; ΔH_r = 0 por defecto, conservador). El validador compara ese HHV implícito
 (E_liq / masa_liq) con el HHV por composición (tolerancia `tol_HHV_liq` = 15 %) y con el intervalo 5–30 MJ/kg.
 Si no coinciden, la combinación de parámetros es inconsistente y se rechaza con un mensaje que nombra d₁, d₂,
-C_char_max, n_ret o s_ret. En el espacio de decisión por defecto el error máximo observado es ≈ 5 % (mezcla de
-referencia) y ≈ 11 % (gallinaza): la comprobación no falla con los coeficientes por defecto en ninguno de los
-siete residuos.
+C_char_max, n_ret o s_ret. Con d₁ = 0.47, en el espacio de decisión por defecto (180–250 °C, 30–60 min, 5–10, ε 0–0.85, r 0–0.7, η_tr 0.5–0.95) el
+error máximo observado es ≈ 2.3 % (mezcla de referencia) y ≈ 11.1 % (gallinaza, el máximo): la comprobación no falla con
+los coeficientes por defecto en ninguno de los residuos del catálogo (`tests/test_verificacion.py`). El HHV implícito
+de los orgánicos disueltos sube a 15–19 MJ/kg (antes 10–15) porque el hidrochar retiene menos energía.
 
 **Deshidratabilidad (la HTC mejora el filtrado):** la humedad de la torta tras el filtrado (b.h.) depende de la
 severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con m_hi = 0.70, m_lo = 0.45 y k_f = 0.6
@@ -102,15 +103,23 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Hidrochar seco al gasificador, con aire y ER = 0.3 (parámetro). Aire estequiométrico (kg/kg char, fracciones
   másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
 - Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char`, con la eficiencia de gas frío
-  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60, c_ED = 0.5, acotada a
-  [0.4, 0.82] (`verified: false`; Gunarathne et al., 2014, reportan CGE máxima ≈ 80 % con hidrochar [verificar]).
+  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60 (±15 %), c_ED = 0.25
+  (intervalo 0-0.5), acotada a [0.4, 0.70]. La forma funcional es un supuesto de CIRCULA (Gunarathne et al., 2014).
+  CGE_0 y el techo salen de CGE medidas con aire en gasificadores autotérmicos (estado «literatura»); c_ED sigue
+  indicativo y va de 0 (la biomasa torrefactada no mejora la CGE con aire + vapor ni con O2 + N2) a 0.5 (pendiente con vapor de Zeng et al., 2021). Detalle en
+  docs/entrenamiento/21_cge_aire.md.
 - El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
   elegida (electricidad con η = 0.98, o gas natural con η = 0.90). Si sobra, se exporta como vapor y se acredita
   solo si `steam_credit = true` (sustitución de una caldera de gas natural).
+- Opción `process.fixed.heat_integration`: `"internal"` (por defecto) es la prioridad anterior; `"none"` no integra
+  el vapor propio: `Q_ext = Q_htc + Q_dry` (todo el calor viene de la fuente externa) y `Q_exp = Q_steam` (todo el vapor
+  sale como producto, acreditado solo si `steam_credit = true`). Ambas respetan los balances: en cada una
+  `Q_ext − Q_exp = Q_htc + Q_dry − Q_steam`, de modo que el cierre de energía es el mismo.
 - Emisiones de combustión por kg de hidrochar: CO₂ biogénico (no se cuenta en el GWP; se informa aparte);
   SO₂ = 2 · S_char · (1 − s_capt); NOx (como NO₂) = (46/14) · N_char · f_NOx (f_NOx = 0.2); CH₄ y N₂O según IPCC
-  (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.02 kg/GJ (con ciclón); CO = 0.1 kg/GJ.
+  (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.0761 kg/GJ (con ciclón) y CO = 0.258 kg/GJ (U.S. EPA, 2003, AP-42 §1.6; caldera de
+  madera como aproximación).
 - CH₄ y N₂O se aplican sobre la energía del gas de síntesis quemado (E_syn); PM2.5 y CO, sobre la energía del
   hidrochar alimentado.
 - Cenizas del gasificador y lodo del tratamiento de efluentes (las cenizas que pasan al agua) a disposición
@@ -129,31 +138,50 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
   `f(η) = ln(1/(1 − η)) / ln(1/(1 − 0.8))`; con e_ref tal que a η = 0.8 coinciden con 1.2 kWh y 0.15 USD por kg de
   DQO eliminada. `f` crece sin límite cuando η → 1. El CAPEX de la planta escala con el caudal de purga multiplicado
   por `f(η)` (exponente 0.6). Los residuales al agua (DQO, N y orgánicos) son proporcionales a (1 − η).
+- Electricidad del tratamiento: `e_tr_kWh_kgCOD` = 1.2 kWh/kg de DQO eliminada (destrucción; ±70 % en Monte Carlo). Cota inferior de
+  referencia: la ósmosis inversa de tres etapas de Lombardi et al. (2023, Tabla 2, p. 188) consume ≈ 0.33 kWh/kg de DQO separada
+  (cálculo propio), pero solo concentra la DQO: el retenido sigue necesitando gestión. El ±70 % abarca ese valor.
 - Emisiones al agua: COD residual, N residual y orgánicos residuales. La ecotoxicidad de agua
   dulce caracteriza los orgánicos residuales con factores USEtox de TRACI 2.2 (U.S. EPA, 2022; emisión a agua dulce):
   ácido acético 49.84, furfural 386.8 y fenol 933.1 CTUe/kg (verificados), ponderados por la especiación SUPUESTA
-  `f_acids` = 0.70, `f_furans` = 0.20, `f_phenolics` = 0.10 (`verified: false`; sustituir por la medida del agua de
-  proceso). `CF_mix = Σ f·CF`. El validador exige suma 1 y fracciones ≥ 0.
+  `f_acids` = 0.90, `f_furans` = 0.05, `f_phenolics` = 0.05 (estado `literature`, **informada por datos publicados**, no calibrada con un ajuste: Urbanowska et al., 2020, Fig. 3 y
+  Tabla 2, ácidos dominantes, fenoles ~5 % y sin furanos detectados; Corvalán et al., 2021, p. 30, ácido acético 29.07 y
+  fenol 1.95 kg/t; sustituir por la medida del agua de proceso propia). Limitación: los compuestos identificados son solo ≈ 4–8 % de la
+  DQO (> 90 % no identificada), y la hidroxiacetona y el 3-piridinol (38 % de lo cuantificado por Urbanowska) no entran en la especiación. `CF_mix = Σ f·CF` ≈ 111 CTUe/kg (antes 206 con 70/20/10).
+  El supuesto de Mendecka et al. (2020; solo fenol y furfural) queda como escenario pesimista. El validador exige suma 1 y
+  fracciones ≥ 0.
 
 ## 7. ACV: TRACI 2.1/2.2, siete categorías
 
-Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2) y está sin verificar. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
+Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2); sus cinco factores se verificaron en la hoja oficial de TRACI 2.1. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
 segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
 de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
 (si aplica). Estas son las *hotspots* de la Figura 2.
 
+**Transporte del residuo.** Las emisiones usan t·km de ida con tortuosidad: `t·km = (t de residuo) · τ · d`, donde d es la distancia en línea recta de entrada (los factores por t·km de las
+bases de datos ya incluyen el retorno vacío). Factores de segundo plano con respaldo de literatura (Taskhiri et al., 2019,
+Tabla 7, p. 309; fuente secundaria): camión 0.13 kg CO₂-eq/t·km y gas natural 0.067 kg CO₂-eq/MJ (estado `literature`, solo
+GWP); las demás categorías de segundo plano siguen siendo indicativas.
+
 ## 8. LCCA (USD por unidad funcional)
 
-- OPEX: compra y acopio de biomasa (USD/t b.h.), transporte (USD/t·km × km), agua de reposición (USD/m³),
+- OPEX: compra y acopio de biomasa (USD/t b.h.), transporte (ver abajo), agua de reposición (USD/m³),
   electricidad (USD/kWh), calor externo, tratamiento de efluentes, disposición de cenizas y mano de obra
   (USD/año ÷ producción anual).
 - CAPEX por regla de escala (`C = C_ref · (S / S_ref)^n`, n = 0.6) para: reactor HTC (volumen = caudal
   volumétrico de suspensión × t / 0.8 de llenado), intercambiador (área), gasificador + caldera (potencia térmica
   del char), filtro + secador (agua evaporada) y planta de efluentes (caudal de purga). El CAPEX se anualiza con
-  `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (3 %). Los costos de
+  `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (5 %; Medina-Martos et al., 2020). Los costos de
   referencia son indicativos y se marcan como tales.
 - Crédito opcional por vapor exportado.
+- **Transporte del residuo** (Golecha y Gan, 2016, Tabla 2 y Ec. 23, p. 325): costo por tonelada = `FC + β · τ · d · k_rt`, con
+  FC = 4.29 USD/t (carga y descarga), β = 0.20 USD/t·km, tortuosidad τ = 1.35 (`tortuosity`; en el artículo τ₀ decrece con el radio,
+  CIRCULA usa τ₀ constante), d la distancia de ida EN LÍNEA RECTA (`transport_km`; τ la convierte en distancia por carretera) y `k_rt` = 2 si `transport_roundtrip` es verdadero (ida y
+  vuelta: β se aplica a los km recorridos) o 1 si no. Con ρ = δ = 0 y d = 2R/3, `FC = 0` reproduce la Ec. 23, VTC = 1.33·τ₀·β·R (1.33 es el
+  redondeo de 4/3; diferencia 0.00 % con 4/3 y 0.25 % con 1.33; `docs/VALIDACION.md`). El caso `leiva2025` fija τ = 1 y `transport_roundtrip`
+  = falso para reproducir sus 64.29 USD/t (los valores de Leiva-González coinciden con los de Golecha y Gan (2016) y cita la ref. [2], sin tortuosidad ni retorno). El año de los USD no se
+  declara y no se aplica actualización por inflación. El transporte de cenizas conserva `β · ash_km` sin tortuosidad.
 
 ## 9. Objetivos y restricciones
 
@@ -170,7 +198,7 @@ recirculación), porque la electricidad del tratamiento de efluentes domina ambo
 mecanismos con base cualitativa en la literatura (todos `verified: false`):
 
 1. **Deshidratabilidad dependiente de la severidad** (§3): la baja severidad exige más secado.
-2. **CGE dependiente de ED** (§5): la alta severidad produce un hidrochar más gasificable.
+2. **CGE dependiente de ED** (§5): la alta severidad puede producir un hidrochar más gasificable (pendiente indicativa, de 0 a 0.5).
 3. **η_tr como variable de decisión** (§6): más eficiencia reduce los residuales al agua (EP y ecotoxicidad) pero
    cuesta más, de forma no lineal. Esto genera el conflicto LCC–Ecotox/EP.
 
@@ -209,3 +237,12 @@ emisión de la red ±15 %; coeficientes de rendimiento ±10 %; fracciones de esp
 multiplicadores comunes (totalmente correlacionados entre categorías). El análisis se evalúa en
 la solución de compromiso de TOPSIS y reporta media, DE e intervalo de incertidumbre del 95 % (percentiles 2.5–97.5) de LCC, GWP, Ecotox y
 las demás categorías. La sensibilidad global usa el ρ de Spearman de cada parámetro frente a f₁ y f₂.
+
+## 12. Estado de los parámetros
+
+Cada parámetro de `catalog.PARAMS` tiene un `status`: **verified** (contrastado con la fuente primaria), **calibrated**
+(«calibrado con datos publicados» del entrenamiento: `d1`), **literature** (valor informado por la literatura: los parámetros de
+transporte de Golecha y Gan, 2016, y la especiación `f_acids`, `f_furans`, `f_phenolics`) o **indicative** (pendiente de verificar; es lo
+único que el pipeline señala con el aviso «verified = false»). La interfaz lo muestra en la ayuda de cada campo y en la tarjeta del
+caso («Parámetros del modelo calibrados con datos publicados»); el borrador, en la columna «Verified» de la Table 2. Las verificaciones
+(MAPE, jerarquía de etapas, LCCA) están en [VALIDACION.md](VALIDACION.md) y se regeneran con `python run_cli.py --verificar`.

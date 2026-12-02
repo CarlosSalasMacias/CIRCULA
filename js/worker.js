@@ -2,7 +2,7 @@
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs";
 
 const PY_FILES = ["__init__.py", "catalog.py", "model.py", "lca.py", "lcca.py", "optimizer.py",
-  "uncertainty.py", "plotting.py", "report.py", "export.py", "pipeline.py"];
+  "uncertainty.py", "cases.py", "plotting.py", "report.py", "export.py", "pipeline.py"];
 
 let py = null;
 const post = (type, data = {}, transfer = []) => self.postMessage({ type, ...data }, transfer);

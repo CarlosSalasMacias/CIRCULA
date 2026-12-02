@@ -1,9 +1,23 @@
 """Incertidumbre: muestreo triangular, Monte Carlo vectorizado y sensibilidad de Spearman."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
+
+# Reproducibilidad entre plataformas (WebAssembly frente a CPython nativo): todas las sumas del resumen usan
+# math.fsum (suma exacta, independiente del orden y de la vectorización de numpy) y los percentiles fijan el método.
+
+
+def _mean(v):
+    return math.fsum(v) / len(v)
+
+
+def _sd(v):
+    m = _mean(v)
+    return math.sqrt(math.fsum((x - m) ** 2 for x in v.tolist()) / (len(v) - 1))
 
 
 def sample_triangular(base, pm, n, seed=42, default_pm=0.0):
@@ -41,13 +55,21 @@ def monte_carlo(func, samples, n, return_samples=False):
     stats = {}
     for k, v in outputs.items():
         stats[k] = {
-            "mean": float(np.mean(v)),
-            "sd": float(np.std(v, ddof=1)) if v.size > 1 else 0.0,
-            "median": float(np.median(v)),
-            "p2_5": float(np.percentile(v, 2.5)),
-            "p97_5": float(np.percentile(v, 97.5)),
+            "mean": float(_mean(v)),
+            "sd": float(_sd(v)) if v.size > 1 else 0.0,
+            "median": float(np.percentile(v, 50, method="linear")),
+            "p2_5": float(np.percentile(v, 2.5, method="linear")),
+            "p97_5": float(np.percentile(v, 97.5, method="linear")),
         }
     return (stats, outputs) if return_samples else stats
+
+
+def spearman_rho(x, y):
+    """ρ de Spearman (rangos promedio en empates) con sumas exactas; 0 si alguna variable es constante."""
+    rx, ry = rankdata(np.asarray(x, dtype=float)), rankdata(np.asarray(y, dtype=float))
+    rx, ry = rx - _mean(rx), ry - _mean(ry)
+    den = math.sqrt(math.fsum((rx * rx).tolist()) * math.fsum((ry * ry).tolist()))
+    return float(math.fsum((rx * ry).tolist()) / den) if den > 0 else 0.0
 
 
 def spearman_sensitivity(samples, outputs):
@@ -59,16 +81,12 @@ def spearman_sensitivity(samples, outputs):
     params = list(samples.keys())
     outs = list(outputs.keys())
     R = np.zeros((len(params), len(outs)))
-    out_ranks = [rankdata(np.asarray(outputs[o], dtype=float)) for o in outs]
     for i, p in enumerate(params):
         x = np.asarray(samples[p], dtype=float)
         if np.ptp(x) == 0:
             continue
-        rx = rankdata(x) - rankdata(x).mean()
-        for j, ry in enumerate(out_ranks):
-            ryc = ry - ry.mean()
-            den = np.sqrt((rx ** 2).sum() * (ryc ** 2).sum())
-            R[i, j] = float((rx * ryc).sum() / den) if den > 0 else 0.0
+        for j, o in enumerate(outs):
+            R[i, j] = spearman_rho(x, outputs[o])
     df = pd.DataFrame(R, index=params, columns=outs)
-    order = np.argsort(-np.abs(R).max(axis=1), kind="stable") if len(params) else []
+    order = np.argsort(-np.abs(R).max(axis=1), kind="stable") if len(params) else []   # empates: orden original
     return df.iloc[order]

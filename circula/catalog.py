@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import copy
 
+from .cases import CASES
+
 PENDING = "PENDIENTE: verificar"
 
 # ---------------------------------------------------------------------------------------------------------
@@ -62,19 +64,39 @@ FUNCTIONAL_UNITS = {"1 t dry": "1 t de residuo seco", "1 t wet": "1 t de residuo
 MODELO = "docs/MODELO.md"
 
 
-def _p(value, unit, label, label_en, source, pm=None, verified=False):
+# Estado de cada dato (campo ``status``): «verified» (contrastado con la fuente primaria), «calibrated»
+# (calibrado con datos publicados del entrenamiento, docs/ENTRENAMIENTO.md), «literature» (valor de la literatura,
+# fuente secundaria) o «indicative» (indicativo, pendiente de verificar). ``verified`` es True solo para «verified».
+STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
+                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar"}
+STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
+                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)"}
+
+
+def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
+    status = "verified" if verified else (status or "indicative")
     return {"value": value, "unit": unit, "label": label, "label_en": label_en, "source": source,
-            "verified": verified, "uncertain": pm is not None, "pm": pm}
+            "verified": verified, "status": status, "uncertain": pm is not None, "pm": pm}
 
 
 _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del residuo. {PENDING}"
+_S_D1 = ("Calibrado con datos publicados: Urbanowska et al. (2020; ED = 23.63/19.74 = 1.197 a 200 °C y 270 min, Tabla 1, "
+         "p. 5; d₁ = 0.44 por separado) y Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 a 260 °C y 180 min, Tabla 2, p. 5508; "
+         "d₁ = 0.50 por separado); validación cruzada dejando un estudio fuera (docs/ENTRENAMIENTO.md §2.1, "
+         "docs/VALIDACION.md). Cifras extraídas pendientes de contraste con el PDF.")
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
-_S_SPEC = ("Especiación supuesta por CIRCULA; sustituir por la medida del agua de proceso (suma de fracciones = 1). "
-           f"{PENDING}")
+_S_SPEC = ("Especiación informada por datos publicados (suma de fracciones = 1), NO calibrada con un ajuste: Urbanowska et "
+           "al. (2020), Fig. 3 y Tabla 2 (ácido acético 0.65 g/L, fenoles ~0.035 g/L, sin furanos detectados) y Corvalán "
+           "et al. (2021), inventario p. 30 (ácido acético 29.07 kg/t, fenol 1.95 kg/t); los fenólicos son ~5-6 % de lo "
+           "cuantificado y los furanos no se detectaron (±100 % en Monte Carlo). Limitación: los compuestos identificados "
+           "son solo ≈ 4-8 % de la DQO (> 90 % no identificada) y la hidroxiacetona y el 3-piridinol (38 % de lo "
+           "cuantificado por Urbanowska) no entran en la especiación. El supuesto de Mendecka et al. (2020; solo fenol y "
+           "furfural) queda como escenario pesimista (docs/ENTRENAMIENTO.md §2.2). Sustituir por la medida del agua de "
+           "proceso propia.")
 _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Funke y Ziegler (2010), "
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
-_S_GUN = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al. (2014; "
-          f"CGE máx. ≈ 80 % con hidrochar), doi:10.1021/ef402342e. {PENDING}")
+_S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
+          "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -84,7 +106,7 @@ PARAMS = {
                     "Entrada del usuario", verified=True),
     "operating_h_y": _p(7920.0, "h/año", "Horas de operación anuales", "Operating hours per year",
                         "Entrada del usuario (330 d)", verified=True),
-    "transport_km": _p(30.0, "km", "Distancia de transporte del residuo", "Feedstock transport distance",
+    "transport_km": _p(30.0, "km", "Distancia de transporte del residuo (en línea recta)", "Feedstock transport distance (straight line)",
                        "Entrada del usuario", verified=True),
     "ash_km": _p(20.0, "km", "Distancia de transporte de cenizas", "Ash transport distance",
                  f"{MODELO} §5", verified=True),
@@ -102,8 +124,8 @@ PARAMS = {
              _S_CAL, 0.10),
     "a_ret": _p(0.5, "-", "Fracción de cenizas retenida en el hidrochar", "Ash fraction retained in hydrochar",
                 _S_CAL, 0.10),
-    "d1": _p(0.9, "-", "Coeficiente de densificación energética (d₁)", "Energy densification coefficient (d1)",
-             _S_CAL, 0.10),
+    "d1": _p(0.47, "-", "Coeficiente de densificación energética (d₁)", "Energy densification coefficient (d1)",
+             _S_D1, 0.10, status="calibrated"),
     "d2": _p(1.2, "-", "Exponente de densificación energética (d₂)", "Energy densification exponent (d2)",
              _S_CAL, 0.10),
     "dH_r_MJ_kg": _p(0.0, "MJ/kg daf", "Calor de reacción HTC (positivo = endotérmico)",
@@ -155,11 +177,38 @@ PARAMS = {
     "ER": _p(0.30, "-", "Razón de equivalencia del gasificador (ER)", "Gasifier equivalence ratio (ER)",
              f"{MODELO} §5", 0.10, verified=True),
     "CGE_0": _p(0.60, "-", "Eficiencia de gas frío con hidrochar sin densificar (CGE₀)",
-                "Cold-gas efficiency at ED = 1 (CGE0)", _S_GUN, 0.10),
-    "c_ED_CGE": _p(0.5, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
-                   _S_GUN, 0.10),
+                "Cold-gas efficiency at ED = 1 (CGE0)",
+                "CGE medidas con aire (o aire + vapor) en gasificadores autotérmicos, biomasa sin pretratar: 0.56-0.57 con aire "
+                "solo y 0.53-0.69 con aire + vapor (cáscara de almendra, updraft piloto; Cerone y Zimbardi, 2018, Energies "
+                "11:1280, doi:10.3390/en11051280, Tabla 4); 0.675 (eucalipto, aire + vapor, updraft piloto; Cerone et al., 2016, "
+                "Energy Fuels 30:4034-4043, doi:10.1021/acs.energyfuels.6b00126, calculada de la Tabla 3); 0.59-0.68 (orujo de "
+                "oliva, downdraft piloto; Carmo-Calado et al., 2023, Hydrogen 4:726-745, doi:10.3390/hydrogen4040046, Tabla 2); "
+                "0.51 y ~0.62 (cascarilla de arroz, downdraft y TLUD; Ma et al., 2015, BioResources 10:2888-2902, "
+                "doi:10.15376/biores.10.2.2888-2902; Carmona et al., 2024, Heliyon 10:e34781, doi:10.1016/j.heliyon.2024.e34781). "
+                "0.60 ± 15 % cubre 0.51-0.69. CGE en PCI en las fuentes; en PCS la diferencia es ≲ 2 % "
+                "(docs/entrenamiento/21_cge_aire.md)", 0.15, status="literature"),
+    "c_ED_CGE": _p(0.25, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
+                   "Juicio dentro del intervalo de la literatura, 0-0.5 (0.25 ± 100 %); sigue indicativo porque no hay ninguna medida con aire de un hidrochar y su biomasa cruda. Límite inferior, con aire + vapor u O2 + N2: el pretratamiento seco no sube la CGE (eucalipto "
+                   "torrefactado frente a crudo, aire + vapor, 0.670 frente a 0.675 con ED = 1.12; Cerone et al., 2016, "
+                   "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; pino torrefactado 0.52 frente a 0.66 en lecho fluidizado; "
+                   "Kulkarni et al., 2016, Renew. Energy 93:460-468, doi:10.1016/j.renene.2016.03.006, Tabla 5). Límite superior, "
+                   "con vapor y calor externo: hidrochar de álamo frente a crudo, pendiente 0.25-0.77 (Zeng et al., 2021, "
+                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2). Con torrefacción húmeda y vapor en un ensayo limitado por la cinética "
+                   "(0.5 g, 30 min, horno eléctrico), la CGE sube 5-8 puntos a 900 °C con ED de solo 1.02-1.04, por "
+                   "reactividad y no por densificación: pendiente aparente de 1.9-9.1, fuera de este modelo (Fan et al., "
+                   "2017, Energy Fuels 31(12):13647-13654, doi:10.1021/acs.energyfuels.7b01785, Tablas 1 y 3). "
+                   "docs/entrenamiento/21_cge_aire.md y 22_hidrochar_vs_crudo.md",
+                   1.0),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
-    "CGE_max": _p(0.82, "-", "CGE máxima", "Maximum CGE", f"{MODELO} §5 (Gunarathne et al., 2014)"),
+    "CGE_max": _p(0.70, "-", "CGE máxima", "Maximum CGE",
+                  "Máximo de las CGE medidas con aire en gasificadores autotérmicos: 0.69 (almendra, aire + vapor; Cerone y "
+                  "Zimbardi, 2018, doi:10.3390/en11051280, Tabla 4), 0.681 (orujo, downdraft; Carmo-Calado et al., 2023, "
+                  "doi:10.3390/hydrogen4040046, Tabla 2) y 0.675 (eucalipto, aire + vapor; Cerone et al., 2016, Tabla 3). Con "
+                  "calor externo se han medido 0.747 (madera, aire, lecho fluidizado con calentadores; Guerrero et al., 2025, "
+                  "doi:10.1016/j.scca.2025.100150, Tabla 5) y 0.735 ± 0.115 (pino torrefactado, O2 + N2, lecho fluidizado de "
+                  "banco; Kulkarni et al., 2016, Tabla 3): quedan como sensibilidad, no como techo. Se excluye el lecho "
+                  "burbujeante de Carmo-Calado et al. (2023): su CGE supera la conversión de carbono. Antes 0.82, que "
+                  "corresponde a O2 + vapor (docs/entrenamiento/21_cge_aire.md)", status="literature"),
     "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
                         "Overall air ratio (gasifier + burner)", f"{MODELO} (supuesto de CIRCULA v0.1). {PENDING}"),
@@ -167,14 +216,28 @@ PARAMS = {
                  f"{MODELO} §5: sin captura por defecto", verified=True),
     "f_NOx": _p(0.20, "-", "Fracción del N del combustible convertida en NOx", "Fuel-N to NOx fraction",
                 _S_ENG, 0.10),
+    # Combustión del gas de síntesis: IPCC (2006), Vol. 2, cap. 2, Tabla 2.2 (Energy industries), fila «Other Biogas»
+    # (gas de biomasa), kg/TJ en base poder calorífico neto; rango 0.3-3 (CH4) y 0.03-0.3 (N2O). El ±70 % triangular
+    # cubre el límite inferior; el superior (×3) queda como sensibilidad (EPA GHG Hub 2024, Table 1, «Other Biomass
+    # Gases»: 3.2 g CH4 y 0.63 g N2O por mmBtu HHV = 3.0 y 0.60 kg/TJ). docs/entrenamiento/09_lote2_catalogo.md.
     "ef_CH4_kg_TJ": _p(1.0, "kg/TJ", "Factor de emisión de CH₄ (gases de biomasa)", "CH4 emission factor",
-                       "IPCC (2006), Vol. 2, cap. 2. [verificar]", 0.30),
+                       "IPCC (2006), Vol. 2, cap. 2, Tabla 2.2, p. 2.17, «Other Biogas»: 1 kg/TJ (0.3-3), base NCV",
+                       0.70, verified=True),
     "ef_N2O_kg_TJ": _p(0.1, "kg/TJ", "Factor de emisión de N₂O (gases de biomasa)", "N2O emission factor",
-                       "IPCC (2006), Vol. 2, cap. 2. [verificar]", 0.30),
-    "ef_PM_kg_GJ": _p(0.02, "kg/GJ", "Factor de emisión de PM2.5 (con ciclón)", "PM2.5 emission factor",
-                      f"{MODELO} §5. {PENDING}", 0.30),
-    "ef_CO_kg_GJ": _p(0.1, "kg/GJ", "Factor de emisión de CO", "CO emission factor", f"{MODELO} §5. {PENDING}",
-                      0.30),
+                       "IPCC (2006), Vol. 2, cap. 2, Tabla 2.2, p. 2.17, «Other Biogas»: 0.1 kg/TJ (0.03-0.3), base NCV",
+                       0.70, verified=True),
+    # PM2.5 y CO: EPA AP-42 §1.6 (9/03), calderas de residuos de madera seca (lb/MMBtu de calor alimentado, HHV;
+    # 1 lb/MMBtu = 0.429923 kg/GJ). Aproximación conservadora: la combustión directa de madera emite más partículas y CO
+    # que un quemador de gas de síntesis acoplado al gasificador.
+    "ef_PM_kg_GJ": _p(0.0761, "kg/GJ", "Factor de emisión de PM2.5 (con ciclón)", "PM2.5 emission factor",
+                      "EPA AP-42 §1.6 (2003), Tabla 1.6-1, p. 1.6-6: madera seca con colector mecánico (ciclones), "
+                      "PM2.5 filtrable 0.16 lb/MMBtu (rating D) + PM condensable 0.017 (A) = 0.177 lb/MMBtu. Caldera "
+                      "de madera como aproximación del gasificador + quemador (conservadora)", 0.50, status="literature"),
+    "ef_CO_kg_GJ": _p(0.258, "kg/GJ", "Factor de emisión de CO", "CO emission factor",
+                      "EPA AP-42 §1.6 (2003), Tabla 1.6-2, p. 1.6-8: 0.60 lb/MMBtu (rating A); lecho fluidizado 0.17 "
+                      "(nota j). Caldera de madera como aproximación del gasificador + quemador (conservadora); ±75 % llega a "
+                      "0.0645 kg/GJ y cubre el lecho fluidizado (0.0731)",
+                      0.75, status="literature"),
     "eta_el": _p(0.98, "-", "Eficiencia de calentamiento eléctrico", "Electric heating efficiency",
                  f"{MODELO} §5", verified=True),
     "eta_ng": _p(0.90, "-", "Eficiencia de la caldera de gas natural", "Natural-gas boiler efficiency",
@@ -190,21 +253,36 @@ PARAMS = {
     "eta_tr_ref": _p(0.80, "-", "Eficiencia de referencia de los costos de tratamiento",
                      "Reference treatment efficiency for cost/energy", f"{MODELO} §6", verified=True),
     "e_tr_kWh_kgCOD": _p(1.2, "kWh/kg DQO", "Electricidad del tratamiento a η = 0.8 (por kg de DQO eliminada)",
-                         "Treatment electricity", f"{MODELO} §6. {PENDING}", 0.10),
-    "f_acids": _p(0.70, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
-                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC),
-    "f_furans": _p(0.20, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
-                   "Furan fraction of residual organics (furfural)", _S_SPEC, 0.50),
-    "f_phenolics": _p(0.10, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
-                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50),
+                         "Treatment electricity",
+                         (f"{MODELO} §6 (destrucción de DQO; ultrafiltración y oxidación). Cota inferior de referencia: la "
+                          "ósmosis inversa de tres etapas de Lombardi et al. (2023, Tabla 2, p. 188) consume ≈ 0.33 kWh/kg de "
+                          "DQO separada (cálculo propio; solo concentra la DQO, el retenido sigue necesitando gestión). "
+                          f"La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). {PENDING}"), 0.70),
+    "f_acids": _p(0.90, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
+                  "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="literature"),
+    "f_furans": _p(0.05, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
+                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00, status="literature"),
+    "f_phenolics": _p(0.05, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
+                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50, status="literature"),
     # --- precios y finanzas (MODELO §8) ---
     "electricity_USD_kWh": _p(0.10, "USD/kWh", "Precio de la electricidad", "Electricity price", _S_PRICE, 0.20),
     "biomass_USD_t": _p(5.0, "USD/t b.h.", "Precio del residuo (compra y acopio)", "Feedstock price",
                         _S_PRICE, 0.20),
-    "transport_USD_tkm": _p(0.10, "USD/t·km", "Costo de transporte por camión", "Truck transport cost",
-                            _S_PRICE, 0.20),
-    "transport_fixed_USD_t": _p(0.0, "USD/t", "Costo fijo de transporte por tonelada", "Fixed transport cost per tonne",
-                                _S_PRICE, 0.20),
+    "transport_USD_tkm": _p(0.20, "USD/t·km", "Costo de transporte por camión (β)", "Truck transport cost (beta)",
+                            _S_GOL.format("β = 0.20 USD/t·km"), 0.20, status="literature"),
+    "transport_fixed_USD_t": _p(4.29, "USD/t", "Costo fijo de transporte por tonelada (FC)",
+                                "Fixed transport cost per tonne (FC)",
+                                _S_GOL.format("FC = 4.29 USD/t (carga y descarga; Jenkins y Sutherland, 2014)"), 0.20,
+                                status="literature"),
+    "tortuosity": _p(1.35, "-", "Tortuosidad de la red vial (τ)", "Road-network tortuosity (tau)",
+                     ("Golecha y Gan (2016), Tabla 2, p. 325: τ₀ = 1.35 cerca de la planta (en el artículo decrece con el "
+                      "radio, τ_r = τ₀ − 0.001·r; CIRCULA usa τ₀ constante). Convierte la distancia de entrada (en línea recta) en distancia por "
+                      "carretera, en el costo y en las emisiones de transporte."), status="literature"),
+    "transport_roundtrip": _p(True, "-", "Transporte de ida y vuelta (el costo se aplica a los km recorridos)",
+                              "Round-trip transport (cost applies to km travelled)",
+                              ("Golecha y Gan (2016), Ec. 23, p. 325 (factor 1.33 ≈ 2·(2R/3)/R): el costo variable se "
+                               "aplica a ida y vuelta (k_rt = 2). Las emisiones usan t·km de ida porque los factores de "
+                               "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
     "labor_USD_y": _p(60000.0, "USD/año", "Mano de obra", "Labor cost", _S_PRICE, 0.20),
@@ -213,8 +291,13 @@ PARAMS = {
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
     "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE),
-    "maintenance_frac": _p(0.03, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
-                           f"{MODELO} §8", verified=True),
+    "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
+                           "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
+                           "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
+                           "Biomass Bioenergy 209:108904, doi:10.1016/j.biombioe.2025.108904, Tabla 5 (p. 6): O&M 5 % del TPC, "
+                           "que incluye operación (la mano de obra va aparte en labor_USD_y). "
+                           "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
+                           "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
                     verified=True),
     "install_factor": _p(2.0, "-", "Factor de instalación (equipo entregado a instalado)",
@@ -254,34 +337,127 @@ PARAMS = {
 _FS_SRC = f"{PENDING} (Phyllis2/literatura)"
 
 
-def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC):
-    return {"name": name, "name_en": name_en,
-            "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
-                      "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
-                      "HHV_MJ_kg": None, "bulk_density_kg_m3": rho},
-            "source": source, "verified": False}
+def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None):
+    d = {"name": name, "name_en": name_en,
+         "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
+                   "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
+                   "HHV_MJ_kg": hhv, "bulk_density_kg_m3": rho},
+         "source": source, "verified": False}
+    if verified_props:     # verificación por propiedad (las no listadas siguen pendientes)
+        d["verified_props"] = list(verified_props)
+    return d
+
+
+# Residuos agrícolas con composición medida: Bioenergy Feedstock Library del INL (exportación
+# «BFLexport_AllAnalyticalandCarbon_202103177.xlsx», hoja «Sample Export-All»). Medias de los registros con análisis
+# próximo (ASTM D3172), elemental (ASTM D3176; O por diferencia) y HHV (ASTM D5865; BTU/lb × 0.002326) completos.
+# Detalle, filas y desviaciones en docs/entrenamiento/08_inl_bfl_traci.md y docs/data/bfl_residuos_subset.csv.
+_BFL = ("Bioenergy Feedstock Library, Idaho National Laboratory (exportación BFLexport_AllAnalyticalandCarbon_"
+        "202103177.xlsx, hoja «Sample Export-All», columnas KR-LM; docs/entrenamiento/08_inl_bfl_traci.md): {}")
+_BFL_COMP = ["VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "HHV_MJ_kg"]
+
+
+# Residuos tropicales medidos: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046
+# (Tabasco, México). Tabla 6, p. 994 (próximo; elemental CHNS por cuadruplicado, O por diferencia) y Fig. 2, p. 996
+# (HHV por bomba Parr 6400, ASTM D5468-02, cuadruplicado). Se adoptan humedad, próximo y elemental; HHV y densidad no
+# (docs/entrenamiento/11_residuos_tropicales.md).
+_DM = ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, Tabla 6 (p. 994) y Fig. 2 "
+       "(p. 996); docs/entrenamiento/11_residuos_tropicales.md: {}")
+_DM_COMP = [k for k in _BFL_COMP if k != "HHV_MJ_kg"] + ["moisture_pct"]
 
 
 FEEDSTOCKS = {
-    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 75.0, 72.0, 14.0, 14.0,
-                         40.5, 5.5, 38.5, 1.3, 0.2, 120.0),
-    "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 75.0, 72.0, 18.0, 10.0,
-                          41.0, 5.6, 41.45, 1.8, 0.15, 200.0),
-    "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 12.0, 77.5, 17.5, 5.0,
-                       47.0, 5.9, 40.05, 1.9, 0.15, 250.0),
-    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.0, 63.5, 14.5, 22.0,
-                     38.0, 4.9, 34.5, 0.5, 0.1, 120.0),
-    "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 70.0, 66.0, 12.0, 22.0,
-                         38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
-    "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,
-                          34.0, 4.6, 24.7, 4.0, 0.7, 350.0),
-    "benchmark_mix": _fs(
-        "Mezcla de referencia (Leiva-González et al., 2025)", "Reference mixture (Leiva-González et al., 2025)",
-        6.06, 76.0, 18.34, 5.66, 47.0, 6.0, 40.79, 0.5, 0.05, 200.0,
-        source=("Leiva-González et al. (2025), Tabla 1: 5.32 % de cenizas como fracción de la corriente de entrada "
-                "(equivale a 5.66 % en base seca, calculado por CIRCULA). El 6.06 % lo describe el artículo como agua "
-                "de proceso; usarlo como humedad del residuo es una interpretación de CIRCULA. El resto de la "
-                f"composición NO está reportado: es SUPUESTA (mezcla lignocelulósica típica). {PENDING}")),
+    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 90.41, 69.83, 4.25, 25.92,
+                         39.09, 4.75, 28.60, 1.58, 0.06, 130.0,
+                         source=_DM.format("raquis de banano «PPl», Cunduacán; FC y O por diferencia. HHV por "
+                                           "Channiwala-Parikh (15.7 MJ/kg): el medido en bomba, 13.68 ± 3.22, es 13 % "
+                                           "menor y con él la coherencia energética del líquido falla en todo el dominio. "
+                                           "Humedad del residuo fresco, 90.41 ± 0.42 %: se carboniza tal cual (razón "
+                                           "agua/biomasa efectiva ≥ 9.4). Densidad aparente 130 kg/m3 de la fibra de raquis de plátano "
+                                           "molida y secada al aire (Estrada-Botello et al., 2024, Bioagro 36(2):211-222, "
+                                           "doi:10.51372/bioagro362.9, Cuadro 3, Tabasco); no interviene en los cálculos"),
+                         verified_props=_DM_COMP + ["bulk_density_kg_m3"]),
+    "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 83.20, 80.13, 10.37, 9.50,
+                          46.33, 5.26, 38.15, 0.76, 0.0, 270.0, hhv=18.03,
+                          source=("Villasana et al. (2023), ACS Omega 8:37610-37621, doi:10.1021/acsomega.3c06672, Tabla 1 "
+                                  "(p. 37612; Tena, Amazonía de Ecuador; ISO 18122/18123, Leco TruSpec Micro, calorímetro "
+                                  "IKA C2000): tabla «as received» con 92.6 % de materia seca (el próximo suma 92.6), "
+                                  "convertida a b.s. según ASTM D3180, HHV incluido (16.7 → 18.03 MJ/kg; Channiwala-Parikh "
+                                  "da 18.2); S bajo el límite de detección (0); FC y O por diferencia. Humedad del residuo "
+                                  "fresco, 83.20 ± 0.77 %: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, "
+                                  "doi:10.3934/energy.2024046, Tabla 6. Densidad aparente 270 kg/m3 de la cáscara molida y secada "
+                                  "al aire: Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
+                                  "Cuadro 3 (Tabasco); Jekayinfa y Enweremadu (2026) miden 260 en cáscara molida; no "
+                                  "interviene en los cálculos. docs/entrenamiento/14_cacao_y_arroz.md y "
+                                  "18_densidad_cacao_raquis.md"),
+                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
+                       46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
+                       source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
+                               "(Minas Gerais, Brasil): Tabla 1 (p. 4; b.s.; HHV en bomba IKA C-200, ASTM E711) y Tabla 5 "
+                               "(p. 9; C, H, N). S = 0.19 % de Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels."
+                               "8b01673, Tabla 1 (cascarilla de café de Colombia, convertida a b.s.); O por diferencia con "
+                               "cenizas. Valdés corrobora C, cenizas y HHV (46.7 %, 3.9 %, 19.3 MJ/kg b.s.). Densidad aparente "
+                               "215 kg/m3 (215.4, CV 3.3 %): Winter et al. (2025), Resources 14:188, doi:10.3390/"
+                               "resources14120188, Tabla 1 (Minas Gerais; método no descrito), que también corrobora C, H "
+                               "y HHV (46.5 %, 6.33 %, 17.51 MJ/kg). docs/entrenamiento/13_cascarillas.md y "
+                               "15_cafe_y_estiercoles.md"),
+                       verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.59, 60.00, 19.23, 20.77,
+                     36.39, 4.08, 37.73, 0.90, 0.13, 102.0, hhv=15.14,
+                     source=("Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels.8b01673, Tabla 1 (Tolima, "
+                             "Colombia; ASTM D5865, D5373, D4239, D3172-D3174): base de análisis con 6.92 % de humedad "
+                             "residual (el próximo cierra a 100 con ella), convertida a b.s. según ASTM D3180 (H y O de la "
+                             "humedad descontados); O por diferencia. Humedad tal como se recibe (9.59 %) y densidad aparente "
+                             "(102 kg/m3, ASTM E873): medias de seis variedades de Mansaray y Ghaly (1997), Energy Sources "
+                             "19:989-1004, doi:10.1080/00908319708908904, Tablas 1-2 (p. 994; 8.68-10.44 % y 86-114 "
+                             "kg/m3). docs/entrenamiento/13_cascarillas.md y 14_cacao_y_arroz.md"),
+                     verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 75.66, 59.05, 11.15, 29.80,
+                         35.40, 5.04, 27.57, 1.79, 0.40, 411.0, hhv=15.93,
+                         source=("Maglinao, Capareda y Nam (2015), Energy Convers. Manag. 105:578-587, doi:10.1016/"
+                                 "j.enconman.2015.08.005, Tabla 1 (p. 581; vacuno de carne, Texas; n = 3; b.s.; ASTM E1755, "
+                                 "D3175, D5373, D4239; HHV ASTM D5865, Parr 6200; FC y O por diferencia, O 27.58 → 27.57 "
+                                 "para cerrar a 100). Humedad del estiércol fresco 75.66 ± 7.82 % (139 muestras de vacuno de "
+                                 "carne): Shen et al. (2015), Appl. Energy 160:108-119, doi:10.1016/j.apenergy.2015.09.034, "
+                                 "Tabla 1 (p. 111), cuyas medias corroboran la composición dentro de 1 DE. Densidad aparente "
+                                 "411 ± 32 kg/m3 de estiércol de vacuno lechero con 23.4 % de sólidos totales (sin "
+                                 "compactar, barriles de 170 L): Landry, Laguë y Roberge (2004), Appl. Eng. Agric. "
+                                 "20(3):277-288, doi:10.13031/2013.16061, Tablas 1-2 (pp. 280-281). "
+                                 "docs/entrenamiento/16_estiercol_bovino.md y 17_densidad_y_humedad_estiercoles.md"),
+                         verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "poultry_manure": _fs("Gallinaza", "Poultry manure", 34.6, 69.6, 16.1, 14.3,
+                          42.72, 5.5, 32.91, 3.93, 0.64, 540.0, hhv=18.0,
+                          source=("Pandey et al. (2019), Sustainability 11:2533, doi:10.3390/su11092533, Tabla 1 (p. 4; "
+                                  "cama de turba, granja de Finlandia, secada y peletizada; BS EN 14775, 15148, 14918 "
+                                  "(bomba adiabática); b.s.; FC y O por diferencia): el O incluye el Cl (0.3 %), que "
+                                  "CIRCULA no modela. Densidad aparente 540 kg/m3: Bernhart y Fasina (2009), Waste Manag. "
+                                  "29:1392-1398, doi:10.1016/j.wasman.2008.09.005, p. 1395 (cama de viruta, Alabama; ASABE "
+                                  "S269.4; 546-533 kg/m3 con 10.3-30.6 % b.h.). Humedad 34.6 % de la cama retirada (cama suelta "
+                                  "26.4 % y costra 46.9 %, con la costra el 39.8 % de la masa tal cual): Coufal et al. "
+                                  "(2006), Poult. Sci. 85:398-403, doi:10.1093/ps/85.3.398, Tabla 1 y p. 403 (18 lotes de pollo de engorde, cama de "
+                                  "cascarilla de arroz reutilizada). docs/entrenamiento/15_cafe_y_estiercoles.md y "
+                                  "17_densidad_y_humedad_estiercoles.md"),
+                          verified_props=_BFL_COMP + ["bulk_density_kg_m3", "moisture_pct"]),
+    "corn_stover": _fs("Rastrojo de maíz", "Corn stover", 16.9, 80.23, 14.95, 4.82,
+                       47.96, 5.80, 40.87, 0.50, 0.05, 68.6, hhv=18.30,
+                       source=_BFL.format("media de 24 muestras (HHV 18.30 ± 0.48 MJ/kg b.s.; cenizas 4.82 ± 3.49 %); "
+                                          "humedad = humedad de paca en campo (columna MC, n = 140); densidad aparente "
+                                          "suelta de muestra molida (columna OU, n = 434)"),
+                       verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "wheat_straw": _fs("Paja de trigo", "Wheat straw", 12.8, 62.33, 26.95, 10.72,
+                       43.59, 5.46, 39.29, 0.80, 0.14, 100.0, hhv=17.32,
+                       source=_BFL.format("media de 14 muestras (HHV 17.32 ± 0.59 MJ/kg b.s.; cenizas 10.72 ± 3.03 %). "
+                                          f"Humedad (columna MD, sin método indicado) y densidad aparente: {PENDING}"),
+                       verified_props=_BFL_COMP),
+    "sugarcane_bagasse": _fs("Bagazo de caña de azúcar", "Sugarcane bagasse", 50.0, 76.02, 13.41, 10.56,
+                             45.24, 5.38, 38.41, 0.36, 0.05, 36.6, hhv=18.21,
+                             source=_BFL.format("material de referencia del INL (1 muestra, fila 11434; coincide con la "
+                                                "ficha «Reference Material: Sugarcane Bagasse», INL, rev. 2016-11-28, "
+                                                "Tabla 2: HHV 7829 BTU/lb). Densidad aparente suelta de muestra molida "
+                                                "(columna OU, n = 15). Humedad de bagazo de ingenio (50 %): "
+                                                f"{PENDING}"),
+                             verified_props=_BFL_COMP + ["bulk_density_kg_m3"]),
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -332,19 +508,36 @@ GRIDS = {
                 ("GWP: 0.220 t CO2-eq/MWh, factor del Sistema Interconectado Nacional 2024 para inventarios de GEI "
                  "(UPME, Resolución 000085 de 23-02-2026, art. 1.B; https://docs.upme.gov.co/Normatividad/085_2026.pdf, "
                  "consultada el 2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
+    # Redes de los estudios de entrenamiento (docs/ENTRENAMIENTO.md §3.2): factores INDICATIVOS con fuente pendiente,
+    # solo para la verificación de la jerarquía de etapas (circula/verificacion.py); no son datos oficiales.
+    "ES": _grid("España (indicativo)", 0.17, *[v * 0.17 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.17 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
+    "EU": _grid("Unión Europea (indicativo)", 0.25, *[v * 0.25 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.25 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
+    "SA": _grid("Arabia Saudí (indicativo)", 0.57, *[v * 0.57 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
+                f"GWP ≈ 0.57 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
     "PE": _grid("Perú", 0.20, 7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
                  "de 28-02-2025, con base en la notificación de la CRE; "
                  "https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf, consultado el "
                  "2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
-    "benchmark": _grid(
-        "Referencia (Leiva-González et al., 2025)", 0.738, 2.6e-3, 2.9e-4, 4.4e-2, 3.0e-4, 1.8, 1.5e-8,
-        ("GWP: 2.05e-4 kg CO2-eq/kJ = 0.738 kg CO2-eq/kWh; el artículo lo presenta como «contribución a la "
-         "energía requerida» (Leiva-González et al., 2025, p. 8) y CIRCULA lo interpreta como factor de red. Las demás "
-         f"categorías son indicativas (no reportadas). {PENDING}"), verified=False),
 }
-GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("benchmark", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+
+# Residuos y redes propios de los casos de validación (circula/cases.py): se registran aquí para que
+# config.feedstock.id y config.lca.grid puedan nombrarlos. Añadir un caso no exige tocar este archivo.
+for _case in CASES.values():
+    if _case.get("feedstock_def"):
+        _d = _case["feedstock_def"]
+        FEEDSTOCKS[_d["id"]] = {"name": _d["name"], "name_en": _d["name_en"], "props": dict(_d["props"]),
+                                "source": _d["source"], "verified": False}
+    if _case.get("grid_def"):
+        _d = _case["grid_def"]
+        GRIDS[_d["id"]] = _grid(_d["name"], *[_d["props"][k] for k in (
+            "GWP_kgCO2eq_kWh", "AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
+            "ECOTOX_CTUe_kWh", "ODP_kgCFC11eq_kWh")], _d["source"], verified=False)
+        GRID_VERIFIED_PROPS[_d["id"]] = list(_d.get("verified_props", []))
 
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)
@@ -358,10 +551,14 @@ TRACI = {
     "AP": {"unit": "kg SO2-eq/kg", "source": _T_SRC, "cf": {"SO2": 1.0, "NOx": 0.7, "NH3": 1.88},
            "verified": {"SO2": True, "NOx": True, "NH3": True}},
     "EP": {"unit": "kg N-eq/kg",
-           "source": ("Factores de TRACI 2.1 (Bare, 2012); la EPA los retiró en TRACI 2.2 y remite a nuevos factores "
-                      "espaciales (doi 10.23719/1520443); pendiente de verificar contra la hoja de 2.1"),
-           "cf": {"NOx": 0.0443, "NH3": 0.12, "N_water": 0.986, "P_water": 7.29, "COD_water": 0.05},
-           "verified": {"NOx": False, "NH3": False, "N_water": False, "P_water": False, "COD_water": False}},
+           "source": ("TRACI 2.1 (U.S. EPA; Bare, 2012, EPA/600/R-12/554), hoja oficial traci_2_1_2014_dec_10_0.xlsx "
+                      "(epa.gov/sites/default/files/2015-12/), hoja «Substances», columnas «Eutrophication Air/Water»: "
+                      "PHOSPHORUS fila 2, NITROGEN 6, AMMONIA 8, NITROGEN OXIDES 11, CHEMICAL OXYGEN DEMAND 15; "
+                      "docs/data/traci_2_1_ep_subset.csv. Coinciden con la compilación USEEIO de la EPA. TRACI 2.2 "
+                      "sustituye esta categoría por factores espaciales (Henderson et al., 2021; "
+                      "docs/entrenamiento/08_inl_bfl_traci.md)"),
+           "cf": {"NOx": 0.04429, "NH3": 0.1186, "N_water": 0.9864, "P_water": 7.29, "COD_water": 0.05},
+           "verified": {"NOx": True, "NH3": True, "N_water": True, "P_water": True, "COD_water": True}},
     "SMOG": {"unit": "kg O3-eq/kg", "source": f"{_T_SRC}; NOx = fila «NITROGEN OXIDES» (NO2: 16.85)",
              "cf": {"NOx": 24.793589743589738, "CO": 0.05562230769230769, "CH4": 0.014379487179487182},
              "verified": {"NOx": True, "CO": True, "CH4": True}},
@@ -386,13 +583,18 @@ ECOTOX_SPECIES = {"f_acids": "acetic_acid", "f_furans": "furfural", "f_phenolics
 # Segundo plano (valores por unidad; las 7 categorías). Indicativos.
 # ---------------------------------------------------------------------------------------------------------
 _B_SRC = f"Valor indicativo (orden de magnitud de ecoinvent/USLCI). {PENDING}"
+_B_TASK = ("Taskhiri et al. (2019), Computers & Chemical Engineering 124:302-316, Tabla 7, p. 309 (fuente secundaria, "
+           "ecoinvent): {}. El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI). "
+           f"{PENDING}")
 BACKGROUND = {
-    "truck": {"label": "Transporte por camión", "unit": "t·km", "source": _B_SRC, "verified": False,
-              "factors": {"GWP": 0.12, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
+    "truck": {"label": "Transporte por camión", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
+              "verified": False, "literature_cats": ["GWP"],
+              "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
                           "ECOTOX": 0.15, "ODP": 2.0e-9}},
-    "natural_gas": {"label": "Gas natural (combustión y cadena)", "unit": "MJ de combustible", "source": _B_SRC,
-                    "verified": False,
-                    "factors": {"GWP": 0.066, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
+    "natural_gas": {"label": "Gas natural (combustión y cadena)", "unit": "MJ de combustible",
+                    "source": _B_TASK.format("GWP = 0.067 kg CO2-eq/MJ"), "verified": False,
+                    "literature_cats": ["GWP"],
+                    "factors": {"GWP": 0.067, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
                                 "ECOTOX": 0.004, "ODP": 3.0e-10}},
     "ash_disposal": {"label": "Disposición de cenizas (relleno)", "unit": "t", "source": _B_SRC,
                      "verified": False,
@@ -406,7 +608,8 @@ BACKGROUND = {
 # Parámetros del modelo que se editan en secciones propias de la configuración (no en «avanzados»).
 CONFIG_PATHS = {
     "feed_kg_h": "process.feed_kg_h", "operating_h_y": "process.operating_h_y",
-    "ER": "process.fixed.ER", "transport_km": "lca.transport_km",
+    "ER": "process.fixed.ER", "transport_km": "lca.transport_km", "tortuosity": "lca.tortuosity",
+    "transport_roundtrip": "lca.transport_roundtrip",
     "electricity_USD_kWh": "lcca.electricity_USD_kWh", "biomass_USD_t": "lcca.biomass_USD_t",
     "transport_USD_tkm": "lcca.transport_USD_tkm", "transport_fixed_USD_t": "lcca.transport_fixed_USD_t", "water_USD_m3": "lcca.water_USD_m3",
     "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_USD_y": "lcca.labor_USD_y",
@@ -424,9 +627,11 @@ DEFAULTS = {
         "bounds": {"T_htc_C": [180.0, 250.0], "t_htc_min": [30.0, 60.0], "water_ratio": [5.0, 10.0],
                    "heat_recovery": [0.0, 0.85], "water_recycle": [0.0, 0.7],
                    "eta_tr": [0.50, 0.95]},
-        "fixed": {"ER": 0.30, "external_heat_source": "electricity", "steam_credit": False},
+        "fixed": {"ER": 0.30, "external_heat_source": "electricity", "steam_credit": False,
+                  "heat_integration": "internal"},
     },
-    "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0},
+    "lca": {"grid": "EC", "grid_overrides": {}, "transport_km": 30.0, "tortuosity": PARAMS["tortuosity"]["value"],
+            "transport_roundtrip": PARAMS["transport_roundtrip"]["value"]},
     "lcca": {k.split(".", 1)[1]: PARAMS[n]["value"] for n, k in CONFIG_PATHS.items() if k.startswith("lcca.")},
     "optimization": {"objective2": "ECOTOX", "pop": 80, "gens": 120, "seed": 42, "topsis_w_lcc": 0.5,
                      "convergence_seeds": 3},
@@ -459,7 +664,7 @@ def _f(key, group, label, unit, type_, default, help_="", source="", min_=None, 
 
 def _param_field(name, group, key=None, **kw):
     pr = PARAMS[name]
-    src = pr["source"] + ("" if pr["verified"] else " [no verificado]")
+    src = pr["source"] + ("" if pr["verified"] else f" [{STATUS_LABELS[pr['status']]}]")
     return _f(key or CONFIG_PATHS.get(name, f"params.{name}"), group, kw.pop("label", pr["label"]), pr["unit"],
               "number", pr["value"], kw.pop("help_", ""), src, **kw)
 
@@ -496,26 +701,39 @@ def _build_fields():
                 "electricity", "Cubre el déficit de calor que no aporta el vapor del gasificador.",
                 "docs/MODELO.md §5", options={"electricity": "Electricidad (η = 0.98)",
                                               "natural_gas": "Gas natural (η = 0.90)"}))
+    F.append(_f("process.fixed.heat_integration", "process", "Integración del calor del vapor propio", "", "select",
+                "internal", "«Interna»: el vapor del gasificador cubre primero el calor del HTC y del secado. «Ninguna»: "
+                "todo ese calor viene de la fuente externa y todo el vapor se exporta (se acredita solo si se marca "
+                "el crédito de vapor).", "docs/MODELO.md §5",
+                options={"internal": "Interna (el vapor propio cubre el HTC y el secado)",
+                         "none": "Ninguna (todo el calor es externo; todo el vapor se exporta)"}))
     F.append(_f("process.fixed.steam_credit", "process", "Acreditar el vapor excedente exportado", "",
                 "bool", False, "Sustituye una caldera de gas natural.", "docs/MODELO.md §5"))
     # --- variables de decisión ---
     bd = DEFAULTS["process"]["bounds"]
     for key, lab, unit, lo, hi, step, help_ in [
             ("T_htc_C", "Temperatura HTC", "°C", 150, 270, 1, "Límite físico: presión ≤ 50 bar (T ≲ 255 °C)."),
-            ("t_htc_min", "Tiempo de residencia HTC", "min", 5, 240, 1, ""),
+            ("t_htc_min", "Tiempo de residencia HTC", "min", 5, 480, 1,
+             "Los rangos de CIRCULA son 30-60 min; el modelo depende de la severidad (log R₀)."),
             ("water_ratio", "Razón agua/biomasa seca", "kg/kg", 3, 20, 0.1, "Sólidos ≤ 25 % → razón ≥ 3."),
             ("heat_recovery", "Eficacia de recuperación de calor (ε)", "-", 0, 0.95, 0.01,
              "Intercambiador alimentación/producto."),
             ("water_recycle", "Fracción de agua recirculada (r)", "-", 0, 0.9, 0.01, ""),
-            ("eta_tr", "Eficiencia de tratamiento del efluente (η_tr)", "-", 0.3, 0.99, 0.01,
-             "Costo y electricidad crecen como ln(1/(1−η)).")]:
+            ("eta_tr", "Eficiencia de tratamiento del efluente (η_tr)", "-", 0.0, 0.99, 0.01,
+             "0 = efluente sin tratar. Costo y electricidad crecen como ln(1/(1−η)); η > 0.3 exige tratamiento avanzado.")]:
         F.append(_f(f"process.bounds.{key}", "bounds", lab, unit, "range", bd[key], help_,
                     "docs/MODELO.md §1", lo, hi, step))
     # --- ACV ---
     F.append(_f("lca.grid", "lca", "Matriz eléctrica", "", "select", "EC", "Matriz eléctrica del país.",
                 "Catálogo de redes", options={k: v["name"] for k, v in GRIDS.items()}))
     F.append(_param_field("transport_km", "lca", min_=0, max_=5000, step="any",
-                          help_="Camión desde el origen del residuo hasta la planta."))
+                          help_="Distancia EN LÍNEA RECTA desde el origen del residuo hasta la planta; la tortuosidad la convierte en distancia por carretera."))
+    F.append(_param_field("tortuosity", "lca", min_=1, max_=3, step="any",
+                          help_="Distancia por carretera = tortuosidad × distancia en línea recta (costo y emisiones de transporte)."))
+    F.append(_f("lca.transport_roundtrip", "lca", PARAMS["transport_roundtrip"]["label"], "", "bool",
+                PARAMS["transport_roundtrip"]["value"],
+                "El costo variable (USD/t·km) se aplica a ida y vuelta; las emisiones usan t·km de ida.",
+                PARAMS["transport_roundtrip"]["source"] + " [" + STATUS_LABELS["literature"] + "]"))
     for prop, cat in GRID_PROP_TO_CAT.items():
         ci = CATEGORY_INFO[cat]
         F.append(_f(f"lca.grid_overrides.{prop}", "lca", f"Red: {ci['label'].lower()}", f"{ci['unit']}/kWh",
@@ -585,4 +803,9 @@ def catalog_json(version):
         "fields": copy.deepcopy(FIELDS),
         "defaults": copy.deepcopy(DEFAULTS),
         "categories": copy.deepcopy(CATEGORY_INFO),
+        # parámetros con respaldo de datos publicados (estado «calibrated» o «literature»), para la interfaz
+        "status_labels": dict(STATUS_LABELS),
+        "backed_params": {k: {"status": v["status"], "label": v["label"], "unit": v["unit"], "value": v["value"],
+                              "source": v["source"]} for k, v in PARAMS.items()
+                          if v["status"] in ("calibrated", "literature")},
     }
