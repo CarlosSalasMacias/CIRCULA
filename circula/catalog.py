@@ -191,14 +191,27 @@ PARAMS = {
                  f"{MODELO} §5: sin captura por defecto", verified=True),
     "f_NOx": _p(0.20, "-", "Fracción del N del combustible convertida en NOx", "Fuel-N to NOx fraction",
                 _S_ENG, 0.10),
+    # Combustión del gas de síntesis: IPCC (2006), Vol. 2, cap. 2, Tabla 2.2 (Energy industries), fila «Other Biogas»
+    # (gas de biomasa), kg/TJ en base poder calorífico neto; rango 0.3-3 (CH4) y 0.03-0.3 (N2O). El ±70 % triangular
+    # cubre el límite inferior; el superior (×3) queda como sensibilidad (EPA GHG Hub 2024, Table 1, «Other Biomass
+    # Gases»: 3.2 g CH4 y 0.63 g N2O por mmBtu HHV = 3.0 y 0.60 kg/TJ). docs/entrenamiento/09_lote2_catalogo.md.
     "ef_CH4_kg_TJ": _p(1.0, "kg/TJ", "Factor de emisión de CH₄ (gases de biomasa)", "CH4 emission factor",
-                       "IPCC (2006), Vol. 2, cap. 2. [verificar]", 0.30),
+                       "IPCC (2006), Vol. 2, cap. 2, Tabla 2.2, p. 2.17, «Other Biogas»: 1 kg/TJ (0.3-3), base NCV",
+                       0.70, verified=True),
     "ef_N2O_kg_TJ": _p(0.1, "kg/TJ", "Factor de emisión de N₂O (gases de biomasa)", "N2O emission factor",
-                       "IPCC (2006), Vol. 2, cap. 2. [verificar]", 0.30),
-    "ef_PM_kg_GJ": _p(0.02, "kg/GJ", "Factor de emisión de PM2.5 (con ciclón)", "PM2.5 emission factor",
-                      f"{MODELO} §5. {PENDING}", 0.30),
-    "ef_CO_kg_GJ": _p(0.1, "kg/GJ", "Factor de emisión de CO", "CO emission factor", f"{MODELO} §5. {PENDING}",
-                      0.30),
+                       "IPCC (2006), Vol. 2, cap. 2, Tabla 2.2, p. 2.17, «Other Biogas»: 0.1 kg/TJ (0.03-0.3), base NCV",
+                       0.70, verified=True),
+    # PM2.5 y CO: EPA AP-42 §1.6 (9/03), calderas de residuos de madera seca (lb/MMBtu de calor alimentado, HHV;
+    # 1 lb/MMBtu = 0.429923 kg/GJ). Aproximación conservadora: la combustión directa de madera emite más partículas y CO
+    # que un quemador de gas de síntesis acoplado al gasificador.
+    "ef_PM_kg_GJ": _p(0.0761, "kg/GJ", "Factor de emisión de PM2.5 (con ciclón)", "PM2.5 emission factor",
+                      "EPA AP-42 §1.6 (2003), Tabla 1.6-1, p. 1.6-6: madera seca con colector mecánico (ciclones), "
+                      "PM2.5 filtrable 0.16 lb/MMBtu (rating D) + PM condensable 0.017 (A) = 0.177 lb/MMBtu. Caldera "
+                      "de madera como aproximación del gasificador + quemador (conservadora)", 0.50, status="literature"),
+    "ef_CO_kg_GJ": _p(0.258, "kg/GJ", "Factor de emisión de CO", "CO emission factor",
+                      "EPA AP-42 §1.6 (2003), Tabla 1.6-2, p. 1.6-8: 0.60 lb/MMBtu (rating A); lecho fluidizado 0.17 "
+                      "(nota j). Caldera de madera como aproximación del gasificador + quemador (conservadora)",
+                      0.70, status="literature"),
     "eta_el": _p(0.98, "-", "Eficiencia de calentamiento eléctrico", "Electric heating efficiency",
                  f"{MODELO} §5", verified=True),
     "eta_ng": _p(0.90, "-", "Eficiencia de la caldera de gas natural", "Natural-gas boiler efficiency",
