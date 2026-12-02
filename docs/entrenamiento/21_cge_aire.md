@@ -3,7 +3,7 @@
 Textos recibidos el 2026-12-02, en Markdown convertido del PDF. Los DOI los localizó el bibliógrafo y se comprobaron
 contra Crossref. Las cifras las extrajo el buscador, con número de línea del Markdown; las de Cerone et al. (2016),
 Kulkarni et al. (2016) y González-Vázquez et al. (2018) se leyeron directamente. **Cambian `CGE_0` (estado),
-`c_ED_CGE` y `CGE_max`.**
+`c_ED_CGE` y `CGE_max`.** El §2 recoge las correcciones de la revisión final.
 
 ## 1. Datos
 
@@ -29,28 +29,32 @@ CGE en PCI, y se usan las cifras sin convertir.
   gasificadores autotérmicos y biomasa sin pretratar, las CGE medidas son 0.51-0.69: cascarilla de arroz 0.51 y 0.62;
   almendra con aire solo 0.56-0.57; orujo 0.59-0.68; eucalipto con aire + vapor 0.675. El valor 0.60 ± 15 % cubre
   ese intervalo.
-- **`c_ED_CGE`: 0.5 ± 50 % → 0.25 ± 100 % (intervalo 0-0.5).** Con aire, las dos comparaciones directas de
-  material pretratado y su biomasa cruda no muestran ganancia:
+- **`c_ED_CGE`: 0.5 ± 50 % → 0.25 ± 100 % (intervalo 0-0.5); sigue indicativo.** Las dos comparaciones directas
+  de material pretratado frente a su biomasa cruda no muestran ganancia:
   - Eucalipto torrefactado frente a crudo, con aire + vapor: 0.670 frente a 0.675 (Cerone et al., 2016).
-  - Pino torrefactado frente a crudo: la torrefacción baja la CGE (Kulkarni et al., 2016).
+  - Pino torrefactado frente a crudo, con O2 + N2: la torrefacción baja la CGE (Kulkarni et al., 2016).
 
   La única pendiente positiva medida es la de Zeng et al. (2021): hidrochar frente a crudo, con vapor y calor
-  externo, entre 0.25 y 0.77. El intervalo va de 0 (aire) a 0.5 (dentro de lo medido con vapor) y se recorre entero en
-  Monte Carlo. No hay ninguna comparación con aire entre un hidrochar y su biomasa cruda: el hidrochar de Guerrero es
-  de lodo de depuradora y la madera no es su origen. La torrefacción es un pretratamiento seco, distinto de la HTC
-  (que además lixivia cenizas). Por eso no se fija la pendiente en 0.
-- **`CGE_max`: 0.82 → 0.75 (literatura).** 0.82 es una cifra de O2 + vapor (Cerone et al., 2016: 0.72-0.85). Con
-  aire solo, lo máximo medido es 0.747 (Guerrero et al., 2025, madera) y 0.735 (Kulkarni et al., 2016, 790 °C). Con
-  los valores centrales el techo no se alcanza en el dominio (0.60 + 0.25 · 0.40 = 0.70, con ED ≤ 1.40); actúa en
-  Monte Carlo cuando `CGE_0` y `c_ED_CGE` salen altos.
+  externo, entre 0.25 y 0.77. El intervalo va de 0 a 0.5 y se recorre entero en Monte Carlo. La moda (0.25) es un
+  juicio: no hay ninguna comparación con aire entre un hidrochar y su biomasa cruda (tampoco en los seis textos del
+  lote 15, `22_hidrochar_vs_crudo.md`). El hidrochar de Guerrero es de lodo de depuradora y la torrefacción es un
+  pretratamiento seco, distinto de la HTC (que además lixivia cenizas). Por eso el parámetro queda «indicativo», no se
+  fija en 0 y el pipeline lo sigue señalando.
+- **`CGE_max`: 0.82 → 0.70 (literatura).** 0.82 es una cifra de O2 + vapor (Cerone et al., 2016: 0.72-0.85). En
+  gasificadores autotérmicos con aire, lo máximo medido es 0.69 (Cerone y Zimbardi, 2018, aire + vapor), 0.681
+  (Carmo-Calado et al., 2023, downdraft) y 0.675 (Cerone et al., 2016, aire + vapor). Los 0.747 (Guerrero et al.,
+  2025) y 0.735 ± 0.115 (Kulkarni et al., 2016, O2 + N2) son de reactores con calor externo, igual que
+  González-Vázquez, y quedan como sensibilidad. (En una primera versión de este lote el techo era 0.75; la revisión
+  final lo bajó por esa incoherencia.) Con los valores centrales el techo no se alcanza: ED ≤ 1.31 en el dominio
+  (Y ≥ 0.3), así que la CGE ≤ 0.60 + 0.25 · 0.31 = 0.68. Actúa solo en Monte Carlo.
 
 ## 3. Efecto en los resultados
 
 En el ejemplo por defecto (`config_ejemplo.json`), el compromiso cambia así:
 
-- LCC: 123.0 → 124.0 USD/t (+0.8 %).
+- LCC: 123.0 → 124.0 USD/h (+0.8 %; la unidad funcional del ejemplo es 1 h).
 - GWP horario: 84.3 → 86.0 kg CO₂-eq/h (+2.0 %).
-- Ecotoxicidad: 547 → 524 CTUe/t (−4.3 %).
+- Ecotoxicidad: 547 → 524 CTUe/h (−4.3 %).
 - Frente de Pareto: 523 → 504 soluciones.
 
 Con menos gas de síntesis hay menos vapor, así que hace falta más calor externo. Los tres casos de validación

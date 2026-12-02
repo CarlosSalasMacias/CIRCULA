@@ -104,9 +104,9 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
   másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
 - Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char`, con la eficiencia de gas frío
   dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60 (±15 %), c_ED = 0.25
-  (intervalo 0-0.5), acotada a [0.4, 0.75]. La forma funcional es un supuesto de CIRCULA (Gunarathne et al., 2014).
-  Los valores salen de CGE medidas con aire en gasificadores autotérmicos (estado «literatura»), y c_ED va de 0 (la
-  biomasa torrefactada no mejora la CGE con aire) a 0.5 (pendiente con vapor de Zeng et al., 2021). Detalle en
+  (intervalo 0-0.5), acotada a [0.4, 0.70]. La forma funcional es un supuesto de CIRCULA (Gunarathne et al., 2014).
+  CGE_0 y el techo salen de CGE medidas con aire en gasificadores autotérmicos (estado «literatura»); c_ED sigue
+  indicativo y va de 0 (la biomasa torrefactada no mejora la CGE con aire + vapor ni con O2 + N2) a 0.5 (pendiente con vapor de Zeng et al., 2021). Detalle en
   docs/entrenamiento/21_cge_aire.md.
 - El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
@@ -118,7 +118,8 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
   `Q_ext − Q_exp = Q_htc + Q_dry − Q_steam`, de modo que el cierre de energía es el mismo.
 - Emisiones de combustión por kg de hidrochar: CO₂ biogénico (no se cuenta en el GWP; se informa aparte);
   SO₂ = 2 · S_char · (1 − s_capt); NOx (como NO₂) = (46/14) · N_char · f_NOx (f_NOx = 0.2); CH₄ y N₂O según IPCC
-  (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.02 kg/GJ (con ciclón); CO = 0.1 kg/GJ.
+  (2006) para gases de biomasa (1 y 0.1 kg/TJ); PM2.5 = 0.0761 kg/GJ (con ciclón) y CO = 0.258 kg/GJ (U.S. EPA, 2003, AP-42 §1.6; caldera de
+  madera como aproximación).
 - CH₄ y N₂O se aplican sobre la energía del gas de síntesis quemado (E_syn); PM2.5 y CO, sobre la energía del
   hidrochar alimentado.
 - Cenizas del gasificador y lodo del tratamiento de efluentes (las cenizas que pasan al agua) a disposición
@@ -152,7 +153,7 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 
 ## 7. ACV: TRACI 2.1/2.2, siete categorías
 
-Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2) y está sin verificar. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
+Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2); sus cinco factores se verificaron en la hoja oficial de TRACI 2.1. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
 segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
 de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
@@ -171,7 +172,7 @@ GWP); las demás categorías de segundo plano siguen siendo indicativas.
 - CAPEX por regla de escala (`C = C_ref · (S / S_ref)^n`, n = 0.6) para: reactor HTC (volumen = caudal
   volumétrico de suspensión × t / 0.8 de llenado), intercambiador (área), gasificador + caldera (potencia térmica
   del char), filtro + secador (agua evaporada) y planta de efluentes (caudal de purga). El CAPEX se anualiza con
-  `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (3 %). Los costos de
+  `CRF = i(1 + i)^n / ((1 + i)^n − 1)` y se suma un mantenimiento del `f_m` · CAPEX por año (5 %; Medina-Martos et al., 2020). Los costos de
   referencia son indicativos y se marcan como tales.
 - Crédito opcional por vapor exportado.
 - **Transporte del residuo** (Golecha y Gan, 2016, Tabla 2 y Ec. 23, p. 325): costo por tonelada = `FC + β · τ · d · k_rt`, con
@@ -197,7 +198,7 @@ recirculación), porque la electricidad del tratamiento de efluentes domina ambo
 mecanismos con base cualitativa en la literatura (todos `verified: false`):
 
 1. **Deshidratabilidad dependiente de la severidad** (§3): la baja severidad exige más secado.
-2. **CGE dependiente de ED** (§5): la alta severidad produce un hidrochar más gasificable.
+2. **CGE dependiente de ED** (§5): la alta severidad puede producir un hidrochar más gasificable (pendiente indicativa, de 0 a 0.5).
 3. **η_tr como variable de decisión** (§6): más eficiencia reduce los residuales al agua (EP y ecotoxicidad) pero
    cuesta más, de forma no lineal. Esto genera el conflicto LCC–Ecotox/EP.
 

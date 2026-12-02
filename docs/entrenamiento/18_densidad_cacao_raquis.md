@@ -22,4 +22,4 @@ peso seco (24 h a 75 °C) / volumen total del recipiente (p. 214). Cuadro 3 (p. 
   o el transporte por volumen, habrá que medirla.
 - Misma región (Tabasco) que la humedad y la composición del raquis (Díaz Molina et al., 2024).
 
-Con esto ningún residuo del catálogo tiene propiedades pendientes.
+Con esto ninguno de los residuos tropicales ni de los estiércoles tiene propiedades pendientes. Siguen pendientes la humedad y la densidad de la paja de trigo y la humedad del bagazo (revisión final, lote 15).

@@ -23,6 +23,12 @@ REFERENCES = [
     "User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
     "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci "
     "[verificar]",
+    "Carmo-Calado, L., Hermoso-Orzáez, M. J., Diaz-Perete, D., La Cal-Herrera, J., Brito, P., & Terrados-Cepeda, J. "
+    "(2023). Experimental research on the production of hydrogen-rich synthesis gas via the air-gasification of olive "
+    "pomace: A comparison between an updraft bubbling bed and a downdraft fixed bed. *Hydrogen, 4*(4), 726–745. "
+    "https://doi.org/10.3390/hydrogen4040046",
+    "Cerone, N., & Zimbardi, F. (2018). Gasification of agroresidues for syngas production. *Energies, 11*(5), 1280. "
+    "https://doi.org/10.3390/en11051280",
     "Cerone, N., Zimbardi, F., Villone, A., Strjiugas, N., & Kiyikci, E. G. (2016). Gasification of wood and "
     "torrefied wood with air, oxygen, and steam in a fixed-bed pilot plant. *Energy & Fuels, 30*(5), 4034–4043. "
     "https://doi.org/10.1021/acs.energyfuels.6b00126",
@@ -38,12 +44,12 @@ REFERENCES = [
     "Funke, A., & Ziegler, F. (2010). Hydrothermal carbonization of biomass: A summary and discussion of chemical "
     "mechanisms for process engineering. *Biofuels, Bioproducts and Biorefining, 4*(2), 160–177. "
     "https://doi.org/10.1002/bbb.198",
-    "Gunarathne, D. S., Mueller, A., Fleck, S., Kolb, T., Chmielewski, J. K., & Yang, W. (2014). Gasification "
-    "characteristics of hydrothermal carbonized biomass in an updraft pilot-scale gasifier. *Energy & Fuels, "
-    "28*(3), 1992–2002. https://doi.org/10.1021/ef402342e",
     "Golecha, R., & Gan, J. (2016). Biomass transport cost from field to conversion facility when biomass yield "
     "density and road network vary with transport radius. *Applied Energy, 164*, 321–331. "
     "https://doi.org/10.1016/j.apenergy.2015.11.070",
+    "Gunarathne, D. S., Mueller, A., Fleck, S., Kolb, T., Chmielewski, J. K., & Yang, W. (2014). Gasification "
+    "characteristics of hydrothermal carbonized biomass in an updraft pilot-scale gasifier. *Energy & Fuels, "
+    "28*(3), 1992–2002. https://doi.org/10.1021/ef402342e",
     "Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods and applications. A "
     "state-of-the-art survey* (Lecture Notes in Economics and Mathematical Systems, Vol. 186). Springer. "
     "https://doi.org/10.1007/978-3-642-48318-9",
@@ -51,8 +57,8 @@ REFERENCES = [
     "Principles and framework* (ISO Standard No. 14040:2006). https://www.iso.org/standard/37456.html",
     "International Organization for Standardization. (2006b). *Environmental management — Life cycle assessment — "
     "Requirements and guidelines* (ISO Standard No. 14044:2006). https://www.iso.org/standard/38498.html",
-    "IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy*. IGES. "
-    "[verificar]",
+    "IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy* (Cap. 2, Tabla 2.2). "
+    "IGES. https://www.ipcc-nggip.iges.or.jp/public/2006gl/vol2.html",
     "Jeder, A., Sanchez-Sanchez, A., Gadonneix, P., Masson, E., Ouederni, A., & Celzard, A. (2018). The severity "
     "factor as a useful tool for producing hydrochars and derived carbon materials. *Environmental Science and "
     "Pollution Research, 25*(2), 1497–1507. https://doi.org/10.1007/s11356-017-0366-7",
@@ -66,6 +72,9 @@ REFERENCES = [
     "Lombardi, L., Tuci, F., Śliz, M., Czerwińska, K., Fabrizi, S., & Wilk, M. (2023). Life cycle assessment of the "
     "hydrothermal carbonization process applied to the wet fraction mechanically separated from municipal mixed "
     "waste. *Waste Management, 166*, 181–193. https://doi.org/10.1016/j.wasman.2023.04.043",
+    "Medina-Martos, E., Istrate, I.-R., Villamil, J. A., Gálvez-Martos, J.-L., Dufour, J., & Mohedano, A. F. (2020). "
+    "Techno-economic and life cycle assessment of an integrated hydrothermal carbonization system for sewage sludge. "
+    "*Journal of Cleaner Production, 277*, 122930. https://doi.org/10.1016/j.jclepro.2020.122930",
     "Mendecka, B., Lombardi, L., Micali, F., & De Risi, A. (2020). Energy recovery from olive pomace by hydrothermal "
     "carbonization on hypothetical industrial scale: A LCA perspective. *Waste and Biomass Valorization, 11*, "
     "5503–5519. https://doi.org/10.1007/s12649-020-01212-0",
@@ -85,12 +94,17 @@ REFERENCES = [
     "Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., … "
     "Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural "
     "digestate using membrane separation. *Energies, 13*(1), 262. https://doi.org/10.3390/en13010262",
+    "U.S. Environmental Protection Agency. (2003). *Compilation of air pollutant emission factors (AP-42), Volume I, "
+    "Section 1.6: Wood residue combustion in boilers*. https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-compilation-air-emissions-factors-stationary-sources",
     "U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other "
     "Environmental Impacts (TRACI), version 2.2* [Data set]. "
     "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
     "Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water "
     "substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. "
     "https://doi.org/10.1063/1.1461829",
+    "Zeng, M., Ge, Z., Ma, Y., Zha, Z., & Zhang, H. (2021). On-line analysis of the correlation between gasification "
+    "characteristics and microstructure of woody biowaste after hydrothermal carbonization. *Bioresource Technology, "
+    "342*, 126009. https://doi.org/10.1016/j.biortech.2021.126009",
 ]
 
 
@@ -405,12 +419,12 @@ def _methods(R):
         f"aire global λ = {n(p['lambda_burner'])} (el rango habitual de ER con aire, 0.20-0.34, es coherente con "
         f"Pandey et al., 2019). La energía del gas es E_syn = CGE · E_hidrochar "
         f"(CGE = CGE₀ + c_ED·(ED − 1), con CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
-        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014; CGE₀ y el techo corresponden a CGE medidas con aire, y c_ED va de 0, porque la biomasa torrefactada no mejora la CGE con aire, a 0.5, la pendiente medida con vapor; Cerone et al., 2016; Kulkarni et al., 2016) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]; forma funcional supuesta por CIRCULA, motivada cualitativamente por Gunarathne et al., 2014; CGE₀ y el techo corresponden a CGE medidas con aire en gasificadores autotérmicos, Cerone et al., 2016; Cerone y Zimbardi, 2018; Carmo-Calado et al., 2023; c_ED, indicativo, va de 0, porque la biomasa torrefactada no mejora la CGE, Kulkarni et al., 2016, a 0.5, dentro de la pendiente medida con vapor por Zeng et al., 2021) y el vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
         f"se cubre con {heat}; el excedente se exporta "
         f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
         f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx (como NO₂) = (46/14) · N · f_NOx "
         f"(f_NOx = {n(p['f_NOx'])}), CH₄ y N₂O según IPCC (2006) ({n(p['ef_CH4_kg_TJ'])} y {n(p['ef_N2O_kg_TJ'])} "
-        f"kg/TJ), PM2.5 = {n(p['ef_PM_kg_GJ'])} kg/GJ y CO = {n(p['ef_CO_kg_GJ'])} kg/GJ."]))
+        f"kg/TJ), PM2.5 = {n(p['ef_PM_kg_GJ'])} kg/GJ y CO = {n(p['ef_CO_kg_GJ'])} kg/GJ (U.S. EPA, 2003, caldera de madera)."]))
     sec.append(("2.6 Efluente líquido", [
         f"El agua de proceso es W = R_w · m_ds. Una fracción r se recircula; el agua de reposición es el agua del "
         f"circuito menos el agua recirculada y la humedad del residuo. La carga orgánica de la purga es "
@@ -432,7 +446,7 @@ def _methods(R):
     sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
         f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado (efectos "
-        f"respiratorios, PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (idénticos a los de 2.1 para estas sustancias); el de eutrofización es de TRACI 2.1 (la EPA lo retiró en 2.2) y está sin verificar. Las emisiones de primer plano "
+        f"respiratorios, PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (idénticos a los de 2.1 para estas sustancias); el de eutrofización es de TRACI 2.1 (la EPA lo retiró en 2.2). Las emisiones de primer plano "
         f"(combustión, efluente y cenizas) se caracterizan con los factores de la Tabla 2; el segundo plano "
         f"(electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas) usa factores por "
         f"unidad; el camión (0.13 kg CO₂-eq/t·km) y el gas natural (0.067 kg CO₂-eq/MJ) son de Taskhiri et al. (2019, "
@@ -445,7 +459,7 @@ def _methods(R):
         f"(Golecha y Gan, 2016, Tabla 2 y Ec. 23: FC = {n(p['transport_fixed_USD_t'])} USD/t, β = {n(p['transport_USD_tkm'])} USD/t·km, "
         f"τ = {n(p['tortuosity'])}, k_rt = {2 if p['transport_roundtrip'] else 1}; el año de los USD no se declara y no se aplica "
         f"actualización por inflación), el mantenimiento ({n(100 * p['maintenance_frac'])} % del "
-        f"CAPEX por año) y el CAPEX anualizado con el factor de recuperación de capital "
+        f"CAPEX por año; Medina-Martos et al., 2020) y el CAPEX anualizado con el factor de recuperación de capital "
         f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %, n = {n(p['lifetime_y'])} años). El "
         f"CAPEX de cinco equipos (reactor HTC, intercambiador, gasificador y caldera, filtro y secador, planta de "
         f"efluentes) sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "

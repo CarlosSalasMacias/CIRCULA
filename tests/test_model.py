@@ -80,7 +80,7 @@ def test_humedad_torta_y_cge_monotonas_con_severidad():
     assert np.all(np.diff(R["cake_moisture"]) < 0)       # más severidad -> mejor filtrado
     assert np.all(np.diff(R["m_evap_kg_h"] / R["m_char_dry_kg_h"]) < 0)
     assert np.all(np.diff(R["CGE"]) > 0) or np.all(R["CGE"] >= 0.4)
-    assert np.all((R["CGE"] >= 0.4) & (R["CGE"] <= 0.82))
+    assert np.all((R["CGE"] >= 0.4) & (R["CGE"] <= catalog.PARAMS["CGE_max"]["value"]))
     assert R["cake_moisture"].max() <= 0.70 and R["cake_moisture"].min() >= 0.45
 
 
@@ -210,7 +210,8 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-9
     assert pr["HHV_MJ_kg"] is None      # el medido (13.68) rompe la coherencia del líquido: Channiwala-Parikh
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "banana_rachis", "overrides": {}}})
-    assert [k for t, k, *_ in items if t == "residuo"] == []
+    # el HHV estimado (Channiwala-Parikh) se señala como pendiente; el resto de propiedades está verificado
+    assert [k for t, k, *_ in items if t == "residuo"] == ["banana_rachis.HHV_MJ_kg"]
     assert pr["moisture_pct"] == 90.41
     # Zeng et al. (2021), Tabla 2: CGE = HHVg·Yg/HHVs reproduce la columna CGE; 0.5 entre las pendientes ajustadas.
     hhv_s = [19.41, 20.06, 21.53, 23.21, 26.85]
@@ -220,8 +221,9 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     lo = np.polyfit(ed, np.array(cge), 1)[0]
     hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
     c = catalog.PARAMS["c_ED_CGE"]
-    # intervalo de Monte Carlo 0-0.5: límite superior dentro de las pendientes con vapor de Zeng; límite inferior 0 (aire)
-    assert c["status"] == "literature" and c["pm"] == 1.0
+    # intervalo de Monte Carlo 0-0.5: límite superior dentro de las pendientes con vapor de Zeng; límite inferior 0 (aire);
+    # sigue indicativo: no hay ninguna CGE con aire de un hidrochar y su biomasa cruda
+    assert c["status"] == "indicative" and c["pm"] == 1.0
     assert abs(c["value"] * (1 - c["pm"])) < 1e-12 and lo < c["value"] * (1 + c["pm"]) < hi
 
 
@@ -237,10 +239,13 @@ def test_cge_con_aire_cerone_kulkarni_guerrero():
     lo0, hi0 = p["CGE_0"]["value"] * (1 - p["CGE_0"]["pm"]), p["CGE_0"]["value"] * (1 + p["CGE_0"]["pm"])
     aire_crudo = [0.56, 0.57, cge["WE1"], 0.59, 0.668, 0.5085, 0.62]   # Cerone 2018, 2016; Carmo-Calado; Ma; Carmona
     assert lo0 <= min(aire_crudo) + 0.01 and max(aire_crudo) <= hi0 + 0.01
-    # CGE_max: máximo de las medidas con aire solo (Guerrero 2025, E11: 74.69 %; Kulkarni 2016, 790 °C: 73.50 %)
-    assert p["CGE_max"]["value"] == 0.75 and p["CGE_max"]["value"] >= max(0.7469, 0.7350, cge["TS1"])
-    # con los valores centrales, el techo no se alcanza en el dominio (ED ≤ 1.40): 0.60 + 0.25·0.40 = 0.70
-    assert p["CGE_0"]["value"] + p["c_ED_CGE"]["value"] * 0.40 < p["CGE_max"]["value"]
+    # CGE_max: máximo con aire en gasificadores autotérmicos (Cerone 2018: 0.69; Carmo-Calado: 0.681; Cerone 2016: WE1);
+    # los 0.747 y 0.735 con calor externo (Guerrero 2025; Kulkarni 2016) quedan por encima, como sensibilidad
+    autotermicos = [0.69, 0.681, cge["WE1"]]
+    assert p["CGE_max"]["value"] == 0.70 and max(autotermicos) <= p["CGE_max"]["value"] < min(0.7469, 0.7350)
+    # con los valores centrales, el techo no se alcanza en el dominio: ED = 1 + d1·(1 − Y)^d2 ≤ 1.31 con Y ≥ 0.3
+    ed_max = 1 + p["d1"]["value"] * (1 - 0.3) ** p["d2"]["value"]
+    assert p["CGE_0"]["value"] + p["c_ED_CGE"]["value"] * (ed_max - 1) < p["CGE_max"]["value"]
 
 
 def test_residuo_humedo_se_carboniza_tal_cual():

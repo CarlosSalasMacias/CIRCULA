@@ -79,9 +79,14 @@ def unverified_items(cfg):
     if not fs.get("verified", False):
         if "verified_props" in fs:     # verificación por propiedad: solo se señalan las pendientes
             for prop in fs["props"]:
-                if prop not in fs["verified_props"] and fs["props"][prop] is not None:
+                if prop in fs["verified_props"]:
+                    continue
+                if fs["props"][prop] is not None:
                     items.append(("residuo", f"{cfg['feedstock']['id']}.{prop}", f"{fs['name']}: {prop}",
                                   fs["source"]))
+                elif prop == "HHV_MJ_kg":    # HHV estimado con Channiwala y Parikh: también se señala
+                    items.append(("residuo", f"{cfg['feedstock']['id']}.{prop}",
+                                  f"{fs['name']}: {prop} (estimado con Channiwala y Parikh)", fs["source"]))
         else:
             items.append(("residuo", cfg["feedstock"]["id"], fs["name"], fs["source"]))
     gid = cfg["lca"]["grid"]

@@ -188,20 +188,23 @@ PARAMS = {
                 "0.60 ± 15 % cubre 0.51-0.69. CGE en PCI en las fuentes; en PCS la diferencia es ≲ 2 % "
                 "(docs/entrenamiento/21_cge_aire.md)", 0.15, status="literature"),
     "c_ED_CGE": _p(0.25, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
-                   "Intervalo 0-0.5 (0.25 ± 100 %). Límite inferior, con aire: el pretratamiento no sube la CGE (eucalipto "
+                   "Juicio dentro del intervalo de la literatura, 0-0.5 (0.25 ± 100 %); sigue indicativo porque no hay ninguna medida con aire de un hidrochar y su biomasa cruda. Límite inferior, con aire + vapor u O2 + N2: el pretratamiento seco no sube la CGE (eucalipto "
                    "torrefactado frente a crudo, aire + vapor, 0.670 frente a 0.675 con ED = 1.12; Cerone et al., 2016, "
                    "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; pino torrefactado 0.52 frente a 0.66 en lecho fluidizado; "
                    "Kulkarni et al., 2016, Renew. Energy 93:460-468, doi:10.1016/j.renene.2016.03.006, Tabla 5). Límite superior, "
                    "con vapor y calor externo: hidrochar de álamo frente a crudo, pendiente 0.25-0.77 (Zeng et al., 2021, "
-                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2). No hay comparación con aire "
-                   "de hidrochar y su biomasa cruda (docs/entrenamiento/21_cge_aire.md)",
-                   1.0, status="literature"),
+                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2) (docs/entrenamiento/21_cge_aire.md, "
+                   "22_hidrochar_vs_crudo.md)",
+                   1.0),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
-    "CGE_max": _p(0.75, "-", "CGE máxima", "Maximum CGE",
-                  "Máximo de las CGE medidas con aire solo: 0.747 (madera residual, lecho fluidizado piloto; Guerrero et al., "
-                  "2025, Sustain. Chem. Clim. Action 7:100150, doi:10.1016/j.scca.2025.100150, Tabla 5) y 0.735 (pino "
-                  "torrefactado, 790 °C; Kulkarni et al., 2016, Tabla 3). Se excluye 0.70-0.90 del lecho burbujeante de "
-                  "Carmo-Calado et al. (2023): su CGE supera la conversión de carbono (0.895 frente a 0.758). Antes 0.82, que "
+    "CGE_max": _p(0.70, "-", "CGE máxima", "Maximum CGE",
+                  "Máximo de las CGE medidas con aire en gasificadores autotérmicos: 0.69 (almendra, aire + vapor; Cerone y "
+                  "Zimbardi, 2018, doi:10.3390/en11051280, Tabla 4), 0.681 (orujo, downdraft; Carmo-Calado et al., 2023, "
+                  "doi:10.3390/hydrogen4040046, Tabla 2) y 0.675 (eucalipto, aire + vapor; Cerone et al., 2016, Tabla 3). Con "
+                  "calor externo se han medido 0.747 (madera, aire, lecho fluidizado con calentadores; Guerrero et al., 2025, "
+                  "doi:10.1016/j.scca.2025.100150, Tabla 5) y 0.735 ± 0.115 (pino torrefactado, O2 + N2, lecho fluidizado de "
+                  "banco; Kulkarni et al., 2016, Tabla 3): quedan como sensibilidad, no como techo. Se excluye el lecho "
+                  "burbujeante de Carmo-Calado et al. (2023): su CGE supera la conversión de carbono. Antes 0.82, que "
                   "corresponde a O2 + vapor (docs/entrenamiento/21_cge_aire.md)", status="literature"),
     "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
@@ -229,8 +232,9 @@ PARAMS = {
                       "de madera como aproximación del gasificador + quemador (conservadora)", 0.50, status="literature"),
     "ef_CO_kg_GJ": _p(0.258, "kg/GJ", "Factor de emisión de CO", "CO emission factor",
                       "EPA AP-42 §1.6 (2003), Tabla 1.6-2, p. 1.6-8: 0.60 lb/MMBtu (rating A); lecho fluidizado 0.17 "
-                      "(nota j). Caldera de madera como aproximación del gasificador + quemador (conservadora)",
-                      0.70, status="literature"),
+                      "(nota j). Caldera de madera como aproximación del gasificador + quemador (conservadora); ±75 % llega a "
+                      "0.0645 kg/GJ y cubre el lecho fluidizado (0.0731)",
+                      0.75, status="literature"),
     "eta_el": _p(0.98, "-", "Eficiencia de calentamiento eléctrico", "Electric heating efficiency",
                  f"{MODELO} §5", verified=True),
     "eta_ng": _p(0.90, "-", "Eficiencia de la caldera de gas natural", "Natural-gas boiler efficiency",
@@ -285,8 +289,10 @@ PARAMS = {
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
     "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE),
     "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
-                           "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, Tabla 3 (p. 6): 5 % del ISBL; "
-                           "Conversano et al. (2026), Biomass Bioenergy 209:108904, Tabla 5 (p. 6): O&M 5 % del TPC. "
+                           "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
+                           "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
+                           "Biomass Bioenergy 209:108904, doi:10.1016/j.biombioe.2025.108904, Tabla 5 (p. 6): O&M 5 % del TPC, "
+                           "que incluye operación (la mano de obra va aparte en labor_USD_y). "
                            "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
@@ -426,7 +432,7 @@ FEEDSTOCKS = {
                                   "29:1392-1398, doi:10.1016/j.wasman.2008.09.005, p. 1395 (cama de viruta, Alabama; ASABE "
                                   "S269.4; 546-533 kg/m3 con 10.3-30.6 % b.h.). Humedad 34.6 % de la cama retirada (cama suelta "
                                   "26.4 % y costra 46.9 %, con la costra el 39.8 % de la masa tal cual): Coufal et al. "
-                                  "(2006), Poult. Sci. 85:398-403, Tabla 1 y p. 403 (18 lotes de pollo de engorde, cama de "
+                                  "(2006), Poult. Sci. 85:398-403, doi:10.1093/ps/85.3.398, Tabla 1 y p. 403 (18 lotes de pollo de engorde, cama de "
                                   "cascarilla de arroz reutilizada). docs/entrenamiento/15_cafe_y_estiercoles.md y "
                                   "17_densidad_y_humedad_estiercoles.md"),
                           verified_props=_BFL_COMP + ["bulk_density_kg_m3", "moisture_pct"]),

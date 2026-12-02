@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Revisión final del catálogo (lotes 1-15).** Una revisión independiente recalculó la aritmética de las notas, contrastó unas 15 cifras con los originales y pasó las pruebas. Correcciones:
+  - `CGE_max` pasa de 0.75 a 0.70: el techo sale de los gasificadores autotérmicos con aire (0.69, 0.681, 0.675). Las cifras de 0.747 y 0.735 son de reactores con calor externo, que el lote 14 excluía por ese motivo en otro caso, y Kulkarni gasifica con O2 + N2, no con aire. Solo afecta a Monte Carlo: con los valores centrales, la CGE no pasa de 0.68.
+  - `c_ED_CGE` vuelve a «indicativo»: la moda es un juicio y no hay ninguna medida con aire de un hidrochar y su biomasa cruda.
+  - El HHV del raquis, estimado con Channiwala y Parikh, aparece ahora en la lista de pendientes.
+  - `ef_CO` pasa de ±70 % a ±75 %, para cubrir el factor de lecho fluidizado de AP-42.
+  - Mantenimiento: Medina-Martos (solo mantenimiento) queda como fuente principal.
+  - DOI de Coufal et al. (2006), comprobado en Crossref.
+  - El informe y `MODELO.md` decían que la eutrofización de TRACI 2.1 estaba sin verificar, daban PM2.5 y CO antiguos y un mantenimiento del 3 %; el IPCC 2006 llevaba «[verificar]». Ya no.
+  - El informe atribuía la pendiente con vapor a Cerone y Kulkarni; ahora cita a Zeng et al. (2021), y se añaden las referencias que faltaban.
+  - La afirmación «ningún residuo queda con propiedades pendientes» se corrige: faltan la paja de trigo y la humedad del bagazo.
+  - `docs/VALIDACION.md` se regenera.
+
 - **Docs, lote 15 (hidrochar frente a biomasa cruda en gasificación; sin cambios en el catálogo).** Seis textos: Vallejo et al. (2023), Nguyen (2024), Nguyen et al. (2025), Salaudeen et al. (2021), Zeng et al. (2023) y el material suplementario de Fan et al. (2017). Ninguno compara con aire la CGE de un hidrochar y su biomasa cruda: usan vapor con calor externo, aire con GLP o una simulación. Con vapor, Fan et al. (2017) dan un 12 % más de PCI del gas por mol de carbono con el alerce torrefactado en húmedo, lo que es coherente con el límite superior de `c_ED_CGE`. Detalle en [docs/entrenamiento/22_hidrochar_vs_crudo.md](docs/entrenamiento/22_hidrochar_vs_crudo.md).
 
 - **Catálogo, lote 14 (CGE con aire).** Ocho artículos primarios de gasificación. `CGE_0` = 0.60 se mantiene, pero pasa a «literatura» con ±15 %: las CGE medidas con aire en gasificadores autotérmicos con biomasa cruda son 0.51-0.69 (Cerone y Zimbardi, 2018; Cerone et al., 2016; Carmo-Calado et al., 2023; Ma et al., 2015; Carmona et al., 2024). `c_ED_CGE` pasa de 0.5 ± 50 % a 0.25 ± 100 % (intervalo 0-0.5): con aire, la biomasa torrefactada no mejora la CGE (Cerone et al., 2016; Kulkarni et al., 2016), y solo con vapor hay pendiente positiva (Zeng et al., 2021). `CGE_max` pasa de 0.82 (cifra de O2 + vapor) a 0.75, el máximo medido con aire solo (Guerrero et al., 2025; Kulkarni et al., 2016). **Cambian los resultados:** en el ejemplo por defecto, el LCC sube 0.8 % y el GWP horario 2 %; los casos de validación cambian menos de 0.1 %. Una prueba de `test_casos.py` buscaba «3.7» como subcadena (chocaba con «203.7 °C»): ahora busca el encabezado. Detalle en [docs/entrenamiento/21_cge_aire.md](docs/entrenamiento/21_cge_aire.md).
@@ -10,7 +22,7 @@
 
 - **Lote 12 (CGE con aire, sin cambios).** Dos revisiones de gasificación (Sikarwar et al., 2016; Wang et al., 2025) y una simulación de equilibrio (Wang et al., 2026) no dan CGE primarias con aire; las citadas (67-75 %) dejan `CGE_0` = 0.60 en el extremo conservador y `CGE_max` = 0.82 por encima de lo citado con aire. Ambos siguen indicativos. Detalle en [docs/entrenamiento/19_cge_revisiones.md](docs/entrenamiento/19_cge_revisiones.md).
 
-- **Catálogo, lote 11 (densidad de cacao y raquis).** Densidad aparente de la cáscara de cacao 270 kg/m³ y del raquis de banano 130 kg/m³ (antes 200 y 120), medidas en material molido y secado al aire (Estrada-Botello et al., 2024, Tabasco; el cacao, corroborado por Jekayinfa y Enweremadu, 260). La densidad no interviene en los cálculos (nueva prueba); ningún residuo del catálogo queda con propiedades pendientes. Detalle en [docs/entrenamiento/18_densidad_cacao_raquis.md](docs/entrenamiento/18_densidad_cacao_raquis.md).
+- **Catálogo, lote 11 (densidad de cacao y raquis).** Densidad aparente de la cáscara de cacao 270 kg/m³ y del raquis de banano 130 kg/m³ (antes 200 y 120), medidas en material molido y secado al aire (Estrada-Botello et al., 2024, Tabasco; el cacao, corroborado por Jekayinfa y Enweremadu, 260). La densidad no interviene en los cálculos (nueva prueba); ninguno de los residuos tropicales ni de los estiércoles queda con propiedades pendientes (siguen pendientes la humedad y la densidad de la paja de trigo y la humedad del bagazo). Detalle en [docs/entrenamiento/18_densidad_cacao_raquis.md](docs/entrenamiento/18_densidad_cacao_raquis.md).
 
 - **Catálogo, lote 10 (humedad y densidad de estiércoles).** Humedad de la gallinaza 34.6 % (cama suelta 26.4 % y costra 46.9 %, ponderadas; Coufal et al., 2006, 18 lotes) y densidad aparente del estiércol bovino 411 kg/m³ con 23.4 % de sólidos (Landry et al., 2004). Gallinaza y estiércol bovino quedan sin propiedades pendientes. Detalle en [docs/entrenamiento/17_densidad_y_humedad_estiercoles.md](docs/entrenamiento/17_densidad_y_humedad_estiercoles.md).
 

@@ -179,7 +179,7 @@ Condiciones equivalentes DENTRO del dominio, con calor externo (`heat_integratio
 
 | Estudio | Condiciones de CIRCULA | (a) Ecotox: efluente | Veredicto (a) | (b) GWP: energía | Veredicto (b) | GWP (kg CO2-eq) |
 |---|---|---|---|---|---|---|
-| Benavente et al. (2017), España | 225 °C (T.3.225), 120 min (SI-2; log R₀ = 5.76, dentro del dominio de calibración), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % de la Tabla 3 es del incinerador), gas natural; residuo: TPOMW real del SI-1 (70 % de humedad) | 99.91 % (publicado: 99 % (metales Zn y Cu; p. 2644)) | Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto | 98.3 % (siguiente: gasification, 1.7 %) | Resultado de CIRCULA bajo su supuesto de calor externo por gas; sin veredicto frente a lo publicado | 104 por t b.h. |
+| Benavente et al. (2017), España | 225 °C (T.3.225), 120 min (SI-2; log R₀ = 5.76, dentro del dominio de calibración), agua mínima de CIRCULA (3), ε = 0 (no declarada; el 56 % de la Tabla 3 es del incinerador), gas natural; residuo: TPOMW real del SI-1 (70 % de humedad) | 99.91 % (publicado: 99 % (metales Zn y Cu; p. 2644)) | Coincide en magnitud, mecanismo distinto (metales Zn y Cu que CIRCULA no modela): no comparable estricto | 98.4 % (siguiente: gasification, 1.6 %) | Resultado de CIRCULA bajo su supuesto de calor externo por gas; sin veredicto frente a lo publicado | 104 por t b.h. |
 | Mendecka et al. (2020), UE | 250 °C y 60 min (lo más cercano a 260 °C y 180 min dentro del dominio, declarado), 1:6, sin recuperación de calor (ε = 0), gas natural | 99.86 % (publicado: > 99 % (fenol y furfural; p. 5511-5515)) | Cumple (comparable: mismo mecanismo, orgánicos del líquido) | 98.9 % (siguiente: gasification, 1.1 %) | Resultado de CIRCULA; Mendecka reporta la combustión del hidrochar como dominante (no equivalente a la gasificación de CIRCULA): sin veredicto | 583.1 por t b.s. |
 | Yin et al. (2023), Arabia Saudí | 230 °C, 60 min (dentro del dominio; el artículo usa 8 h), 1:10, sin recuperación de calor, calor eléctrico (horno de laboratorio); residuo: mezcla lignocelulósica genérica (el artículo no caracteriza las frondas) | 91.21 % (publicado: sin dato comparable) | Sin dato publicado comparable (Yin atribuye su ecotoxicidad, mínima, a las emisiones directas de CO del HTC, p. 9, y no inventaría el líquido) | 99.3 % (siguiente: gasification, 0.7 %) | Cumple (cualitativo; laboratorio) | 1803 por t b.s. |
 
@@ -235,17 +235,17 @@ Caso Leiva-González et al. (2025): τ = 1, sin retorno, 300 km → 64.29 USD/t 
 
 ### 3.2 Reparto del LCC del ejemplo frente a Wang et al. (2013)
 
-Ejemplo = configuración por defecto, solución de compromiso (T = 180 °C, t = 30 min, η_tr = 0.92); LCC = 179.2 USD por t de residuo seco. Wang et al. (Fig. 10, p. 74, REVISAR; biorrefinería FT, no HTC): materia prima 47 %, capital 33 %, catalizador 11 %, mantenimiento 7 %, vapor 2 %. Verificación cualitativa: materia prima + capital ≥ 50 % del LCC; informativa (otra tecnología, otro horizonte: 20 años frente al CAPEX anualizado de CIRCULA).
+Ejemplo = configuración por defecto, solución de compromiso (T = 180 °C, t = 30 min, η_tr = 0.92); LCC = 177.8 USD por t de residuo seco. Wang et al. (Fig. 10, p. 74, REVISAR; biorrefinería FT, no HTC): materia prima 47 %, capital 33 %, catalizador 11 %, mantenimiento 7 %, vapor 2 %. Verificación cualitativa: materia prima + capital ≥ 50 % del LCC; informativa (otra tecnología, otro horizonte: 20 años frente al CAPEX anualizado de CIRCULA).
 
 | Componente de CIRCULA | USD por UF | % del LCC | Referencia de Wang et al. |
 |---|---|---|---|
-| CAPEX anualizado | 52.59 | 29.3 | capital 33 % |
-| Acopio + transporte (residuo) | 27.13 | 15.1 | materia prima 47 % |
-| Electricidad | 32.46 | 18.1 | (no desglosada) |
-| O&M (mano de obra + mantenimiento) | 30.57 | 17.1 | mantenimiento 7 % (solo) |
-| Otros (agua, calor externo, reactivos, cenizas) | 36.45 | 20.3 | catalizador 11 %, vapor 2 % |
+| CAPEX anualizado | 52.94 | 29.8 | capital 33 % |
+| Acopio + transporte (residuo) | 27.13 | 15.3 | materia prima 47 % |
+| Electricidad | 31.61 | 17.8 | (no desglosada) |
+| O&M (mano de obra + mantenimiento) | 30.72 | 17.3 | mantenimiento 7 % (solo) |
+| Otros (agua, calor externo, reactivos, cenizas) | 35.39 | 19.9 | catalizador 11 %, vapor 2 % |
 
-Materia prima + capital = 44.5 % del LCC (mantenimiento solo: 12.6 %). Veredicto cualitativo (≥ 50 %): **No cumple**; informativo.
+Materia prima + capital = 45.0 % del LCC (mantenimiento solo: 12.7 %). Veredicto cualitativo (≥ 50 %): **No cumple**; informativo.
 
 ## 4. Reproducibilidad
 
@@ -254,14 +254,14 @@ Resuelta: con seed = 42, la aplicación web y `reproduce_analysis.py --estricto`
 ```
 CIRCULA 0.1.0; el análisis original usó la versión 0.1.0 y la semilla 42.
 Resumen de la reproducción:
-  Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9): OK; 519 soluciones del frente, compromiso y caso base
+  Nivel 1 (reevaluación determinista de las X guardadas, tol. 1e-9): OK; 572 soluciones del frente, compromiso y caso base
   Nivel 2 (Monte Carlo n = 2000 y Spearman, tol. 1e-6): OK
   Modo estricto (identidad, diferencia relativa máxima admitida 1e-12):
     Frente de Pareto: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Compromiso TOPSIS: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Intervalos de Monte Carlo: diferencia máxima 0.00 % (0.0e+00 relativa) OK
     Sensibilidad de Spearman: diferencia máxima 0.00 % (0.0e+00 relativa) OK
-  Nivel 3 estricto (reejecución idéntica de NSGA-II): OK; 519 soluciones guardadas, 519 reproducidas.
+  Nivel 3 estricto (reejecución idéntica de NSGA-II): OK; 572 soluciones guardadas, 572 reproducidas.
 RESULTADO: reproducción correcta.
 ```
 
