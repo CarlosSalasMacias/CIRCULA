@@ -243,3 +243,22 @@ def test_mantenimiento_de_literatura():
     from circula import catalog
     m = catalog.PARAMS["maintenance_frac"]
     assert m["value"] == 0.05 and m["status"] == "literature" and not m["verified"]
+
+
+def test_cascarillas_de_cafe_y_arroz():
+    from circula import catalog
+    cafe = catalog.FEEDSTOCKS["coffee_husk"]["props"]
+    assert (cafe["HHV_MJ_kg"], cafe["C_pct"], cafe["H_pct"], cafe["N_pct"], cafe["ash_pct"]) == (18.5, 46.41, 6.33, 2.66, 3.55)
+    # Valdés et al. (2018), Tabla 1, base de análisis con M = 6.92 % → base seca (ASTM D3180)
+    M = 0.0692
+    arroz = catalog.FEEDSTOCKS["rice_husk"]["props"]
+    assert abs(arroz["HHV_MJ_kg"] - 14.089 / (1 - M)) < 0.005
+    assert abs(arroz["ash_pct"] - 19.33 / (1 - M)) < 0.005 and abs(arroz["C_pct"] - 33.87 / (1 - M)) < 0.005
+    assert abs(arroz["H_pct"] - (4.57 - 100 * M * 2.01588 / 18.01528) / (1 - M)) < 0.005
+    for pr in (cafe, arroz):
+        assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-6
+        assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-6
+    res = lambda f: sorted(k for t, k, *_ in pipeline.unverified_items(
+        {**catalog.DEFAULTS, "feedstock": {"id": f, "overrides": {}}}) if t == "residuo")
+    assert res("coffee_husk") == ["coffee_husk.bulk_density_kg_m3"]
+    assert res("rice_husk") == ["rice_husk.bulk_density_kg_m3", "rice_husk.moisture_pct"]

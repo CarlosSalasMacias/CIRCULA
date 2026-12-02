@@ -354,10 +354,23 @@ FEEDSTOCKS = {
                          verified_props=_DM_COMP),
     "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 75.0, 72.0, 18.0, 10.0,
                           41.0, 5.6, 41.45, 1.8, 0.15, 200.0),
-    "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 12.0, 77.5, 17.5, 5.0,
-                       47.0, 5.9, 40.05, 1.9, 0.15, 250.0),
-    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.0, 63.5, 14.5, 22.0,
-                     38.0, 4.9, 34.5, 0.5, 0.1, 120.0),
+    "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
+                       46.41, 6.33, 40.86, 2.66, 0.19, 250.0, hhv=18.5,
+                       source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
+                               "(Minas Gerais, Brasil): Tabla 1 (p. 4; b.s.; HHV en bomba IKA C-200, ASTM E711) y Tabla 5 "
+                               "(p. 9; C, H, N). S = 0.19 % de Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels."
+                               "8b01673, Tabla 1 (cascarilla de café de Colombia, convertida a b.s.); O por diferencia con "
+                               "cenizas. Valdés corrobora C, cenizas y HHV (46.7 %, 3.9 %, 19.3 MJ/kg b.s.). "
+                               "docs/entrenamiento/13_cascarillas.md"),
+                       verified_props=_BFL_COMP + ["moisture_pct"]),
+    "rice_husk": _fs("Cascarilla de arroz", "Rice husk", 9.0, 60.00, 19.23, 20.77,
+                     36.39, 4.08, 37.73, 0.90, 0.13, 120.0, hhv=15.14,
+                     source=("Valdés et al. (2018), Energy Fuels, doi:10.1021/acs.energyfuels.8b01673, Tabla 1 (Tolima, "
+                             "Colombia; ASTM D5865, D5373, D4239, D3172-D3174): base de análisis con 6.92 % de humedad "
+                             "residual (el próximo cierra a 100 con ella), convertida a b.s. según ASTM D3180 (H y O de la "
+                             "humedad descontados); O por diferencia. Humedad tal como se recibe y densidad pendientes. "
+                             "docs/entrenamiento/13_cascarillas.md"),
+                     verified_props=_BFL_COMP),
     "cattle_manure": _fs("Estiércol bovino", "Cattle manure", 70.0, 66.0, 12.0, 22.0,
                          38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
     "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Catálogo, lote 6 (cascarillas).** Cascarilla de café verificada con Setter et al. (2020): HHV en bomba 18.5 MJ/kg, próximo, C, H, N y humedad (S de Valdés et al., 2018). Cascarilla de arroz verificada con Valdés et al. (2018), convertida de base de análisis a base seca (ASTM D3180): cenizas 20.77 %, HHV 15.14 MJ/kg; humedad y densidad pendientes. La cáscara de cacao sigue indicativa: Jekayinfa y Enweremadu (2026) estiman el HHV a partir del carbono fijo y sus bases no cierran. **Cambian los resultados con ambas cascarillas.** Detalle en [docs/entrenamiento/13_cascarillas.md](docs/entrenamiento/13_cascarillas.md).
+
 - **Catálogo, lote 5 (costos HTC).** `maintenance_frac` = 0.05 (antes 0.03, marcado como verificado sin fuente externa) con estado «literatura»: Medina-Martos et al. (2020) y Conversano et al. (2026), plantas HTC de 7.5-10 kt/año. **El LCC del ejemplo por defecto sube de 168.4 a 179.2 USD/t.** Contrastes sin cambio (exponente de escala 0.6 coherente con dos cotizaciones; CRF, mano de obra, cenizas, cp y eficiencia de caldera) en [docs/entrenamiento/12_costos_htc.md](docs/entrenamiento/12_costos_htc.md).
 
 - **Residuos muy húmedos se carbonizan tal cual.** Si la humedad del residuo supera el agua de la suspensión nominal, la razón agua/biomasa y la recirculación efectivas se ajustan (Rw_ef = máx(Rw, M/(1 − M)); sin agua de reposición), en lugar de declarar el diseño infactible. Los puntos antes factibles no cambian. El raquis de banano pasa a su humedad fresca medida (90.41 %, verificada; Díaz Molina et al., 2024). Nuevas salidas `water_ratio_eff`, `water_recycle_eff` y `wet_feed_adjusted`.
