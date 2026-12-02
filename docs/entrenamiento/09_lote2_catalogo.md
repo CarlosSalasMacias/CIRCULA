@@ -43,6 +43,13 @@ severidad no calibra k_f: `cake_m_hi`, `cake_m_lo` y `cake_k_f` siguen «indicat
 (N 1.3 %, cenizas 15.6 %, HHV 18.8 MJ/kg) describe gallinaza con cama; el catálogo (N 4.0 %, cenizas 32 %) no se
 cambia. Ambas quedan pendientes.
 
+**Datos crudos de Landázuri (carpeta de Drive del investigador, revisada el 2026-12-02):** BET, FTIR, propiedades
+eléctricas y TGA (4 libros; rampa 25-900 °C, «controlled atmosphere» sin especificar, p. 4 del artículo). No permiten
+el análisis próximo: sin saber si la atmósfera es inerte u oxidante, el residuo a 900 °C (cacao nativo 20.13 % en
+`Cocoa150_210_TGA.xlsx`) puede ser carbono fijo + cenizas o solo cenizas, y no hay cambio de gas que separe ambos. Además,
+la columna «Nativa» de `Cacoa210TGA.xlsx` es idéntica a la de banano (misma masa inicial, 10.205986 mg, y misma
+curva): posible copia. No se usan.
+
 **Tercer punto de calibración del HHV:** ninguno cumple (Oliveira: 4 h; Oumabady: no fiable; Landázuri y Tran: sin
 HHV).
 
