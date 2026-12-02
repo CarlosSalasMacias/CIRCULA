@@ -141,7 +141,10 @@ def test_traci_2_2_y_especiacion_ecotox():
     assert cf["SMOG"]["cf"]["NOx"] == float(rows["NITROGEN OXIDES"]["SMOG_kgO3eq_kg"])
     assert cf["PM"]["cf"]["SO2"] == float(rows["SULFUR DIOXIDE"]["PM_kgPM25eq_kg"])
     assert all(v for c in ("GWP", "AP", "SMOG", "PM", "ECOTOX") for v in cf[c]["verified"].values())
-    assert not any(cf["EP"]["verified"].values())
+    ep = {r["circula_key"]: float(r["EP_kgNeq_kg"]) for r in csv.DictReader(
+        open(Path(__file__).resolve().parents[1] / "docs/data/useeio_traci21_ep_subset.csv"))}
+    assert all(cf["EP"]["cf"][k] == v and cf["EP"]["verified"][k] for k, v in ep.items())
+    assert not cf["EP"]["verified"]["COD_water"]     # DQO: sin fuente primaria en los archivos recibidos
     p = _setup()[1]
     assert abs(p["f_acids"] + p["f_furans"] + p["f_phenolics"] - 1) < 1e-12
     mix = 0.90 * 49.839125665778596 + 0.05 * 386.8174421197062 + 0.05 * 933.0530804389432
@@ -173,3 +176,25 @@ def test_heat_integration_none_cubre_todo_el_calor_con_la_fuente_externa():
     # el crédito de vapor se aplica al vapor exportado
     assert n_["cost_h"]["steam_credit"][0] < i_["cost_h"]["steam_credit"][0] <= 0
     assert pipeline.Session().validate({"process": {"fixed": {"heat_integration": "x"}}})["ok"] is False
+
+
+def test_residuos_bfl_medias_y_verificacion_por_propiedad():
+    import csv, statistics
+    from circula import catalog
+    rows = list(csv.DictReader(open(Path(__file__).resolve().parents[1] / "docs/data/bfl_residuos_subset.csv")))
+    for fid, crop in (("corn_stover", "Corn Stover"), ("wheat_straw", "Wheat Straw"),
+                      ("sugarcane_bagasse", "Sugarcane Bagasse")):
+        pr = catalog.FEEDSTOCKS[fid]["props"]
+        sel = [r for r in rows if r["crop"] == crop]
+        mean = lambda c: statistics.mean(float(r[c]) for r in sel)
+        assert abs(pr["HHV_MJ_kg"] - mean("HHV_BTU_lb") * 0.002326) < 0.006
+        for prop, col in (("ash_pct", "ash_pct_db"), ("C_pct", "C_pct_db"), ("H_pct", "H_pct_db"),
+                          ("VM_pct", "VM_pct_db"), ("FC_pct", "FC_pct_db")):
+            assert abs(pr[prop] - mean(col)) < 0.006, (fid, prop)
+        assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 0.05
+        assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 0.05
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "wheat_straw", "overrides": {}}})
+    res = [k for t, k, *_ in items if t == "residuo"]
+    assert sorted(res) == ["wheat_straw.bulk_density_kg_m3", "wheat_straw.moisture_pct"]
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "corn_stover", "overrides": {}}})
+    assert not [k for t, k, *_ in items if t == "residuo"]

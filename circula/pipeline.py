@@ -77,7 +77,13 @@ def unverified_items(cfg):
     items = []
     fs = catalog.get_feedstock(cfg["feedstock"]["id"])
     if not fs.get("verified", False):
-        items.append(("residuo", cfg["feedstock"]["id"], fs["name"], fs["source"]))
+        if "verified_props" in fs:     # verificación por propiedad: solo se señalan las pendientes
+            for prop in fs["props"]:
+                if prop not in fs["verified_props"] and fs["props"][prop] is not None:
+                    items.append(("residuo", f"{cfg['feedstock']['id']}.{prop}", f"{fs['name']}: {prop}",
+                                  fs["source"]))
+        else:
+            items.append(("residuo", cfg["feedstock"]["id"], fs["name"], fs["source"]))
     gid = cfg["lca"]["grid"]
     gr = catalog.get_grid(gid)
     verified_props = catalog.GRID_VERIFIED_PROPS.get(gid, [])

@@ -293,12 +293,24 @@ PARAMS = {
 _FS_SRC = f"{PENDING} (Phyllis2/literatura)"
 
 
-def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC):
-    return {"name": name, "name_en": name_en,
-            "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
-                      "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
-                      "HHV_MJ_kg": None, "bulk_density_kg_m3": rho},
-            "source": source, "verified": False}
+def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None):
+    d = {"name": name, "name_en": name_en,
+         "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
+                   "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
+                   "HHV_MJ_kg": hhv, "bulk_density_kg_m3": rho},
+         "source": source, "verified": False}
+    if verified_props:     # verificación por propiedad (las no listadas siguen pendientes)
+        d["verified_props"] = list(verified_props)
+    return d
+
+
+# Residuos agrícolas con composición medida: Bioenergy Feedstock Library del INL (exportación
+# «BFLexport_AllAnalyticalandCarbon_202103177.xlsx», hoja «Sample Export-All»). Medias de los registros con análisis
+# próximo (ASTM D3172), elemental (ASTM D3176; O por diferencia) y HHV (ASTM D5865; BTU/lb × 0.002326) completos.
+# Detalle, filas y desviaciones en docs/entrenamiento/08_inl_bfl_traci.md y docs/data/bfl_residuos_subset.csv.
+_BFL = ("Bioenergy Feedstock Library, Idaho National Laboratory (exportación BFLexport_AllAnalyticalandCarbon_"
+        "202103177.xlsx, hoja «Sample Export-All», columnas KR-LM; docs/entrenamiento/08_inl_bfl_traci.md): {}")
+_BFL_COMP = ["VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "HHV_MJ_kg"]
 
 
 FEEDSTOCKS = {
@@ -314,6 +326,25 @@ FEEDSTOCKS = {
                          38.5, 5.2, 31.4, 2.4, 0.5, 400.0),
     "poultry_manure": _fs("Gallinaza", "Poultry manure", 35.0, 58.0, 10.0, 32.0,
                           34.0, 4.6, 24.7, 4.0, 0.7, 350.0),
+    "corn_stover": _fs("Rastrojo de maíz", "Corn stover", 16.9, 80.23, 14.95, 4.82,
+                       47.96, 5.80, 40.87, 0.50, 0.05, 68.6, hhv=18.30,
+                       source=_BFL.format("media de 24 muestras (HHV 18.30 ± 0.48 MJ/kg b.s.; cenizas 4.82 ± 3.49 %); "
+                                          "humedad = humedad de paca en campo (columna MC, n = 140); densidad aparente "
+                                          "suelta de muestra molida (columna OU, n = 434)"),
+                       verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+    "wheat_straw": _fs("Paja de trigo", "Wheat straw", 12.8, 62.33, 26.95, 10.72,
+                       43.59, 5.46, 39.29, 0.80, 0.14, 100.0, hhv=17.32,
+                       source=_BFL.format("media de 14 muestras (HHV 17.32 ± 0.59 MJ/kg b.s.; cenizas 10.72 ± 3.03 %). "
+                                          f"Humedad (columna MD, sin método indicado) y densidad aparente: {PENDING}"),
+                       verified_props=_BFL_COMP),
+    "sugarcane_bagasse": _fs("Bagazo de caña de azúcar", "Sugarcane bagasse", 50.0, 76.02, 13.41, 10.56,
+                             45.24, 5.38, 38.41, 0.36, 0.05, 36.6, hhv=18.21,
+                             source=_BFL.format("material de referencia del INL (1 muestra, fila 11434; coincide con la "
+                                                "ficha «Reference Material: Sugarcane Bagasse», INL, rev. 2016-11-28, "
+                                                "Tabla 2: HHV 7829 BTU/lb). Densidad aparente suelta de muestra molida "
+                                                "(columna OU, n = 15). Humedad de bagazo de ingenio (50 %): "
+                                                f"{PENDING}"),
+                             verified_props=_BFL_COMP + ["bulk_density_kg_m3"]),
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -407,10 +438,15 @@ TRACI = {
     "AP": {"unit": "kg SO2-eq/kg", "source": _T_SRC, "cf": {"SO2": 1.0, "NOx": 0.7, "NH3": 1.88},
            "verified": {"SO2": True, "NOx": True, "NH3": True}},
     "EP": {"unit": "kg N-eq/kg",
-           "source": ("Factores de TRACI 2.1 (Bare, 2012); la EPA los retiró en TRACI 2.2 y remite a nuevos factores "
-                      "espaciales (doi 10.23719/1520443); pendiente de verificar contra la hoja de 2.1"),
-           "cf": {"NOx": 0.0443, "NH3": 0.12, "N_water": 0.986, "P_water": 7.29, "COD_water": 0.05},
-           "verified": {"NOx": False, "NH3": False, "N_water": False, "P_water": False, "COD_water": False}},
+           "source": ("Factores de TRACI 2.1 (Bare, 2012) verificados en la compilación de la EPA «Elementary Flows "
+                      "and LCIA Characterization Factors for USEEIO» (Ingwersen y Garvey; hoja «AllElemFlows&CFs», "
+                      "columna «Eutrophication-EP»: nitrogen oxides fila 1028, ammonia/air fila 203, Nitrogen/water "
+                      "fila 1026, Phosphorus/water fila 1156). DQO: no figura en esa compilación ni en TRACI 2.2 "
+                      "(fila «CHEMICAL OXYGEN DEMAND» sin factor), PENDIENTE: verificar contra el manual de TRACI 2.1. "
+                      "TRACI 2.2 sustituye esta categoría por factores espaciales de agua dulce y marina (Henderson "
+                      "et al., 2021; docs/entrenamiento/08_inl_bfl_traci.md)"),
+           "cf": {"NOx": 0.04429, "NH3": 0.1186, "N_water": 0.9864, "P_water": 7.29, "COD_water": 0.05},
+           "verified": {"NOx": True, "NH3": True, "N_water": True, "P_water": True, "COD_water": False}},
     "SMOG": {"unit": "kg O3-eq/kg", "source": f"{_T_SRC}; NOx = fila «NITROGEN OXIDES» (NO2: 16.85)",
              "cf": {"NOx": 24.793589743589738, "CO": 0.05562230769230769, "CH4": 0.014379487179487182},
              "verified": {"NOx": True, "CO": True, "CH4": True}},
