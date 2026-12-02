@@ -198,3 +198,26 @@ def test_residuos_bfl_medias_y_verificacion_por_propiedad():
     assert sorted(res) == ["wheat_straw.bulk_density_kg_m3", "wheat_straw.moisture_pct"]
     items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "corn_stover", "overrides": {}}})
     assert not [k for t, k, *_ in items if t == "residuo"]
+
+
+def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
+    from circula import catalog
+    pr = catalog.FEEDSTOCKS["banana_rachis"]["props"]
+    # Díaz Molina et al. (2024), Tabla 6 (p. 994): raquis «PPl»; FC y O por diferencia para cerrar a 100.
+    assert (pr["ash_pct"], pr["VM_pct"], pr["C_pct"], pr["H_pct"], pr["N_pct"], pr["S_pct"]) == \
+        (25.92, 69.83, 39.09, 4.75, 1.58, 0.06)
+    assert abs(pr["VM_pct"] + pr["FC_pct"] + pr["ash_pct"] - 100) < 1e-9
+    assert abs(sum(pr[k] for k in ("C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "ash_pct")) - 100) < 1e-9
+    assert pr["HHV_MJ_kg"] is None      # el medido (13.68) rompe la coherencia del líquido: Channiwala-Parikh
+    items = pipeline.unverified_items({**catalog.DEFAULTS, "feedstock": {"id": "banana_rachis", "overrides": {}}})
+    assert sorted(k for t, k, *_ in items if t == "residuo") == ["banana_rachis.bulk_density_kg_m3",
+                                                                   "banana_rachis.moisture_pct"]
+    # Zeng et al. (2021), Tabla 2: CGE = HHVg·Yg/HHVs reproduce la columna CGE; 0.5 entre las pendientes ajustadas.
+    hhv_s = [19.41, 20.06, 21.53, 23.21, 26.85]
+    cge = [hg * yg / hs for hg, yg, hs in zip([13.41, 14.16, 14.29, 14.48, 13.31], [1.11, 1.18, 1.28, 1.50, 1.76], hhv_s)]
+    assert all(abs(a - b / 100) < 0.005 for a, b in zip(cge, [76.65, 82.95, 84.73, 93.57, 87.13]))
+    ed = np.array(hhv_s) / hhv_s[0] - 1
+    lo = np.polyfit(ed, np.array(cge), 1)[0]
+    hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
+    c = catalog.PARAMS["c_ED_CGE"]
+    assert lo < c["value"] < hi and c["status"] == "literature" and c["pm"] == 0.50

@@ -181,7 +181,12 @@ PARAMS = {
     "CGE_0": _p(0.60, "-", "Eficiencia de gas frío con hidrochar sin densificar (CGE₀)",
                 "Cold-gas efficiency at ED = 1 (CGE0)", _S_GUN, 0.10),
     "c_ED_CGE": _p(0.5, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
-                   _S_GUN, 0.10),
+                   "Zeng et al. (2021), Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2 "
+                   "(pp. 3 y 6): serrín de álamo crudo e hidrochar (180-240 °C, 2 h), gasificación con vapor a 900 °C en "
+                   "lecho fijo; CGE 76.65 % (crudo) a 93.57 % (220 °C). Pendiente ajustada ΔCGE/(ED − 1) = 0.77 hasta "
+                   "220 °C y 0.25 con 240 °C (no monótona); 0.5 queda dentro. Gasificación con vapor y calor externo, "
+                   "no con aire: solo respalda la pendiente, no CGE₀ (docs/entrenamiento/11_residuos_tropicales.md §3)",
+                   0.50, status="literature"),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
     "CGE_max": _p(0.82, "-", "CGE máxima", "Maximum CGE", f"{MODELO} §5 (Gunarathne et al., 2014)"),
     "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
@@ -326,9 +331,24 @@ _BFL = ("Bioenergy Feedstock Library, Idaho National Laboratory (exportación BF
 _BFL_COMP = ["VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct", "S_pct", "HHV_MJ_kg"]
 
 
+# Residuos tropicales medidos: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046
+# (Tabasco, México). Tabla 6, p. 994 (próximo; elemental CHNS por cuadruplicado, O por diferencia) y Fig. 2, p. 996
+# (HHV por bomba Parr 6400, ASTM D5468-02, cuadruplicado). Se adoptan próximo y elemental; humedad, HHV y densidad no
+# (docs/entrenamiento/11_residuos_tropicales.md).
+_DM = ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, Tabla 6 (p. 994) y Fig. 2 "
+       "(p. 996); docs/entrenamiento/11_residuos_tropicales.md: {}")
+_DM_COMP = [k for k in _BFL_COMP if k != "HHV_MJ_kg"]
+
+
 FEEDSTOCKS = {
-    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 75.0, 72.0, 14.0, 14.0,
-                         40.5, 5.5, 38.5, 1.3, 0.2, 120.0),
+    "banana_rachis": _fs("Raquis de banano", "Banana rachis", 75.0, 69.83, 4.25, 25.92,
+                         39.09, 4.75, 28.60, 1.58, 0.06, 120.0,
+                         source=_DM.format("raquis de banano «PPl», Cunduacán; FC y O por diferencia. HHV por "
+                                           "Channiwala-Parikh (15.7 MJ/kg): el medido en bomba, 13.68 ± 3.22, es 13 % "
+                                           "menor y con él la coherencia energética del líquido falla en todo el dominio. "
+                                           "Humedad: el residuo fresco tiene 90.41 %, que excede la razón agua/biomasa "
+                                           "del dominio (5-10); 75 % sigue pendiente (supone escurrido previo)"),
+                         verified_props=_DM_COMP),
     "cocoa_pod_husk": _fs("Cáscara de mazorca de cacao", "Cocoa pod husk", 75.0, 72.0, 18.0, 10.0,
                           41.0, 5.6, 41.45, 1.8, 0.15, 200.0),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 12.0, 77.5, 17.5, 5.0,
