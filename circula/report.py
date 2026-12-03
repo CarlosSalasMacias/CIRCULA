@@ -915,6 +915,20 @@ def _moist_range(R):
     return f"{_nv(rows[0]['moisture_pct'])} y {_nv(rows[-1]['moisture_pct'])}"
 
 
+def _ey_split(R):
+    """Aclara que la fracción de energía en el hidrochar de la Figure 3 incluye los orgánicos reabsorbidos al
+    recircular el agua, mientras que EY = Y_daf · ED es el rendimiento de un solo paso por el reactor."""
+    E, ey = R["comp"]["flows"]["energy"], float(R["comp"]["out"]["EY"])
+    if E["feed"] <= 0:
+        return ""
+    tot = 100 * E["hydrochar"] / E["feed"]
+    extra = tot - 100 * ey
+    if extra < 0.05:
+        return ""
+    return (f" ({n(100 * ey, 3)} % es el rendimiento energético EY de un paso por el reactor y {n(extra, 2)} "
+            f"puntos son orgánicos disueltos reabsorbidos al recircular el agua de proceso)")
+
+
 def _flows_text(R):
     """Párrafo de los flujos de energía y carbono del compromiso (Figure 3)."""
     fl = R["comp"]["flows"]
@@ -926,8 +940,8 @@ def _flows_text(R):
     sh_re = 100 * E["steam_reused"] / vap if vap > 0 else 0.0
     sh_ex = 100 * E["steam_export"] / vap if vap > 0 else 0.0
     return (f"La Figure 3 muestra los flujos de energía y carbono del compromiso. De la energía química del residuo, "
-            f"{pe(E['hydrochar'])} % queda en el hidrochar y {pe(E['effluent_organics'])} % sale con los orgánicos "
-            f"disueltos; el vapor generado es {n(vap)} MJ/{fu}, del que {n(sh_re, 3)} % se reutiliza como calor de proceso "
+            f"{pe(E['hydrochar'])} % queda en el hidrochar{_ey_split(R)} y {pe(E['effluent_organics'])} % sale con los "
+            f"orgánicos disueltos; el vapor generado es {n(vap)} MJ/{fu}, del que {n(sh_re, 3)} % se reutiliza como calor de proceso "
             f"y {n(sh_ex, 3)} % se exporta. Del carbono del residuo, {pc(C['C_flue'])} % sale como CO₂ biogénico en los "
             f"gases de combustión, {pc(C['C_htc_gas'])} % como CO₂ del HTC y {pc(C['C_effluent'])} % con el efluente.")
 

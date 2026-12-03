@@ -588,3 +588,18 @@ def test_limites_activos_explicados_con_el_modelo(sess):
     txt = " ".join(report._bound_text(R))
     if any(e["variable"] == "T_htc_C" for e in be):
         assert "llevar la temperatura del HTC de" in txt
+
+
+def test_energia_hidrochar_figura3_desglosa_ey_y_reabsorcion(sess):
+    """La fracción de energía en el hidrochar (Figure 3) = EY de un paso + orgánicos reabsorbidos al recircular."""
+    from circula import report
+    R = sess.R
+    E = R["comp"]["flows"]["energy"]
+    ey = float(R["comp"]["out"]["EY"])
+    tot = 100 * E["hydrochar"] / E["feed"]
+    assert tot >= 100 * ey - 1e-9
+    txt = report._ey_split(R)
+    if tot - 100 * ey >= 0.05:
+        assert "rendimiento energético EY de un paso" in txt and "reabsorbidos" in txt
+    else:
+        assert txt == ""
