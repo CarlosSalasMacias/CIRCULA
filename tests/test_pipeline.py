@@ -236,6 +236,12 @@ def test_precios_ecuador():
     assert round(5.981393 / 1.15 / 1055.05585, 5) == 0.00493
     assert catalog.param_origin("electricity_USD_kWh", 0.1169, "EC")[1] == "verified"
     assert pipeline.merge_config({"location": "MX"})["lcca"]["discount_rate"] == 0.10   # TSD de la SHCP
+    # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
+    w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
+    e = 0.1801 + 0.0076 + 0.0069 + w[0] * 0.8870 + w[1] * 1.5841 + w[2] * 1.8842
+    assert round((e + 12 * (67.68 + 386.39) / 7920) / 18.434, 4) == 0.1227
+    assert pipeline.merge_config({"location": "MX"})["lcca"]["electricity_USD_kWh"] == 0.1227
+    assert catalog.param_origin("electricity_USD_kWh", 0.1227, "MX")[1] == "verified"
 
 
 # ---------------------------------------------------------------------------------------------------------

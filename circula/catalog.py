@@ -557,6 +557,15 @@ _MX_TSD = {"value": 0.10, "verified": True, "source": (
     "resumen ejecutivo y recomendaciones: estimación de 10.9 % (2003-2020) y recomendación de mantener la TSD oficial "
     "en 10 %. Es la tasa para proyectos del sector público; un inversor privado puede exigir una mayor")}
 
+_MX_ELEC = {"value": 0.1227, "verified": True, "source": (
+    "CNE (2026). Tarifas finales del suministro básico desde el 1-oct-2026, oficio F00.06.UE/2658/2026, tarifa GDMTH "
+    "(media tensión horaria): mediana de las 15 divisiones del SIN (Valle de México Sur), rango 0.1105 (Golfo Norte) a "
+    "0.1339 (Peninsular) USD/kWh. Energía: transmisión 0.1801 + CENACE 0.0076 + SCnMEM 0.0069 + generación base, "
+    "intermedio y punta ponderada por horas en operación continua según los periodos horarios del SIN (CNE, Acuerdo "
+    "CT/11.SE/8-2025, DOF 2026, Tabla 5; verano 5-abr a 24-oct): 33.3 %, 57.5 % y 9.1 % de las horas. Demanda: "
+    "distribución + capacidad en 12 meses sobre 7920 h/año con carga constante. Sin cargo fijo mensual, días festivos "
+    "ni IVA. Tipo de cambio FIX promedio de octubre de 2026 (Banxico, 22 días hábiles) = 18.434 MXN/USD")}
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG}),
@@ -566,7 +575,7 @@ LOCATIONS = {
                        {"electricity_USD_kWh": _EC_ELEC}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC}),
-    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD}),
+    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
     "CL": _loc("Chile", "Chile", "CL"),
