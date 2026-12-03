@@ -67,7 +67,7 @@ def attach(R, p):
         "effluent_reagents": g("reagent_USD_kgCOD") * R["COD_eq_kg_h"],
         "ash_disposal": (g("ash_disposal_USD_t") + g("transport_USD_tkm") * g("ash_km"))
                         * (R["ash_out_kg_h"] + R["sludge_kg_h"]) / 1000.0,
-        "labor": g("labor_USD_y") / h,
+        "labor": g("labor_workers") * g("labor_USD_worker_y") / h,
         "maintenance": g("maintenance_frac") * capex_total / h,
         "capex_annualized": ann / h,
         "steam_credit": -ng_price / g("eta_ng") * R["Q_exp_MJ_h"] * credit_on,

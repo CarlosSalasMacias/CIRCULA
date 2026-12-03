@@ -1,4 +1,4 @@
-# Lote 16: precios locales de Ecuador (seis documentos; dos precios al catálogo)
+# Lote 16: precios locales de Ecuador (documentos del usuario; seis valores al catálogo)
 
 Documentos recibidos el 2026-12-03 en PDF. Las cifras las extrajo el buscador con número de página; las tablas de
 las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios se contrastaron leyendo la imagen.
@@ -8,7 +8,7 @@ las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios s
 | ARCONEL, *Pliego tarifario del SPEE 2026 codificado* (Res. ARCONEL-023/25, 029/25 y 009/26; periodo octubre-diciembre 2026) | Tarifas por grupo de distribuidoras | `electricity_USD_kWh` de Ecuador continental y Galápagos |
 | ARCONEL, Resolución ARCONEL-029/25 (31-dic-2025) y anexos | Ratifica el pliego 2026 (023/25); mismas tarifas industriales en medio voltaje para enero-diciembre | Confirma que el valor de media tensión rige todo 2026 |
 | EP Petroecuador, *Precios de venta en terminal*, 12-abr a 11-may-2026 | Precios de combustibles por sector, con 15 % de IVA | `natural_gas_USD_MJ` de Ecuador continental |
-| Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | No se carga: `labor_USD_y` es el costo laboral total de la planta y depende del número de trabajadores |
+| Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | Base de `labor_USD_worker_y` (véase «Costo anual por trabajador») |
 | Decreto Ejecutivo 531 (11-nov-2026) | Ajuste del mecanismo de precios del diésel premium y las gasolinas del segmento automotriz (α = 0.017; umbral de 40 %) | Ninguno: no fija precios industriales |
 | SIPP, *Guía general de procesos para proyectos APP* | Remite la tasa social de descuento a la SIPP o al ente rector de la planificación (p. 37), sin valor | Ninguno (véase «Tasa de descuento») |
 
@@ -67,8 +67,299 @@ genérico al 12 %, de modo que el CAPEX anualizado de Ecuador aumenta.
 La Resolución IESS-DG-2026-0090-R (20-jul-2026) que subió el usuario aprueba el manual de responsabilidad patronal
 del IESS. No trae los porcentajes de aporte patronal, así que no sirve para la mano de obra.
 
+## Aportes patronales: lo que dice la ley (añadido el 2026-12-03)
+
+El usuario subió la Ley de Seguridad Social en dos versiones (Ley 2001-55; la codificada con última reforma en el
+RO 36-2S, 5-abr-2022, y una copia del MESICIC con reforma hasta 2011; se usa la de 2022), otra copia del Acuerdo
+MDT-2025-195 (sin cambios: SBU 2026 = 482.00 USD/mes) y la Resolución C.D. 515 del IESS. La ley no fija la tasa
+patronal total:
+
+- Art. 15: las aportaciones individual y patronal del trabajador en relación de dependencia «se calcularán sobre la
+  materia gravada, con sujeción a los resultados de los estudios actuariales independientes contratados por el IESS».
+  El porcentaje lo fija el Consejo Directivo del IESS, no la ley.
+- Art. 159: Seguro General de Riesgos del Trabajo, aporte patronal obligatorio de 0.5 % de la materia gravada.
+- Seguro de Desempleo (artículos innumerados añadidos en 2016): 2 % personal y 1 % patronal (fondo solidario).
+
+La tabla completa está en la Resolución C.D. 515 (IESS, Consejo Directivo, 2016; rige desde marzo de 2016). El
+usuario la subió primero como texto vacío y luego como PDF escaneado; la tabla se leyó de la imagen de la p. 6
+(Anexo Único, disposición primera: trabajadores del sector privado bajo relación de dependencia):
+
+| Concepto | Personal | Patronal | Total |
+|---|---|---|---|
+| Seguro General de Pensiones (IVM, XIII y XIV pensiones, funerales) | 5.76 | 0.10 | 5.86 |
+| Ley Orgánica de Discapacidades | 0.10 | 0.00 | 0.10 |
+| Salud (enfermedad y maternidad) | 0.88 | 9.06 | 9.94 |
+| Riesgos del Trabajo | 0.00 | 0.20 | 0.20 |
+| Seguro de Desempleo (cesantía 2 % personal; desempleo 1 % patronal) | 2.00 | 1.00 | 3.00 |
+| Seguro Social Campesino | 0.35 | 0.35 | 0.70 |
+| Gastos de administración | 0.36 | 0.44 | 0.80 |
+| **Total** | **9.45** | **11.15** | **20.60** |
+
+La suma de la columna patronal da 11.15 %, igual al total impreso. Riesgos del Trabajo figura con 0.20 %, no con el
+0.5 % del art. 159 de la ley: la resolución distribuye la tasa por estudio actuarial (art. 15) y se usa su cifra. La
+tabla no incluye las contribuciones al SECAP y al IECE (0.5 % cada una) que el empleador privado paga junto con la
+planilla del IESS; no se encontró su norma entre los documentos recibidos. Tampoco se verificó si una resolución
+posterior a 2016 cambió la tabla.
+
+## Costo anual por trabajador (añadido el 2026-12-03)
+
+Con el Código del Trabajo (codificación 2005-017, última modificación 16-may-2024, edición Lexis), la Ley Orgánica
+para la Justicia Laboral (RO 483-3S, 20-abr-2015, que reformó los arts. 111 y 113) y la Resolución C.D. 316 del IESS
+(fondo de reserva), el costo anual para el empleador de un trabajador privado con remuneración mensual W es:
+
+| Rubro | Norma | Fórmula | Con W = SBU 2026 (482 USD) |
+|---|---|---|---|
+| Remuneración | Acuerdo MDT-2025-195 | 12 W | 5 784.00 |
+| Décima tercera | Código del Trabajo, art. 111 | 12 W / 12 | 482.00 |
+| Décima cuarta | Código del Trabajo, art. 113 | 1 SBU (no depende de W) | 482.00 |
+| Fondo de reserva | Código del Trabajo, art. 196; C.D. 316, art. 1 | 8.33 % de 12 W, desde el segundo año | 481.81 |
+| Aporte patronal IESS | C.D. 515, Anexo Único, p. 6 | 11.15 % de 12 W | 644.92 |
+| **Total** | | 12 W × 1.2781 + 1 SBU | **7 874.72** |
+
+- El aporte se calcula sobre la remuneración; el art. 95 excluye de ella la decimotercera, la decimocuarta y el fondo
+  de reserva.
+- El fondo de reserva se cuenta todo el año porque la planta opera muchos años; el primer año de cada trabajador no
+  lo causa.
+- Las vacaciones (art. 69: 15 días al año, uno más por año después del quinto, hasta 15 adicionales) se pagan dentro
+  de la remuneración; solo cuestan más si hay que cubrir el turno con otra persona, lo que se refleja en el número
+  de trabajadores.
+- Excluidos: la participación de utilidades (15 %; depende del beneficio, no es costo fijo), el SECAP y el IECE
+  (0.5 % cada uno; norma no recibida) y el desahucio y las indemnizaciones.
+- El SBU es el mínimo legal. Un operador de planta suele ganar más, así que 7 874.72 USD es una cota inferior por
+  trabajador, no un valor típico.
+
+**En el catálogo (2026-12-03).** La mano de obra pasa a ser `labor_workers` × `labor_USD_worker_y`. El número de
+trabajadores es un dato del proyecto (rojo; por defecto 3, que con 20 000 USD/año reproduce los 60 000 USD/año genéricos
+anteriores). El costo por trabajador es un precio local: en Ecuador continental, 7 874.72 USD/año, verificado como
+mínimo legal (W = SBU); en Galápagos 14 363.32 USD/año, también verificado como mínimo legal, con la remuneración
+multiplicada por el índice de precios de Galápagos de 2025-2026, 1.8777 (ver «Tercera entrega»). Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
+planta que opera 7 920 h/año suele necesitar más personas para cubrir los turnos, y ese número debe completarlo el
+usuario. Las configuraciones guardadas con `labor_USD_y` conservan su total (se reparte entre los 3 trabajadores por
+defecto).
+
+## Agua, cenizas, transporte y reactivos (añadido el 2026-12-03)
+
+Nueve documentos más del usuario (tres de ellos se recibieron otra vez en PDF y se leyeron como imagen); las cifras las extrajo el buscador con número de línea y la tabla de agua de
+Portoviejo se contrastó en el texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| GAD Portoviejo, ordenanza de agua potable y saneamiento (RO Ed. Esp. 1866, 12-ene-2022), art. 57 a) | Industrial: cargo fijo 1.75 USD/mes y cargo variable 1.50 USD/m³ (bloque único); saneamiento = 50 % de la facturación del consumo | `water_USD_m3` = 1.50, Ecuador continental, **indicativo** |
+| GAD Santa Lucía (Guayas), ordenanza de agua potable y alcantarillado (oct-2016), art. 34 c) | Industrial: 0.85 / 1.00 / 1.25 USD/m³ por bloques (0-15, 15-30, > 30 m³/mes); alcantarillado 2.00 USD/mes | Contraste: coherente con Portoviejo |
+| EPMAPS Quito, pliego tarifario (15-nov-2024; PDF firmado, segunda entrega) | Cuadro 2, consumo no residencial: cargo fijo 2.10 USD/mes y 0.72 USD/m³ (bloque único); alcantarillado 38.6 % del consumo (disposición 1), es decir 1.00 USD/m³ con alcantarillado | Contraste: el límite inferior del intervalo cantonal; queda en la fuente de `water_USD_m3` |
+| ARCA, Regulación DIR-ARCA-RG-013-2023 | Metodología de tarifas de **riego**; sin valores | Ninguno |
+| Concejo Metropolitano de Quito, Ordenanza 090-2025, art. 1609.7 (tarifario EMGIRS-EP) | Residuos no peligrosos: 29.15 USD/t en el relleno sanitario, 39.86 y 42.61 USD/t en las estaciones de transferencia; escombros 0.57 USD/m³ (diurno, 2025, +0.13 USD/m³ al año hasta 0.96) | `ash_disposal_USD_t` = 29.15, Ecuador continental, **indicativo** |
+| GAD Santa Cruz (Galápagos), Ordenanza 013-CC-GADMSC-2011 (RO Ed. Esp. 291, 30-may-2012) | Tasa mensual de residuos según el consumo eléctrico (kWh/mes); ninguna tasa por tonelada | Ninguno |
+| Observaciones de la Cámara de Industrias de Guayaquil (oct-2022) al Informe técnico de pisos tarifarios de carga pesada V 2.0 de la ANT (RO Tercer Suplemento 103, 12-jul-2022) | Tabla b (p. 5, leída del PDF): tarifa mínima por km recorrido, «one way» 1.08 / 1.29 / 1.59 USD/km y «falso flete» 1.74 / 2.02 / 2.54 USD/km para las categorías 1 (3.5-10 t), 2 (10-15 t) y 3 (> 15 t). Anexo 2: 6640 km/mes y 16 días/mes de promedio; cabezal nuevo 47 868 / 104 457 / 136 320 USD | Contraste (ver la nota de transporte): es una fuente secundaria que reproduce la tabla del informe, y la tarifa es por vehículo·km, no por t·km |
+| MTOP, Acuerdo Ministerial 018-2016, normas de control de pesos y dimensiones (PDF escaneado, leído como imagen) | Art. 4, Tabla Nacional de Pesos y Dimensiones: peso bruto vehicular máximo, p. ej. camión 2DB 18 t, 3-A 27 t, volqueta V3A 27 t; 48 t es el máximo en la red vial. Da el peso bruto, no la carga útil (falta la tara) | Contraste: cota del peso por vehículo |
+| Contrato EMGIRS-EP-GGE-CJU-2023-55 (químicos para lixiviados del relleno de Quito) | Precios sin IVA: hidroxicloruro de aluminio 0.85 USD/kg, sulfato de aluminio 0.90, polímero catiónico 2.64, polímero aniónico 6.00; total 2.12 M USD | Ninguno: no indica volumen ni DQO tratados, así que no da USD/kg DQO |
+
+Notas:
+
+- **Agua.** Se carga solo el cargo variable industrial (1.50 USD/m³), sin el cargo fijo mensual (despreciable) ni el
+  saneamiento. Si la purga se descarga al alcantarillado municipal, el saneamiento de Portoviejo lleva el agua a
+  2.25 USD/m³. Es indicativo porque cada cantón fija su tarifa; el usuario debe usar la del cantón de la planta. En
+  Galápagos sigue el valor genérico.
+- **Cenizas.** 29.15 USD/t es la tasa del relleno sanitario de Quito en 2025; desde 2026 se reajusta cada año con
+  IPC, índice del constructor y SBU, y nunca baja. La misma ordenanza define como escombro la «ceniza que no contenga
+  características de peligrosidad» (art. 1609.2 d), que se cobra por m³ en las escombreras; por tonelada, el relleno
+  sanitario es la opción comparable. El transporte de las cenizas va aparte en CIRCULA.
+- **Transporte.** La carga útil es menor que el peso bruto, así que dividir la tarifa por el peso bruto da una cota
+  inferior del costo por t·km. Para la categoría 3 con viaje de ida (1.59 USD/km): más de 1.59/48 = 0.033 USD/t·km
+  con el tractocamión de 48 t y más de 1.59/27 = 0.059 USD/t·km con el camión o la volqueta de 27 t. Con «falso
+  flete» (2.54 USD/km) las cotas son 0.053 y 0.094. El valor de la literatura que usa CIRCULA, 0.20 USD/t·km por km
+  recorrido, más 4.29 USD/t fijos, está por encima de todas, así que los pisos no lo contradicen. No se carga un
+  valor de Ecuador: la tabla llega por una fuente secundaria, es una tarifa mínima (la Cámara la discute) y sin la
+  tara de cada vehículo no hay un USD/t·km, solo una cota.
+
+## Galápagos y tasa de descuento: segunda entrega (añadido el 2026-12-03)
+
+Trece documentos más del usuario. Las cifras las extrajeron tres buscadores con número de línea; la Disposición
+General Cuarta de la LOREG, el párrafo 109 de la sentencia y el índice 1.8 del plan del MEM se contrastaron en el
+texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015) | Disposición General Cuarta: «Las remuneraciones de los trabajadores del sector público y privado de la provincia de Galápagos se pagarán con un incremento que se calculará multiplicando el índice de precios anual al consumidor con respecto a los precios del Ecuador continental», para quienes ingresan desde 2015. La Reformatoria Segunda aplica el mismo índice a la décima cuarta solo de los servidores públicos (LOSEP). Art. 84: los barcos de carga llevan gratis al continente los residuos inorgánicos comercializables y especiales, al menos tres veces al año | `labor_USD_worker_y` de Galápagos, **indicativo** |
+| Corte Constitucional, Sentencia 75-15-IN/21 (5-may-2021) | Desestima la inconstitucionalidad de la Disposición General Cuarta y exhorta al INEC a actualizar el IPC de Galápagos. Cita al INEC (may-2016): «los salarios de los trabajadores insulares en general tendrán un incremento equitativo del 80 %» (párr. 109) | Confirma que la norma rige |
+| MEM, Plan de Transición Energética de Galápagos (may-2023) | IPC especial de Galápagos «en un valor de 1,8» respecto al continente (INEC, desde 2016; sec. 2.2); el transporte cuesta 3 veces más que en el continente (sec. 2.5); precio de adjudicación del proyecto fotovoltaico 0.45 USD/kWh; costo nivelado 2025 de 0.345 a 0.909 por isla (unidad dudosa en la conversión) | El índice 1.8; lo demás, contraste |
+| BID, *Transición energética en Galápagos 2050* (IDB-DP-01078, dic-2024) | Repite las cifras del plan del MEM | Contraste |
+| ELECGALAPAGOS, Plan Estratégico 2022-2025 | Precio medio de venta 0.12 USD/kWh (2021), déficit tarifario 4.67 ¢/kWh; generación 2021 de 55 231 MWh, 91.5 % diésel (50 542 MWh: Santa Cruz-Baltra 31 699, San Cristóbal 14 523, Isabela 4 084, Floreana 236) | Contraste: coherente con la tarifa del grupo 2 que ya usa CIRCULA |
+| MTOP-SPTM-2016-0048-R, transporte marítimo de carga continente-Galápagos (RO 724, 1-abr-2016; texto original y consolidado) | Permisos, ciclos e inspecciones de las navieras; sanciona «no respetar el tarifario», pero no lo incluye | Ninguno |
+| Registro Oficial Suplemento 724 (abr-2016) | Contiene la resolución anterior y el tarifario internacional del puerto de Esmeraldas; ninguna tarifa para Galápagos | Ninguno |
+| Decreto Ejecutivo 308 (2024) | El archivo convertido está vacío | Ninguno |
+| Castillo y Zhangallimbay (2021), *Revista de la CEPAL* 134 | Ya citado: 12 % administrativo; propuesta decreciente 11 / 4 / 3 / 2 % (0-5, 6-20, 21-50 y 51-100 años) | `discount_rate`, sin cambio |
+| BID, *Planificación y priorización ex ante de la inversión pública en los países andinos* (IDB-TN-2171, may-2021) | En Ecuador «el único precio social que se utiliza es la tasa social de descuento (12%)», sin estudio que la respalde | Refuerza el 12 % |
+| Perfil del proyecto PROFECPIAM (CUP 50610000.0000.386064, sept-2024) | Tabla 51: «Tasa de descuento 12,00%» en la evaluación económica de un proyecto público con dictamen | Refuerza el 12 % |
+| Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022; reforma 2024) y su Guía metodológica para proyectos de inversión pública | Exigen flujo financiero, VAN, TIR y, si no es viable, evaluación económica; no fijan el valor de la tasa | La tasa sigue **indicativa** |
+
+**Mano de obra en Galápagos (primer cálculo).** Con el índice 1.8 aplicado a la remuneración: 12 × 482 × 1.8 = 10 411.20; décima
+tercera 867.60; décima cuarta 482.00 (un SBU: el Código del Trabajo no la ajusta y la LOREG solo la ajusta en el
+sector público); fondo de reserva 8.33 % = 867.25; aporte patronal 11.15 % = 1 160.85. Total, 13 788.90 USD/año,
+cargado primero como indicativo porque el índice era de 2016. **Lo sustituye el cálculo con el índice de 2025-2026
+(«Tercera entrega»).**
+
+**Tasa de descuento.** Tres documentos independientes (Castillo y Zhangallimbay, el BID y un perfil de proyecto de
+2024) dicen que Ecuador evalúa con 12 %, pero ninguno de los recibidos es el acto que la fija, así que se mantiene
+indicativa.
+
+## Tercera entrega: índice de Galápagos, salarios sectoriales, combustibles y red (añadido el 2026-12-03)
+
+Catorce archivos más. Las cifras las extrajeron cuatro buscadores con número de línea o página; el índice de
+Galápagos se leyó directamente del CSV del INEC y la Tabla 2 de Ramirez et al. (2015) en el texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| INEC, Índice de Precios al Consumidor Espacial de Galápagos (IPCEG), tabulados del periodo jul-2025 a jun-2026, Cuadro 1 | Índice general **1.8777** («En Galápagos se necesita USD 1,88 para comprar la misma cantidad de bienes y servicios que se adquieren en el continente por USD 1,00»); transporte 2.90; vivienda, agua, electricidad y gas 1.53 | `labor_USD_worker_y` de Galápagos, **verificado** |
+| INEC (2016), metodología del IPCEG | El índice es una paridad de poder adquisitivo Galápagos/continente hecha para aplicar la Disposición General Cuarta de la LOREG | Respalda el uso del índice |
+| Acuerdo MDT-2024-301, Anexo 1: salarios mínimos sectoriales 2025 | No hay rama de residuos ni de biomasa. En las afines: Electricidad, gas y agua, operador de máquinas 484.37 USD/mes, jefe de mantenimiento 509.99; industria química, operador de maquinaria industrial 492.02, trabajador industrial 480.28; ingenios, operador técnico de caldero 488.41 | Contraste: 3-5 % sobre el SBU de 2025; se mantiene el SBU de 2026 (482) como mínimo |
+| IESS, Resolución C.D. 625 (31-dic-2020; RO S 403, 4-mar-2021), Reglamento de aseguramiento, recaudación y cartera | No fija tasas de aporte: remite a las C.D. 501 y C.D. 515, que siguen vigentes; deroga partes de las C.D. 516, 554 y 575 | Confirma el 11.15 % patronal |
+| OIT, nota técnica sobre la afiliación de independientes (Vinueza, c. 2021) | Independientes: 17.60 % (C.D. 515); nada sobre relación de dependencia | Ninguno |
+| Código Orgánico Monetario y Financiero, Libro I (Lexis, reforma 2022; los dos archivos son idénticos) | Las tasas de interés las fija la Junta de Política y Regulación (arts. 130-131); ninguna cifra ni tasa de descuento | Ninguno |
+| Decreto Ejecutivo 308 (26-jun-2024), Reglamento Codificado de Regulación de Precios de Derivados de Hidrocarburos (PDF escaneado) | Gas natural: doméstico 0.50 y comercial 1.786087 USD/MMBTU; para la industria y los demás segmentos el precio lo fija cada actor (art. 9.3). Derivados para la industria, igual (art. 4.1). Diésel para generación eléctrica 0.8042 USD/gal; fuel oil 4 para generación 0.48-0.62 USD/gal; nada propio de Galápagos | Confirma que el gas natural industrial no tiene precio regulado: se mantiene el precio en terminal de EP Petroecuador |
+| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos** |
+| Ramirez, Rivela, Boero y Melendres (2019), *Energy Policy* 125:467-477 | Inventario y caracterización por tecnología fósil (FO-SP, FO-ICE, NG-GT, D-GT); p. ej. AP 1.31e-2 kg SO2-eq/kWh con fuel oil en turbina de vapor | Contraste |
+| Ramirez et al. (2020), *Renew. Sustain. Energy Rev.* 134:110373 | Las mismas tecnologías más la hidroelectricidad (GWP 3.14-8.38 g CO2-eq/kWh); el impacto del mix por año solo está en figuras | Contraste |
+| Lazo-Vásquez, Urbina y Rivela (2021), *Rev. Virtual Quím.*, ACV de Agoyán y Paute | Hidroelectricidad de embalse y de pasada | Contraste |
+| «Primer Informe Bienal de Transparencia» (sept-2025) | Es el de **Nicaragua**, no el de Ecuador | Ninguno |
+
+**Mano de obra en Galápagos.** Con el índice de 2025-2026: remuneración 12 × 482 × 1.8777 = 10 860.62; décima
+tercera 905.05; décima cuarta 482.00 (sin ajuste); fondo de reserva 8.33 % = 904.69; aporte patronal 11.15 % =
+1 210.96. Total, **14 363.32 USD/año**, 1.82 veces el del continente. Pasa a verificado como mínimo legal: ley,
+índice oficial vigente y sentencia son fuentes primarias. Si la décima cuarta también se multiplicara, subiría a
+14 786.37 (3 % más), así que el valor es una cota inferior, igual que el del continente.
+
+**Red de Ecuador: AP y ODP.** CIRCULA evalúa con TRACI y los estudios ecuatorianos con CML-IA, así que solo AP (kg
+SO2-eq) y ODP (kg CFC-11-eq) comparten unidad. Las razones del mix de 2012, AP/GWP = 0.01336 y ODP/GWP = 1.13e-7, son
+3.6 y 5.3 veces las genéricas porque la parte térmica del país quema fuel oil con mucho azufre. Como la parte fósil
+explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025: AP = 1.49e-3 kg SO2-eq/kWh (antes
+4.1e-4) y ODP = 1.25e-8 kg CFC-11-eq/kWh (antes 2.3e-9). Son indicativos: suponen que la mezcla de tecnologías fósiles
+de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
+siguen genéricos. En Galápagos (diésel en motores) se tratan aparte en la quinta entrega.
+
+## Cuarta entrega: flete marítimo a Galápagos, inventario nacional y ACV de la electricidad (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Resolución SPTMF 009/11 (Registro Oficial 386, 16-feb-2011) | Tarifas de cabotaje Guayaquil–Galápagos «y viceversa», art. 9. Cemento, yeso, cal y arena por tonelada: ruta 1 (San Cristóbal) 58.95, ruta 2 (Santa Cruz) 64.68, ruta 3 (Isabela, Floreana) 71.48 USD/t. Art. 6: cada nave cede un contenedor de 32 m³ para el retorno de desechos | **Cenizas en Galápagos** (indicativo, abajo) |
+| Resolución MTOP-SPTM-2020-0054-R (21-ago-2020) | Normativa del transporte de carga a Galápagos: arts. 10-11, las tarifas se revisan periódicamente; transitoria primera, levantamiento técnico en 180 días. No trae cifras de flete | Contexto |
+| Resolución MIT-SPTM-2026-0115-R (Registro Oficial 335, 28-jul-2026) | Reforma el art. 13 de la anterior: tres días libres y tarifas de demoraje por W/M y día (5.67-14.41 USD) | Ninguno (el demoraje es evitable) |
+| Resolución 010-CGREG-07-03-2023 | Operador portuario de carga en Galápagos: rutas 1 y 2, 30 % del flete más IVA y 10 % sin IVA por gabarra; ruta 3, 20 % más IVA | Recargo sobre el flete |
+| Resolución MIT-SPTM-2026-0007-R (Registro Oficial 209, 22-ene-2026) | Tasas de la SPTMF por permisos y matrículas | Ninguno |
+| Matriz conjunta 2026 (agenda regulatoria) | Propuestas de reforma normativa | Ninguno |
+| Registro Oficial 2015 | El archivo llegó vacío | Ninguno |
+| MAATE (2024), Quinta Comunicación Nacional y Primer Reporte Bienal de Transparencia, y su Documento del Inventario Nacional 2022 | Los dos archivos grandes de la Comunicación son idénticos. Inventario 2022, categoría 1.A.1.a (electricidad y calor como actividad principal): CO2 2 605.3 kt, NOx 4.4 kt, CO 0.8 kt, COVDM 0.1 kt, SOx 12.9 kt. No da factor de emisión de la red ni datos de Galápagos | Contraste, sin cambio (abajo) |
+| Parra et al. (2020), Appl. Sci. 10, 3806 | ACV de electricidad con aceite de palma y aceite de cocina usado en Floreana (CML 2001). No publica el ACV del diésel por kWh | Ninguno |
+| UNECE (2021), Life Cycle Assessment of Electricity Generation Options; Marchi et al. (2026), Sustainability 18, 1994 | ACV por tecnología con ILCD/EF o ReCiPe, regiones sin Ecuador (salvo centrales hidráulicas en la revisión) | Ninguno: otras unidades |
+| Ramirez et al. (2020), RSER 134, 110373 | Ya revisado en la tercera entrega | Sin cambio |
+
+**Cenizas en Galápagos (indicativo).** Disposición en el relleno del continente (29.15 USD/t) más el flete de regreso
+y el operador portuario, sin IVA (es crédito tributario de la empresa):
+
+- Santa Cruz: 29.15 + 64.68 × 1.40 = **119.70 USD/t**
+- San Cristóbal: 29.15 + 58.95 × 1.40 = **111.68 USD/t**
+- Isabela: 29.15 + 71.48 × 1.20 = **114.93 USD/t**
+
+Antes las islas usaban el genérico de 25 USD/t. Es indicativo por tres razones: la tarifa es nominal de 2011 (la última
+con cifras entre los documentos; la normativa de 2020 manda revisarla, y no ha llegado una posterior), la ceniza se
+trata como carga a granel por peso, y la ceniza podría salir gratis como residuo municipal (contenedor de 32 m³ por
+viaje, SPTMF 009/11 art. 6; LOREG art. 84). Por eso el valor es la cota alta para un generador industrial que paga el
+flete. Con la inflación de 2011 a 2025 el flete sería mayor.
+
+**Contraste de la red con el inventario.** Las emisiones directas de 1.A.1.a dan, por kg de CO2, 4.95e-3 kg de SOx y
+1.69e-3 kg de NOx; en TRACI (SO2 = 1, NOx = 0.7) son 6.1e-3 kg SO2-eq por kg de CO2 solo en chimenea. La razón de ciclo
+de vida que usa CIRCULA (Ramirez et al., 2015) es 1.34e-2: la combustión explica algo menos de la mitad y el resto
+vendría de la extracción y la refinación del combustible. Es coherente, así que el AP no cambia. El inventario no sirve
+para EP, smog ni PM de ciclo de vida: solo trae emisiones directas, y con ellas el EP saldría cinco veces menor que el
+valor actual, una subestimación por dejar fuera la cadena de suministro.
+
+## Quinta entrega: red de Galápagos, tasas de residuos, gabarras, tasa de descuento y México (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Ramirez, Rivela, Boero y Melendres (2019), Energy Policy 125, 467-477 (ya recibido) | Tabla 2, motores de combustión interna a fuel oil (FO-ICE), promedio 2012: CO2 0.672, NOx 6.97e-3, SO2 2.88e-3, PM 3.90e-4 kg/kWh. Tabla 4 (CML, ciclo de vida): GWP 0.776, ODP 1.02e-7, AP 8.21e-3 | **Red de Galápagos** (abajo) |
+| McCallum et al. (2021), Applied Energy 299, 117325 | Generadores diésel aislados en Alaska, ReCiPe: por MWh, 1 345 kg CO2-eq, ODP 1.88e-4, acidificación 13.4 kg SO2-eq, oxidantes 20.5 kg NMVOC | Contraste de la red de Galápagos |
+| U.S. EPA, AP-42, sección 3.4 (abril 2025) | Factores de emisión de motores diésel grandes, sin control | Contraste (no cargado: factores de EE. UU.) |
+| Ordenanza que fija las tasas de gestión integral de residuos, cantón Santa Cruz (Registro Oficial, Edición Especial 291, 30-may-2012) | Tasa mensual por rango de consumo eléctrico (negocios: 1.70 a 160.57 USD/mes), malezas 4.00 USD/m³; financia el retorno al continente de los voluminosos (art. 27 del reglamento) | Ninguno: no hay tarifa por tonelada para un generador industrial |
+| Resolución MTOP-SPTM-2016-0116-R (gabarras) | Gabarra desde el fondeadero: 103.60 USD por TEU lleno, 7.97 USD por t o m³ de carga suelta; la paga el armador | Ninguno: ya incluida en el recargo del 10 % de la CGREG 010-2023 |
+| Ordenanza de Balzar (Registro Oficial, Edición Especial 926, 2017) | Tasa anual de basura: industrial 10 % de la RBU | Ninguno: tasa fija, no por tonelada |
+| CARE (2007), guía de gestión integral de residuos | Metodología municipal; caso San Cristóbal | Ninguno |
+| Acuerdo Interministerial 002-2010 (SENPLADES y Finanzas) | Aprueba las normas de inclusión de proyectos en los planes de inversión; las normas van en un anexo que no llegó | Ninguno: no fija la tasa |
+| SENPLADES, Anexo 1, estructura y guía de presentación de proyectos | Pide VAN y TIR con «la tasa de descuento utilizada», sin fijarla | Ninguno |
+| Candia, Perrotti y Aldunate (2015), CEPAL Serie Manuales 83 | Resumen de las metodologías oficiales de la región. El 12 % que cita es la tasa de Costa Rica (MIDEPLAN); Panamá también usa 12 %. La sección de Ecuador no da tasa | Ninguno: la tasa de Ecuador sigue indicativa |
+| SHCP (2020), memoria de la reforma a la Ley del Seguro Social y a la Ley del SAR | Cuotas de retiro, cesantía y vejez al final de la transición: patrón 5.150 % hasta 1 SM y hasta 13.875 % sobre 4 UMA | México (abajo) |
+| IMSS, ACDO.AS2.HCT.270126/9.P.DIR (DOF 6-feb-2026) | Costos de mano de obra por m² en construcción; UMA 2026: 117.31 MXN/día | México (abajo) |
+| Compendio de agua y saneamiento (2024), Urban Water Cycle Modelling and Management (MDPI), Registros Oficiales 365 (2011), 370 (2018) y el índice de legislación de 2026 | Sin tarifas de agua ni de residuos por unidad para los sitios del catálogo | Ninguno |
+
+**Red de Galápagos (indicativa; cambian los resultados de las islas).** Antes, las categorías distintas del GWP
+venían de una red genérica escalada con el GWP, que en una red de motores diésel subestima lo que depende del NOx.
+Ahora:
+
+- AP, EP y smog: el NOx directo de los motores de combustión interna ecuatorianos (6.97e-3 / 0.672 = 0.0104 kg por kg
+  de CO2) por el GWP de cada isla, caracterizado con los factores TRACI del catálogo (0.7, 0.04429 y 24.79). Es una
+  cota inferior: no cuenta el SO2 (el diésel tiene poco azufre) ni la cadena de suministro.
+- ODP: razón de ciclo de vida de los mismos motores, 1.02e-7 / 0.776.
+- PM y ecotoxicidad: siguen genéricas escaladas (el PM medido es de fuel oil, más sucio que el diésel).
+
+| Santa Cruz | Antes | Ahora |
+|---|---|---|
+| AP (kg SO2-eq/kWh) | 2.49e-3 | 4.91e-3 |
+| EP (kg N-eq/kWh) | 2.85e-4 | 3.11e-4 |
+| Smog (kg O3-eq/kWh) | 0.039 | 0.174 |
+| ODP (kg CFC-11-eq/kWh) | 1.4e-8 | 8.9e-8 |
+
+San Cristóbal e Isabela cambian en la misma proporción. Contraste con los generadores diésel de Alaska (McCallum et al.,
+2021): ODP/GWP 1.40e-7 (CIRCULA 1.31e-7); su acidificación (9.96e-3 por kg de CO2-eq) y sus oxidantes (0.015 kg
+NMVOC-eq) quedan por encima de los valores de CIRCULA (7.3e-3 y 0.010 kg de NOx), como corresponde a una cota inferior.
+
+**México, mano de obra: sigue pendiente.** La memoria de la SHCP da la tabla de retiro, cesantía y vejez (patrón 5.150 %
+para un salario mínimo) y el acuerdo del IMSS da la UMA 2026 (117.31 MXN/día). Falta el salario mínimo 2026 (DOF de
+diciembre de 2025) y las demás cuotas con su artículo de la Ley del Seguro Social (enfermedad y maternidad, invalidez y
+vida, guarderías, riesgo de trabajo), el 5 % del INFONAVIT y las prestaciones de la Ley Federal del Trabajo.
+
+## Sexta entrega: anexo del Acuerdo 002-2010, NIC 19 y normas monetarias (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Acuerdo Interministerial 002-2010, texto completo con el anexo (Registro Oficial 365, 18-ene-2011) | Normas de inclusión de proyectos en los planes de inversión. El numeral 4.2.4 pide VAN y TIR, y el 4.2.5 dice que esos indicadores «son referenciales y su utilización dependerá de la metodología»; el esquema de programas (cap. 14) pide VANf, TIRf, VANe y TIRe | Ninguno: el anexo tampoco fija la tasa |
+| NIC 19, Beneficios a los empleados (IASB, versión 2010) | Párr. 78: la tasa de descuento de las obligaciones por beneficios se toma de los bonos empresariales de alta calidad (o de los bonos del gobierno donde no haya mercado) | Ninguno: es una tasa contable para pasivos laborales, no una tasa social para evaluar proyectos |
+| Resolución JPRM-2022-020-M de la Junta de Política y Regulación Monetaria (RO Suplemento 138, 31-ago-2022, reformada a 2024-05-06) | Sistema de pagos, depósito de valores, calificación de activos de riesgo, cheques | Ninguno |
+| SEPS, nota técnica de la norma de riesgo de mercado (Resolución SEPS-IGT-IGS-INSESF-INR-INGINT-2023-0034) | Para los reportes de sensibilidad descuenta con la tasa activa o pasiva referencial del BCE de la semana de corte | Ninguno: tasa de mercado de corto plazo, no social |
+
+La tasa de descuento de Ecuador sigue en 12 %, indicativa. Con el anexo completo ya se puede descartar que el Acuerdo
+002-2010 sea el acto que la fija.
+
+## Séptima entrega: transporte marítimo y servicios portuarios (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Resolución MTOP-SPTM-2018-0082-R (13-ago-2018) | Normativa del transporte de **pasajeros** entre puertos poblados de Galápagos; prohíbe a esas naves llevar carga (art. 5). Las tarifas van en un anexo 2 que no llegó | Ninguno: no es flete de carga |
+| Resolución MTOP-SPTM-2016-0060-R, normas de los servicios portuarios (RO 732, 13-abr-2016) | Requisitos del operador portuario de carga en Galápagos (art. 12: centro de acopio en Guayaquil, descarga en San Cristóbal y Santa Cruz, facturación «en base a tarifarios autorizados por la SPTMF») | Ninguno: no trae el tarifario |
+| SPTM, Boletín estadístico 2021 | Movimiento de carga y naves del sistema portuario; ficha del terminal de cabotaje Storeocean (Guayaquil), punto de salida de la carga a Galápagos | Ninguno: volúmenes, sin precios |
+
+El flete a Galápagos sigue con la tarifa de 2011 (SPTMF 009/11) y las cenizas de las islas siguen indicativas.
+
+## Octava entrega: reforma de 2020 del operador de carga a Galápagos (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| SPTMF 009/11 (Registro Oficial 386, 16-feb-2011), PDF | Es la tarifa ya cargada; dice que actualiza por inflación la DIGMER 006/06 (RO 281, 31-may-2006) | Confirma la fuente de las cenizas de Galápagos |
+| Resolución MTOP-SPTM-2016-0060-R, versión LOTAIP con la reforma MTOP-SPTM-2016-0071-R | Mismo texto que en la séptima entrega; sin tarifario | Ninguno |
+| Resolución MTOP-SPTM-2020-0001-R (9-ene-2020; Registro Oficial 153, 3-mar-2020) | Reemplaza el art. 12 de la 2016-0060-R. Transitoria tercera: el CGREG aprueba la **lista de precios máximos** del operador portuario de carga de Galápagos (OPCG), anexa a su permiso. Transitoria cuarta: el OPCG factura también el servicio de gabarra. Reforma el art. 9 de la 2016-0116-R: el precio de la gabarra se pacta en libre competencia y se registra en la SPTMF | Respalda el tratamiento actual: los recargos de la CGREG 010-2023 son esa lista de precios máximos e incluyen la gabarra. No toca el flete naviero |
+| Resolución 002-CTPCCG-CGREG-16-05-2024 (comité de contingencias de la carga a Galápagos) | Pide itinerarios más cortos para las rutas 1, 2 y 3 y revisar permisos de dos navieras | Ninguno: sin precios |
+
+El flete Guayaquil–Galápagos sigue siendo el de 2011; ninguna norma posterior recibida lo reemplaza. Las cenizas de las
+islas siguen indicativas.
+
 ## Pendiente
 
-- Costo laboral: requiere el número de trabajadores y los aportes patronales (IESS, décimo tercero y cuarto, fondo de
-  reserva; Código del Trabajo y Ley de Seguridad Social, no recibidos).
-- Agua industrial: tarifas municipales (cada GAD), no recibidas.
+- Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
+  un flete real cotizado en USD/t para una ruta conocida.
+- Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
+- Galápagos: agua por isla; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
+  de cada isla, para pasar las cenizas de indicativas a verificadas.
+- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el Acuerdo 002-2010,
+  ya completo, no la fija; podría estar en una norma técnica posterior o en la guía de dictamen de prioridad).
+- México: salario mínimo 2026 (DOF), cuotas del IMSS por artículo, INFONAVIT y prestaciones de ley; agua.
+- Red: un ACV del mix reciente con TRACI, o con EP, smog y PM en unidades convertibles; para Galápagos, las emisiones
+  medidas de sus motores diésel (auditorías ambientales de ELECGALÁPAGOS).

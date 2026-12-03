@@ -81,7 +81,8 @@ Supuestos de CIRCULA (el artículo no los reporta):
 | Red: ecotoxicidad | `lca.grid_overrides.ECOTOX_CTUe_kWh` | El TRACI del artículo no indica el factor de red de esta categoría. |
 | Red: agotamiento del ozono | `lca.grid_overrides.ODP_kgCFC11eq_kWh` | El TRACI del artículo no indica el factor de red de esta categoría. |
 | Precio del residuo | `lcca.biomass_USD_t` | El costo del artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); valor por defecto de CIRCULA. |
-| Mano de obra | `lcca.labor_USD_y` | No incluida en el costo del artículo; valor por defecto de CIRCULA. |
+| Mano de obra: trabajadores | `lcca.labor_workers` | No incluida en el costo del artículo; valor por defecto de CIRCULA. |
+| Mano de obra: costo por trabajador | `lcca.labor_USD_worker_y` | No incluida en el costo del artículo; valor por defecto de CIRCULA. |
 | Disposición de cenizas | `lcca.ash_disposal_USD_t` | No incluida en el costo del artículo; valor por defecto de CIRCULA. |
 | Reactivos del efluente | `lcca.reagent_USD_kgCOD` | No incluidos en el costo del artículo; valor por defecto de CIRCULA. |
 | Tasa de descuento | `lcca.discount_rate` | El artículo no incluye CAPEX; valor por defecto de CIRCULA. |

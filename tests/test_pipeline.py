@@ -239,6 +239,45 @@ def test_precios_ecuador():
     # Ecuador: tasa administrativa de 12 % documentada por la Revista de la CEPAL; dato indicativo (sin norma oficial)
     assert pipeline.merge_config({"location": "EC"})["lcca"]["discount_rate"] == 0.12
     assert catalog.param_origin("discount_rate", 0.12, "EC")[1] == "indicative"
+    # mano de obra de Ecuador: costo mínimo legal por trabajador (SBU 2026)
+    W = 12 * 482
+    assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72
+    lc = pipeline.merge_config({"location": "EC"})["lcca"]
+    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
+    assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
+    # Galápagos: remuneración × IPCEG 2025-2026 (1.8777; LOREG, Disposición General Cuarta), décima cuarta sin ajuste
+    Wg = 12 * 482 * 1.8777
+    assert round(Wg + Wg / 12 + 482 + 0.0833 * Wg + 0.1115 * Wg, 2) == 14363.32
+    galab = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]["labor_USD_worker_y"]
+    assert galab == 14363.32
+    assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "verified"
+    # agua (Portoviejo, industrial) y cenizas (relleno sanitario de Quito): indicativos, solo en el continente
+    assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 29.15
+    assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"
+    gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
+    assert gal["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
+    # cenizas en Galápagos: relleno del continente + flete SPTMF 009/11 + operador portuario (CGREG 010-2023), sin IVA
+    assert gal["ash_disposal_USD_t"] == round(29.15 + 64.68 * 1.40, 2) == 119.70
+    assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 111.68
+    assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(29.15 + 71.48 * 1.20, 2)
+    assert catalog.param_origin("ash_disposal_USD_t", 119.70, "EC_GAL_SCZ")[1] == "indicative"
+    # red de Ecuador: AP y ODP con las razones del mix ecuatoriano de 2012 (Ramirez et al., 2015), escaladas al GWP
+    g = catalog.GRIDS["EC"]["props"]
+    assert abs(g["AP_kgSO2eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 4.69e-3 / 0.351) < 1e-12
+    assert abs(g["ODP_kgCFC11eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 3.95e-8 / 0.351) < 1e-15
+    assert "AP_kgSO2eq_kWh" not in catalog.GRID_VERIFIED_PROPS["EC"]
+    # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
+    # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
+    tc = catalog.TRACI
+    for gid in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA"):
+        gp = catalog.GRIDS[gid]["props"]
+        nox = 6.97e-3 / 0.672 * gp["GWP_kgCO2eq_kWh"]
+        assert abs(gp["AP_kgSO2eq_kWh"] - tc["AP"]["cf"]["NOx"] * nox) < 1e-15
+        assert abs(gp["EP_kgNeq_kWh"] - tc["EP"]["cf"]["NOx"] * nox) < 1e-15
+        assert abs(gp["SMOG_kgO3eq_kWh"] - tc["SMOG"]["cf"]["NOx"] * nox) < 1e-12
+        assert abs(gp["ODP_kgCFC11eq_kWh"] / gp["GWP_kgCO2eq_kWh"] - 1.02e-7 / 0.776) < 1e-15
+        assert catalog.GRID_VERIFIED_PROPS[gid] == ["GWP_kgCO2eq_kWh"]
+
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
     w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
     e = 0.1801 + 0.0076 + 0.0069 + w[0] * 0.8870 + w[1] * 1.5841 + w[2] * 1.8842
@@ -298,3 +337,12 @@ def test_punto_fijo_sin_comparacion_pareada():
     assert s.R["plot"]["mc_samples"]["ref"] is None
     figs = s.figures(dpi=60)
     assert len(figs) == 5
+
+
+def test_mano_de_obra_migracion():
+    """Una configuración antigua con el total (`labor_USD_y`) conserva ese total."""
+    lc = pipeline.merge_config({"lcca": {"labor_USD_y": 90000.0}})["lcca"]
+    assert "labor_USD_y" not in lc
+    assert lc["labor_workers"] * lc["labor_USD_worker_y"] == 90000.0
+    d = pipeline.merge_config({})["lcca"]
+    assert d["labor_workers"] * d["labor_USD_worker_y"] == 60000.0

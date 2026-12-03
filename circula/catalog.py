@@ -285,7 +285,14 @@ PARAMS = {
                                "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
-    "labor_USD_y": _p(60000.0, "USD/año", "Mano de obra", "Labor cost", _S_PRICE, 0.20),
+    "labor_workers": _p(3.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
+                        "Labor: number of workers (full-time equivalents)",
+                        "Dato del proyecto: incluya los turnos necesarios para las horas de operación. Por defecto, "
+                        "3 × 20 000 USD/año reproducen los 60 000 USD/año genéricos anteriores "
+                        "(docs/entrenamiento/12_costos_htc.md)"),
+    "labor_USD_worker_y": _p(20000.0, "USD/año", "Mano de obra: costo anual por trabajador (empleador)",
+                             "Labor: annual cost per worker (employer)",
+                             "Remuneración, beneficios de ley y aportes del empleador. " + _S_PRICE, 0.20),
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
@@ -295,7 +302,7 @@ PARAMS = {
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
                            "Biomass Bioenergy 209:108904, doi:10.1016/j.biombioe.2025.108904, Tabla 5 (p. 6): O&M 5 % del TPC, "
-                           "que incluye operación (la mano de obra va aparte en labor_USD_y). "
+                           "que incluye operación (la mano de obra va aparte en labor_workers × labor_USD_worker_y). "
                            "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
@@ -477,26 +484,47 @@ def _grid(name, gwp, ap, ep, smog, pm, ecotox, odp, source, verified=False):
 
 
 _EC_SRC = 'Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión (CTFE) y CENACE (2026). Factor de Emisión de CO2 del Sistema Nacional Interconectado (S.N.I.) - Informe 2025, p. 9: factor para inventarios de GEI / huella de carbono (GHG Protocol, emisiones totales de la generación / electricidad generada)'
+
+
+# Galápagos: generación con motores diésel. AP, EP y smog con el NOx directo de los motores de combustión interna
+# ecuatorianos (Ramirez et al., 2019, Tabla 2, FO-ICE, promedio 2012: NOx 6.97e-3 y CO2 0.672 kg/kWh) escalado al
+# GWP de cada isla y caracterizado con TRACI (NOx: AP 0.7, EP 0.04429, smog 24.79; ver TRACI más abajo). Cota
+# inferior: sin SO2 (el diésel tiene poco azufre) ni cadena de suministro. ODP con la razón ODP/GWP de ciclo de vida
+# de los mismos motores (Tabla 4: 1.02e-7 / 0.776). PM y ecotoxicidad siguen genéricas.
+_GAL_NOX_CO2 = 6.97e-3 / 0.672
+_GAL_ODP_GWP = 1.02e-7 / 0.776
+
+
+def _grid_gal(name, gwp):
+    nox = _GAL_NOX_CO2 * gwp
+    return _grid(name, gwp, 0.7 * nox, 0.04429 * nox, 24.793589743589738 * nox,
+                 8.0e-5 * gwp / 0.19, 0.50 * gwp / 0.19, _GAL_ODP_GWP * gwp,
+                 (f"GWP: {gwp} t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP y smog: indicativos, cota inferior "
+                  "con el NOx directo de los motores de combustión interna de Ecuador (Ramirez, Rivela, Boero y "
+                  "Melendres, 2019, Lights and shadows of the environmental impacts of fossil-based electricity "
+                  "generation technologies: A contribution based on the Ecuadorian experience, Energy Policy 125, "
+                  "467-477, Tabla 2, FO-ICE: NOx 6.97e-3 y CO2 0.672 kg/kWh) escalado al GWP y caracterizado con "
+                  "TRACI; sin SO2 ni cadena de suministro. ODP: razón ODP/GWP de ciclo de vida de los mismos motores "
+                  "(Tabla 4, CML: 1.02e-7 / 0.776). PM y ecotoxicidad: indicativas, escaladas con el GWP desde "
+                  f"valores genéricos. {PENDING}"))
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
     # Las demás categorías se escalan con el GWP desde los valores indicativos y quedan sin verificar.
     "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
-                *[v * 0.1113 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas, escaladas con "
-                 "el GWP. " f"{PENDING}")),
-    "EC_GAL_SCZ": _grid("Ecuador, Galápagos (Santa Cruz)", 0.6764,
-                        *[v * 0.6764 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.6764 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
-    "EC_GAL_SCR": _grid("Ecuador, Galápagos (San Cristóbal)", 0.6623,
-                        *[v * 0.6623 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.6623 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
-    "EC_GAL_ISA": _grid("Ecuador, Galápagos (Isabela)", 0.9866,
-                        *[v * 0.9866 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.9866 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
+                0.1113 * 4.69e-3 / 0.351,
+                *[v * 0.1113 / 0.19 for v in (8.0e-5, 1.1e-2, 8.0e-5, 0.50)],
+                0.1113 * 3.95e-8 / 0.351,
+                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP y ODP: indicativos, con las razones AP/GWP y "
+                 "ODP/GWP del mix ecuatoriano de 2012 (1 kWh distribuido: GWP 0.351 kg CO2-eq, AP 4.69e-3 kg SO2-eq, "
+                 "ODP 3.95e-8 kg CFC-11-eq; CML-IA) de Ramirez, Rivela, Boero, Melendres y Espinoza (2015), Life cycle "
+                 "assessment of the electricity network in Ecuador, CILCA 2015, Tabla 2, escaladas al GWP de 2025 "
+                 "(más del 98 % de las tres categorías viene de la generación fósil, p. 5). Demás categorías: "
+                 "indicativas, escaladas con el GWP desde valores genéricos (sin dato ecuatoriano en la misma "
+                 "unidad). " f"{PENDING}")),
+    "EC_GAL_SCZ": _grid_gal("Ecuador, Galápagos (Santa Cruz)", 0.6764),
+    "EC_GAL_SCR": _grid_gal("Ecuador, Galápagos (San Cristóbal)", 0.6623),
+    "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
     # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
     # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
     "CL": _grid("Chile", 0.2017, *[v * 0.2017 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
@@ -570,17 +598,78 @@ _EC_TSD = {"value": 0.12, "verified": False, "source": (
     "Castillo, J. G. y Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador. Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
     "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "
-    "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20")}
+    "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20. "
+    "Coinciden el BID (Armendáriz et al., 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
+    "y el perfil del proyecto público PROFECPIAM (sept-2024, Tabla 51: tasa de descuento 12,00 %). La Guía "
+    "metodológica y la Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022) exigen VAN "
+    "y TIR, pero no fijan la tasa")}
+
+_EC_LAB = {"value": 7874.72, "verified": True, "source": (
+    "Costo mínimo legal por trabajador privado en 2026 (salario básico unificado, SBU = 482 USD/mes; Acuerdo "
+    "MDT-2025-195): remuneración 12 × 482 = 5 784.00; décima tercera, 1/12 de lo percibido (Código del Trabajo, "
+    "art. 111) = 482.00; décima cuarta, 1 SBU (art. 113) = 482.00; fondo de reserva 8.33 % (art. 196; Resolución "
+    "IESS C.D. 316, art. 1) = 481.81; aporte patronal 11.15 % (Resolución IESS C.D. 515, Anexo Único, p. 6) = 644.92. "
+    "Es una cota inferior: un operador de planta suele ganar más que el SBU. Excluye utilidades (15 %), SECAP e IECE "
+    "y desahucio")}
+_EC_LAB_GAL = {"value": 14363.32, "verified": True, "source": (
+    "Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015), Disposición General "
+    "Cuarta: las remuneraciones de los trabajadores públicos y privados que ingresan desde 2015 se pagan multiplicadas "
+    "por el índice de precios de Galápagos respecto al continente; la Corte Constitucional (Sentencia 75-15-IN/21, "
+    "5-may-2021) desestimó su inconstitucionalidad. Índice: INEC, Índice de Precios al Consumidor Espacial de "
+    "Galápagos (IPCEG), periodo julio 2025 - junio 2026, Cuadro 1, índice general 1.8777 (metodología INEC, may-2016, "
+    "hecha para esa disposición). Remuneración 12 × 482 × 1.8777 = 10 860.62; décima tercera = 905.05; décima cuarta, "
+    "1 SBU sin ajuste (ninguna norma recibida la ajusta en el sector privado) = 482.00; fondo de reserva 8.33 % = "
+    "904.69; aporte patronal 11.15 % = 1 210.96. Cota inferior, como en el continente. " + _EC_LAB["source"])}
+
+_EC_WATER = {"value": 1.50, "verified": False, "source": (
+    "GAD Municipal de Portoviejo (2022). Ordenanza que regula las condiciones de prestación y tarifas de los "
+    "servicios públicos de agua potable y saneamiento ambiental relacionados con el agua, Registro Oficial Edición "
+    "Especial 1866, 12-ene-2022, art. 57 a): subcategoría industrial, cargo variable 1.50 USD/m³ (bloque único) y "
+    "cargo fijo 1.75 USD/mes. Sin el saneamiento (50 % de la facturación del consumo, que llevaría a 2.25 USD/m³). "
+    "Indicativo: la tarifa es de cada cantón (Santa Lucía, 2016: 1.25 USD/m³ sobre 30 m³/mes; EPMAPS Quito, pliego "
+    "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
+    "38.6 % del consumo, 1.00 USD/m³)")}
+_EC_ASH = {"value": 29.15, "verified": False, "source": (
+    "Concejo Metropolitano de Quito (2025). Ordenanza Metropolitana 090-2025, art. 1609.7, tarifario de la EMGIRS-EP, "
+    "n.º 3: disposición final de residuos sólidos no peligrosos en el Relleno Sanitario del DMQ, 29.15 USD/t (2025; "
+    "se reajusta cada año desde 2026 y nunca baja). Indicativo: tasa de un cantón; la misma ordenanza clasifica la "
+    "ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
+
+
+def _ec_ash_gal(ruta, flete, recargo, isla):
+    """Cenizas en Galápagos: relleno del continente + flete marítimo de regreso + recargos del operador portuario."""
+    return {"value": round(_EC_ASH["value"] + flete * (1 + recargo), 2), "verified": False, "source": (
+        f"Disposición en el continente ({_EC_ASH['value']} USD/t, Quito; ver Ecuador continental) más el flete "
+        f"marítimo Guayaquil–{isla}, ruta {ruta}: {flete} USD/t (cemento, yeso, cal y arena por tonelada; "
+        "Resolución SPTMF 009/11, Registro Oficial 386, 16-feb-2011, art. 9, capítulo IV, tarifa de cabotaje "
+        "Guayaquil–Galápagos «y viceversa»), más el servicio del operador portuario de carga "
+        f"({'30 % del flete, y 10 % por gabarra' if recargo > 0.3 else '20 % del flete'}; Resolución "
+        "010-CGREG-07-03-2023, art. 2), sin IVA. Indicativo: tarifa nominal de 2011, la última con cifras entre "
+        "los documentos revisados (MTOP-SPTM-2020-0054-R y su reforma MIT-SPTM-2026-0115-R regulan el servicio y "
+        "el demoraje, no el flete), con la ceniza tratada como carga a granel por peso. Cota alta si la ceniza "
+        "sale como residuo municipal: las naves de carga deben ceder un contenedor de 32 m³ por viaje para el "
+        "retorno de desechos (SPTMF 009/11, art. 6) y la LOREG (art. 84) obliga a retirarlos sin costo al menos "
+        "tres veces al año")}
+
+
+_EC_ASH_GAL_SCR = _ec_ash_gal(1, 58.95, 0.40, "Puerto Baquerizo Moreno")
+_EC_ASH_GAL_SCZ = _ec_ash_gal(2, 64.68, 0.40, "Puerto Ayora")
+_EC_ASH_GAL_ISA = _ec_ash_gal(3, 71.48, 0.20, "Puerto Villamil")
 
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
-               {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD}),
+               {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
+                "labor_USD_worker_y": _EC_LAB,
+                "water_USD_m3": _EC_WATER, "ash_disposal_USD_t": _EC_ASH}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ}),
     "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCR}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA}),
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
@@ -697,7 +786,8 @@ CONFIG_PATHS = {
     "transport_roundtrip": "lca.transport_roundtrip",
     "electricity_USD_kWh": "lcca.electricity_USD_kWh", "biomass_USD_t": "lcca.biomass_USD_t",
     "transport_USD_tkm": "lcca.transport_USD_tkm", "transport_fixed_USD_t": "lcca.transport_fixed_USD_t", "water_USD_m3": "lcca.water_USD_m3",
-    "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_USD_y": "lcca.labor_USD_y",
+    "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_workers": "lcca.labor_workers",
+    "labor_USD_worker_y": "lcca.labor_USD_worker_y",
     "ash_disposal_USD_t": "lcca.ash_disposal_USD_t", "reagent_USD_kgCOD": "lcca.reagent_USD_kgCOD",
     "discount_rate": "lcca.discount_rate", "lifetime_y": "lcca.lifetime_y",
 }
@@ -749,9 +839,9 @@ GROUPS = [
 #   local:     depende del país o región (red eléctrica, precios); se rellena con la ubicación si hay fuente
 #   project:   solo lo sabe el usuario (ubicación, caudal, horas, distancia, precio del residuo, datos del manuscrito)
 #   model:     coeficiente o ajuste del modelo; normalmente no se toca
-LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_y", "discount_rate",
+LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_worker_y", "discount_rate",
                 "transport_USD_tkm", "transport_fixed_USD_t", "ash_disposal_USD_t", "reagent_USD_kgCOD")
-PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t")
+PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t", "labor_workers")
 PROJECT_KEYS = ("feedstock.id", "location", "meta.title", "meta.authors", "meta.affiliation", "meta.location")
 
 
@@ -856,7 +946,7 @@ def _build_fields():
                     "number", None, "Se rellena con la red elegida.", "Catálogo de redes", 0, None, "any"))
     # --- LCCA ---
     for name, lo, hi in [("electricity_USD_kWh", 0, 5), ("biomass_USD_t", 0, 1e4), ("transport_USD_tkm", 0, 10), ("transport_fixed_USD_t", 0, 1000),
-                         ("water_USD_m3", 0, 100), ("natural_gas_USD_MJ", 0, 1), ("labor_USD_y", 0, 1e8),
+                         ("water_USD_m3", 0, 100), ("natural_gas_USD_MJ", 0, 1), ("labor_workers", 0, 1000), ("labor_USD_worker_y", 0, 1e6),
                          ("ash_disposal_USD_t", 0, 1e4), ("reagent_USD_kgCOD", 0, 100),
                          ("discount_rate", 0, 0.5), ("lifetime_y", 1, 60)]:
         F.append(_param_field(name, "lcca", min_=lo, max_=hi, step="any"))
