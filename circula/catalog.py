@@ -489,9 +489,16 @@ GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
     # Las demás categorías se escalan con el GWP desde los valores indicativos y quedan sin verificar.
     "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
-                *[v * 0.1113 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas, escaladas con "
-                 "el GWP. " f"{PENDING}")),
+                0.1113 * 4.69e-3 / 0.351,
+                *[v * 0.1113 / 0.19 for v in (8.0e-5, 1.1e-2, 8.0e-5, 0.50)],
+                0.1113 * 3.95e-8 / 0.351,
+                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP y ODP: indicativos, con las razones AP/GWP y "
+                 "ODP/GWP del mix ecuatoriano de 2012 (1 kWh distribuido: GWP 0.351 kg CO2-eq, AP 4.69e-3 kg SO2-eq, "
+                 "ODP 3.95e-8 kg CFC-11-eq; CML-IA) de Ramirez, Rivela, Boero, Melendres y Espinoza (2015), Life cycle "
+                 "assessment of the electricity network in Ecuador, CILCA 2015, Tabla 2, escaladas al GWP de 2025 "
+                 "(más del 98 % de las tres categorías viene de la generación fósil, p. 5). Demás categorías: "
+                 "indicativas, escaladas con el GWP desde valores genéricos (sin dato ecuatoriano en la misma "
+                 "unidad). " f"{PENDING}")),
     "EC_GAL_SCZ": _grid("Ecuador, Galápagos (Santa Cruz)", 0.6764,
                         *[v * 0.6764 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
                         ("GWP: 0.6764 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
@@ -590,15 +597,15 @@ _EC_LAB = {"value": 7874.72, "verified": True, "source": (
     "IESS C.D. 316, art. 1) = 481.81; aporte patronal 11.15 % (Resolución IESS C.D. 515, Anexo Único, p. 6) = 644.92. "
     "Es una cota inferior: un operador de planta suele ganar más que el SBU. Excluye utilidades (15 %), SECAP e IECE "
     "y desahucio")}
-_EC_LAB_GAL = {"value": 13788.90, "verified": False, "source": (
+_EC_LAB_GAL = {"value": 14363.32, "verified": True, "source": (
     "Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015), Disposición General "
-    "Cuarta: las remuneraciones de los trabajadores públicos y privados que ingresan desde 2015 se pagan con el índice "
-    "de precios de Galápagos respecto al continente, 1.8 según el INEC (2016; Plan de Transición Energética de "
-    "Galápagos, MEM 2023, sec. 2.2). La Corte Constitucional (Sentencia 75-15-IN/21, 5-may-2021) desestimó la "
-    "inconstitucionalidad y exhortó al INEC a actualizar el índice. Remuneración 12 × 482 × 1.8 = 10 411.20; décima "
-    "tercera = 867.60; décima cuarta, 1 SBU sin ajuste (ninguna norma recibida la ajusta en el sector privado) = "
-    "482.00; fondo de reserva 8.33 % = 867.25; aporte patronal 11.15 % = 1 160.85. Indicativo: el índice es de 2016 "
-    "y no rige para quien trabajaba en las islas antes de 2015. " + _EC_LAB["source"])}
+    "Cuarta: las remuneraciones de los trabajadores públicos y privados que ingresan desde 2015 se pagan multiplicadas "
+    "por el índice de precios de Galápagos respecto al continente; la Corte Constitucional (Sentencia 75-15-IN/21, "
+    "5-may-2021) desestimó su inconstitucionalidad. Índice: INEC, Índice de Precios al Consumidor Espacial de "
+    "Galápagos (IPCEG), periodo julio 2025 - junio 2026, Cuadro 1, índice general 1.8777 (metodología INEC, may-2016, "
+    "hecha para esa disposición). Remuneración 12 × 482 × 1.8777 = 10 860.62; décima tercera = 905.05; décima cuarta, "
+    "1 SBU sin ajuste (ninguna norma recibida la ajusta en el sector privado) = 482.00; fondo de reserva 8.33 % = "
+    "904.69; aporte patronal 11.15 % = 1 210.96. Cota inferior, como en el continente. " + _EC_LAB["source"])}
 
 _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "GAD Municipal de Portoviejo (2022). Ordenanza que regula las condiciones de prestación y tarifas de los "

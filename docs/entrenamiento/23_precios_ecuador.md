@@ -131,8 +131,8 @@ para la Justicia Laboral (RO 483-3S, 20-abr-2015, que reformó los arts. 111 y 1
 **En el catálogo (2026-12-03).** La mano de obra pasa a ser `labor_workers` × `labor_USD_worker_y`. El número de
 trabajadores es un dato del proyecto (rojo; por defecto 3, que con 20 000 USD/año reproduce los 60 000 USD/año genéricos
 anteriores). El costo por trabajador es un precio local: en Ecuador continental, 7 874.72 USD/año, verificado como
-mínimo legal (W = SBU); en Galápagos 13 788.90 USD/año, indicativo, con la remuneración multiplicada por 1.8 (ver
-«Galápagos y tasa de descuento: segunda entrega»). Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
+mínimo legal (W = SBU); en Galápagos 14 363.32 USD/año, también verificado como mínimo legal, con la remuneración
+multiplicada por el índice de precios de Galápagos de 2025-2026, 1.8777 (ver «Tercera entrega»). Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
 planta que opera 7 920 h/año suele necesitar más personas para cubrir los turnos, y ese número debe completarlo el
 usuario. Las configuraciones guardadas con `labor_USD_y` conservan su total (se reparte entre los 3 trabajadores por
 defecto).
@@ -193,23 +193,56 @@ texto.
 | Perfil del proyecto PROFECPIAM (CUP 50610000.0000.386064, sept-2024) | Tabla 51: «Tasa de descuento 12,00%» en la evaluación económica de un proyecto público con dictamen | Refuerza el 12 % |
 | Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022; reforma 2024) y su Guía metodológica para proyectos de inversión pública | Exigen flujo financiero, VAN, TIR y, si no es viable, evaluación económica; no fijan el valor de la tasa | La tasa sigue **indicativa** |
 
-**Mano de obra en Galápagos.** Con el índice 1.8 aplicado a la remuneración: 12 × 482 × 1.8 = 10 411.20; décima
+**Mano de obra en Galápagos (primer cálculo).** Con el índice 1.8 aplicado a la remuneración: 12 × 482 × 1.8 = 10 411.20; décima
 tercera 867.60; décima cuarta 482.00 (un SBU: el Código del Trabajo no la ajusta y la LOREG solo la ajusta en el
 sector público); fondo de reserva 8.33 % = 867.25; aporte patronal 11.15 % = 1 160.85. Total, 13 788.90 USD/año,
-1.75 veces el del continente. Es indicativo por tres razones: el índice es de 2016 y la Corte pidió actualizarlo; no
-rige para quien ya trabajaba en las islas antes de la ley; y si la décima cuarta también se multiplicara, el total
-subiría a 14 174.50 (2.8 % más).
+cargado primero como indicativo porque el índice era de 2016. **Lo sustituye el cálculo con el índice de 2025-2026
+(«Tercera entrega»).**
 
 **Tasa de descuento.** Tres documentos independientes (Castillo y Zhangallimbay, el BID y un perfil de proyecto de
 2024) dicen que Ecuador evalúa con 12 %, pero ninguno de los recibidos es el acto que la fija, así que se mantiene
 indicativa.
+
+## Tercera entrega: índice de Galápagos, salarios sectoriales, combustibles y red (añadido el 2026-12-03)
+
+Catorce archivos más. Las cifras las extrajeron cuatro buscadores con número de línea o página; el índice de
+Galápagos se leyó directamente del CSV del INEC y la Tabla 2 de Ramirez et al. (2015) en el texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| INEC, Índice de Precios al Consumidor Espacial de Galápagos (IPCEG), tabulados del periodo jul-2025 a jun-2026, Cuadro 1 | Índice general **1.8777** («En Galápagos se necesita USD 1,88 para comprar la misma cantidad de bienes y servicios que se adquieren en el continente por USD 1,00»); transporte 2.90; vivienda, agua, electricidad y gas 1.53 | `labor_USD_worker_y` de Galápagos, **verificado** |
+| INEC (2016), metodología del IPCEG | El índice es una paridad de poder adquisitivo Galápagos/continente hecha para aplicar la Disposición General Cuarta de la LOREG | Respalda el uso del índice |
+| Acuerdo MDT-2024-301, Anexo 1: salarios mínimos sectoriales 2025 | No hay rama de residuos ni de biomasa. En las afines: Electricidad, gas y agua, operador de máquinas 484.37 USD/mes, jefe de mantenimiento 509.99; industria química, operador de maquinaria industrial 492.02, trabajador industrial 480.28; ingenios, operador técnico de caldero 488.41 | Contraste: 3-5 % sobre el SBU de 2025; se mantiene el SBU de 2026 (482) como mínimo |
+| IESS, Resolución C.D. 625 (31-dic-2020; RO S 403, 4-mar-2021), Reglamento de aseguramiento, recaudación y cartera | No fija tasas de aporte: remite a las C.D. 501 y C.D. 515, que siguen vigentes; deroga partes de las C.D. 516, 554 y 575 | Confirma el 11.15 % patronal |
+| OIT, nota técnica sobre la afiliación de independientes (Vinueza, c. 2021) | Independientes: 17.60 % (C.D. 515); nada sobre relación de dependencia | Ninguno |
+| Código Orgánico Monetario y Financiero, Libro I (Lexis, reforma 2022; los dos archivos son idénticos) | Las tasas de interés las fija la Junta de Política y Regulación (arts. 130-131); ninguna cifra ni tasa de descuento | Ninguno |
+| Decreto Ejecutivo 308 (26-jun-2024), Reglamento Codificado de Regulación de Precios de Derivados de Hidrocarburos (PDF escaneado) | Gas natural: doméstico 0.50 y comercial 1.786087 USD/MMBTU; para la industria y los demás segmentos el precio lo fija cada actor (art. 9.3). Derivados para la industria, igual (art. 4.1). Diésel para generación eléctrica 0.8042 USD/gal; fuel oil 4 para generación 0.48-0.62 USD/gal; nada propio de Galápagos | Confirma que el gas natural industrial no tiene precio regulado: se mantiene el precio en terminal de EP Petroecuador |
+| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos** |
+| Ramirez, Rivela, Boero y Melendres (2019), *Energy Policy* 125:467-477 | Inventario y caracterización por tecnología fósil (FO-SP, FO-ICE, NG-GT, D-GT); p. ej. AP 1.31e-2 kg SO2-eq/kWh con fuel oil en turbina de vapor | Contraste |
+| Ramirez et al. (2020), *Renew. Sustain. Energy Rev.* 134:110373 | Las mismas tecnologías más la hidroelectricidad (GWP 3.14-8.38 g CO2-eq/kWh); el impacto del mix por año solo está en figuras | Contraste |
+| Lazo-Vásquez, Urbina y Rivela (2021), *Rev. Virtual Quím.*, ACV de Agoyán y Paute | Hidroelectricidad de embalse y de pasada | Contraste |
+| «Primer Informe Bienal de Transparencia» (sept-2025) | Es el de **Nicaragua**, no el de Ecuador | Ninguno |
+
+**Mano de obra en Galápagos.** Con el índice de 2025-2026: remuneración 12 × 482 × 1.8777 = 10 860.62; décima
+tercera 905.05; décima cuarta 482.00 (sin ajuste); fondo de reserva 8.33 % = 904.69; aporte patronal 11.15 % =
+1 210.96. Total, **14 363.32 USD/año**, 1.82 veces el del continente. Pasa a verificado como mínimo legal: ley,
+índice oficial vigente y sentencia son fuentes primarias. Si la décima cuarta también se multiplicara, subiría a
+14 786.37 (3 % más), así que el valor es una cota inferior, igual que el del continente.
+
+**Red de Ecuador: AP y ODP.** CIRCULA evalúa con TRACI y los estudios ecuatorianos con CML-IA, así que solo AP (kg
+SO2-eq) y ODP (kg CFC-11-eq) comparten unidad. Las razones del mix de 2012, AP/GWP = 0.01336 y ODP/GWP = 1.13e-7, son
+3.6 y 5.3 veces las genéricas porque la parte térmica del país quema fuel oil con mucho azufre. Como la parte fósil
+explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025: AP = 1.49e-3 kg SO2-eq/kWh (antes
+4.1e-4) y ODP = 1.25e-8 kg CFC-11-eq/kWh (antes 2.3e-9). Son indicativos: suponen que la mezcla de tecnologías fósiles
+de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
+siguen genéricos. En Galápagos (diésel en motores) no se cambian.
 
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua y residuos por tonelada en cada isla; un índice de precios del INEC más reciente que el de 2016;
-  el flete marítimo continente-Galápagos (la Resolución MTOP-SPTM-2016-0048-R exige respetar «el tarifario», pero no
+- Galápagos: agua y residuos por tonelada en cada isla; el flete marítimo continente-Galápagos (la Resolución MTOP-SPTM-2016-0048-R exige respetar «el tarifario», pero no
   lo trae).
 - Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 %.
+- Red: el Informe Bienal de Transparencia de Ecuador y un ACV del mix reciente con TRACI o con EP, smog y PM.

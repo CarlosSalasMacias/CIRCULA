@@ -245,17 +245,22 @@ def test_precios_ecuador():
     lc = pipeline.merge_config({"location": "EC"})["lcca"]
     assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
     assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
-    # Galápagos: remuneración × 1.8 (LOREG, Disposición General Cuarta; índice del INEC), décima cuarta sin ajuste
-    Wg = 12 * 482 * 1.8
-    assert round(Wg + Wg / 12 + 482 + 0.0833 * Wg + 0.1115 * Wg, 2) == 13788.90
+    # Galápagos: remuneración × IPCEG 2025-2026 (1.8777; LOREG, Disposición General Cuarta), décima cuarta sin ajuste
+    Wg = 12 * 482 * 1.8777
+    assert round(Wg + Wg / 12 + 482 + 0.0833 * Wg + 0.1115 * Wg, 2) == 14363.32
     galab = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]["labor_USD_worker_y"]
-    assert galab == 13788.90
-    assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "indicative"
+    assert galab == 14363.32
+    assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "verified"
     # agua (Portoviejo, industrial) y cenizas (relleno sanitario de Quito): indicativos, solo en el continente
     assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 29.15
     assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"
     gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
     assert gal["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
+    # red de Ecuador: AP y ODP con las razones del mix ecuatoriano de 2012 (Ramirez et al., 2015), escaladas al GWP
+    g = catalog.GRIDS["EC"]["props"]
+    assert abs(g["AP_kgSO2eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 4.69e-3 / 0.351) < 1e-12
+    assert abs(g["ODP_kgCFC11eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 3.95e-8 / 0.351) < 1e-15
+    assert "AP_kgSO2eq_kWh" not in catalog.GRID_VERIFIED_PROPS["EC"]
 
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
     w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
