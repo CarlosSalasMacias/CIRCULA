@@ -256,6 +256,11 @@ def test_precios_ecuador():
     assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"
     gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
     assert gal["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
+    # cenizas en Galápagos: relleno del continente + flete SPTMF 009/11 + operador portuario (CGREG 010-2023), sin IVA
+    assert gal["ash_disposal_USD_t"] == round(29.15 + 64.68 * 1.40, 2) == 119.70
+    assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 111.68
+    assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(29.15 + 71.48 * 1.20, 2)
+    assert catalog.param_origin("ash_disposal_USD_t", 119.70, "EC_GAL_SCZ")[1] == "indicative"
     # red de Ecuador: AP y ODP con las razones del mix ecuatoriano de 2012 (Ramirez et al., 2015), escaladas al GWP
     g = catalog.GRIDS["EC"]["props"]
     assert abs(g["AP_kgSO2eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 4.69e-3 / 0.351) < 1e-12

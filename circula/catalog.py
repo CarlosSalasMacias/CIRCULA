@@ -621,6 +621,27 @@ _EC_ASH = {"value": 29.15, "verified": False, "source": (
     "se reajusta cada año desde 2026 y nunca baja). Indicativo: tasa de un cantón; la misma ordenanza clasifica la "
     "ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
 
+
+def _ec_ash_gal(ruta, flete, recargo, isla):
+    """Cenizas en Galápagos: relleno del continente + flete marítimo de regreso + recargos del operador portuario."""
+    return {"value": round(_EC_ASH["value"] + flete * (1 + recargo), 2), "verified": False, "source": (
+        f"Disposición en el continente ({_EC_ASH['value']} USD/t, Quito; ver Ecuador continental) más el flete "
+        f"marítimo Guayaquil–{isla}, ruta {ruta}: {flete} USD/t (cemento, yeso, cal y arena por tonelada; "
+        "Resolución SPTMF 009/11, Registro Oficial 386, 16-feb-2011, art. 9, capítulo IV, tarifa de cabotaje "
+        "Guayaquil–Galápagos «y viceversa»), más el servicio del operador portuario de carga "
+        f"({'30 % del flete, y 10 % por gabarra' if recargo > 0.3 else '20 % del flete'}; Resolución "
+        "010-CGREG-07-03-2023, art. 2), sin IVA. Indicativo: tarifa nominal de 2011, la última con cifras entre "
+        "los documentos revisados (MTOP-SPTM-2020-0054-R y su reforma MIT-SPTM-2026-0115-R regulan el servicio y "
+        "el demoraje, no el flete), con la ceniza tratada como carga a granel por peso. Cota alta si la ceniza "
+        "sale como residuo municipal: las naves de carga deben ceder un contenedor de 32 m³ por viaje para el "
+        "retorno de desechos (SPTMF 009/11, art. 6) y la LOREG (art. 84) obliga a retirarlos sin costo al menos "
+        "tres veces al año")}
+
+
+_EC_ASH_GAL_SCR = _ec_ash_gal(1, 58.95, 0.40, "Puerto Baquerizo Moreno")
+_EC_ASH_GAL_SCZ = _ec_ash_gal(2, 64.68, 0.40, "Puerto Ayora")
+_EC_ASH_GAL_ISA = _ec_ash_gal(3, 71.48, 0.20, "Puerto Villamil")
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
@@ -628,13 +649,13 @@ LOCATIONS = {
                 "water_USD_m3": _EC_WATER, "ash_disposal_USD_t": _EC_ASH}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ}),
     "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCR}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA}),
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),

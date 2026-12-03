@@ -237,12 +237,49 @@ explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025
 de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
 siguen genéricos. En Galápagos (diésel en motores) no se cambian.
 
+## Cuarta entrega: flete marítimo a Galápagos, inventario nacional y ACV de la electricidad (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Resolución SPTMF 009/11 (Registro Oficial 386, 16-feb-2011) | Tarifas de cabotaje Guayaquil–Galápagos «y viceversa», art. 9. Cemento, yeso, cal y arena por tonelada: ruta 1 (San Cristóbal) 58.95, ruta 2 (Santa Cruz) 64.68, ruta 3 (Isabela, Floreana) 71.48 USD/t. Art. 6: cada nave cede un contenedor de 32 m³ para el retorno de desechos | **Cenizas en Galápagos** (indicativo, abajo) |
+| Resolución MTOP-SPTM-2020-0054-R (21-ago-2020) | Normativa del transporte de carga a Galápagos: arts. 10-11, las tarifas se revisan periódicamente; transitoria primera, levantamiento técnico en 180 días. No trae cifras de flete | Contexto |
+| Resolución MIT-SPTM-2026-0115-R (Registro Oficial 335, 28-jul-2026) | Reforma el art. 13 de la anterior: tres días libres y tarifas de demoraje por W/M y día (5.67-14.41 USD) | Ninguno (el demoraje es evitable) |
+| Resolución 010-CGREG-07-03-2023 | Operador portuario de carga en Galápagos: rutas 1 y 2, 30 % del flete más IVA y 10 % sin IVA por gabarra; ruta 3, 20 % más IVA | Recargo sobre el flete |
+| Resolución MIT-SPTM-2026-0007-R (Registro Oficial 209, 22-ene-2026) | Tasas de la SPTMF por permisos y matrículas | Ninguno |
+| Matriz conjunta 2026 (agenda regulatoria) | Propuestas de reforma normativa | Ninguno |
+| Registro Oficial 2015 | El archivo llegó vacío | Ninguno |
+| MAATE (2024), Quinta Comunicación Nacional y Primer Reporte Bienal de Transparencia, y su Documento del Inventario Nacional 2022 | Los dos archivos grandes de la Comunicación son idénticos. Inventario 2022, categoría 1.A.1.a (electricidad y calor como actividad principal): CO2 2 605.3 kt, NOx 4.4 kt, CO 0.8 kt, COVDM 0.1 kt, SOx 12.9 kt. No da factor de emisión de la red ni datos de Galápagos | Contraste, sin cambio (abajo) |
+| Parra et al. (2020), Appl. Sci. 10, 3806 | ACV de electricidad con aceite de palma y aceite de cocina usado en Floreana (CML 2001). No publica el ACV del diésel por kWh | Ninguno |
+| UNECE (2021), Life Cycle Assessment of Electricity Generation Options; Marchi et al. (2026), Sustainability 18, 1994 | ACV por tecnología con ILCD/EF o ReCiPe, regiones sin Ecuador (salvo centrales hidráulicas en la revisión) | Ninguno: otras unidades |
+| Ramirez et al. (2020), RSER 134, 110373 | Ya revisado en la tercera entrega | Sin cambio |
+
+**Cenizas en Galápagos (indicativo).** Disposición en el relleno del continente (29.15 USD/t) más el flete de regreso
+y el operador portuario, sin IVA (es crédito tributario de la empresa):
+
+- Santa Cruz: 29.15 + 64.68 × 1.40 = **119.70 USD/t**
+- San Cristóbal: 29.15 + 58.95 × 1.40 = **111.68 USD/t**
+- Isabela: 29.15 + 71.48 × 1.20 = **114.93 USD/t**
+
+Antes las islas usaban el genérico de 25 USD/t. Es indicativo por tres razones: la tarifa es nominal de 2011 (la última
+con cifras entre los documentos; la normativa de 2020 manda revisarla, y no ha llegado una posterior), la ceniza se
+trata como carga a granel por peso, y la ceniza podría salir gratis como residuo municipal (contenedor de 32 m³ por
+viaje, SPTMF 009/11 art. 6; LOREG art. 84). Por eso el valor es la cota alta para un generador industrial que paga el
+flete. Con la inflación de 2011 a 2025 el flete sería mayor.
+
+**Contraste de la red con el inventario.** Las emisiones directas de 1.A.1.a dan, por kg de CO2, 4.95e-3 kg de SOx y
+1.69e-3 kg de NOx; en TRACI (SO2 = 1, NOx = 0.7) son 6.1e-3 kg SO2-eq por kg de CO2 solo en chimenea. La razón de ciclo
+de vida que usa CIRCULA (Ramirez et al., 2015) es 1.34e-2: la combustión explica algo menos de la mitad y el resto
+vendría de la extracción y la refinación del combustible. Es coherente, así que el AP no cambia. El inventario no sirve
+para EP, smog ni PM de ciclo de vida: solo trae emisiones directas, y con ellas el EP saldría cinco veces menor que el
+valor actual, una subestimación por dejar fuera la cadena de suministro.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua y residuos por tonelada en cada isla; el flete marítimo continente-Galápagos (la Resolución MTOP-SPTM-2016-0048-R exige respetar «el tarifario», pero no
-  lo trae).
+- Galápagos: agua por isla; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
+  de cada isla, para pasar las cenizas de indicativas a verificadas.
 - Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 %.
-- Red: el Informe Bienal de Transparencia de Ecuador y un ACV del mix reciente con TRACI o con EP, smog y PM.
+- Red: un ACV del mix reciente (o de los motores diésel de Galápagos) con TRACI, o con EP, smog y PM en unidades
+  convertibles. El Informe Bienal ya se revisó (solo emisiones directas).
