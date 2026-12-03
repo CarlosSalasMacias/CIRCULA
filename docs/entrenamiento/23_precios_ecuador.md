@@ -363,3 +363,32 @@ islas siguen indicativas.
 - México: salario mínimo 2026 (DOF), cuotas del IMSS por artículo, INFONAVIT y prestaciones de ley; agua.
 - Red: un ACV del mix reciente con TRACI, o con EP, smog y PM en unidades convertibles; para Galápagos, las emisiones
   medidas de sus motores diésel (auditorías ambientales de ELECGALÁPAGOS).
+
+## Búsqueda de fuentes TRACI para la red de Ecuador (2026-12-03)
+
+Objetivo: quitar la marca «Dato local: revise» de las categorías de la red de Ecuador continental distintas del GWP.
+Se buscó por tres vías; las referencias marcadas «sin verificar» solo se vieron en resúmenes de buscadores.
+
+1. **ACV publicado de la red con TRACI: no existe** en lo encontrado. Todos los ACV del mix ecuatoriano usan CML-IA
+   (Ramirez et al., 2015, 2019, 2020), ReCiPe (Arcentales et al., 2023, por km) o GEMIS (Ayala-Chauvin et al., 2021).
+   El único trabajo ecuatoriano con TRACI 2.1 que apareció es un ACV de cacao (Torres Castillo et al., 2025, Ciencia
+   UNEMI), no de electricidad. Sin abrir: tesis EPN CD-6231 (ACV de Agoyán y Paute), porque el proxy bloquea el
+   repositorio.
+2. **ecoinvent:** no se pudo confirmar que tenga un conjunto de datos con geografía EC (Roibás et al., 2016, J. Clean.
+   Prod., escriben que no lo tenía; versión no declarada). TRACI 2.1 figura entre los métodos de ecoinvent 3.10 y
+   3.10.1 (informe de implementación, sin verificar). La licencia educativa gratuita es solo para países de renta baja
+   y media-baja; Ecuador y Chile probablemente no califican (sin verificar). No hay valores públicos.
+3. **Cálculo propio:** el obstáculo no es el método sino el inventario. Ningún estudio tabula las siete categorías
+   TRACI por tecnología para el trópico (solo FV en EE. UU. y Canadá). La vía viable es caracterizar con los factores
+   TRACI del catálogo (ya verificados) el inventario por kWh de cada tecnología ecuatoriana de Ramirez et al. (2019,
+   Energy Policy 125:467-477; 2020, RSER 134:110373), ponderado con la generación de 2025 por tecnología de CENACE o
+   ARCONEL. El resultado tendría estado «calculado con datos publicados», no «verificado».
+
+Contraste de GWP de la hidroelectricidad, a resolver antes de calcular: Ramirez et al. (2020) dan 3.14 (pasada) y
+8.38 g CO2-eq/kWh (embalse); Briones-Hidrovo et al. (2017, Renewable Energy; sin verificar) dan 547 kg CO2-eq/MWh para
+un embalse ecuatoriano al incluir el metano del embalse. El factor oficial del S.N.I. es de combustión y no incluye
+ese metano.
+
+Documentos pedidos al investigador: material suplementario de Ramirez et al. (2019) y apéndice A de Ramirez et al.
+(2020), con el inventario por kWh; generación por tecnología de 2025 (Informe Anual CENACE 2025 o Estadística Anual y
+Multianual del Sector Eléctrico 2025); Briones-Hidrovo et al. (2017); tesis EPN CD-6231.
