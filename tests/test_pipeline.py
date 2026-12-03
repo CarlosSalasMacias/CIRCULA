@@ -6,6 +6,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from circula import pipeline
@@ -569,3 +570,21 @@ def test_tabla_s1_con_rango_monte_carlo_y_rho(sess):
         elif k not in pm:
             assert rng == "fixed" and rl == "–"
     assert any(r[0].startswith("Gasifier equivalence ratio") for r in T["rows"])   # ER varía: está en la S1
+
+
+def test_limites_activos_explicados_con_el_modelo(sess):
+    """Cada límite activo se explica evaluando el compromiso con esa variable en el límite opuesto."""
+    from circula import model, report
+    R = sess.R
+    be = R["bound_effects"]
+    assert [e["variable"] for e in be] == [d["variable"] for d in R["active_bounds"]]
+    for e in be:
+        j = model.DECISION_NAMES.index(e["variable"])
+        x2 = np.array(R["comp"]["x"], float)
+        x2[j] = e["other_bound"]
+        Rv = model.evaluate(x2[None, :], dict(R["p"]))
+        assert abs(float(Rv["LCC"][0]) - e["other"]["LCC"]) < 1e-9 * max(1, e["other"]["LCC"])
+        assert abs(e["at"]["LCC"] - float(R["comp"]["out"]["LCC"])) < 1e-6 * max(1, e["at"]["LCC"])
+    txt = " ".join(report._bound_text(R))
+    if any(e["variable"] == "T_htc_C" for e in be):
+        assert "llevar la temperatura del HTC de" in txt
