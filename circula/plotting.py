@@ -535,6 +535,12 @@ def _pfmt(p):
     return f"P(compromise < reference) = {100 * p:.1f} %"
 
 
+def _dark(col, f=0.55):
+    """Versión oscurecida de un color RGBA, para contornos legibles sobre rellenos claros."""
+    r, g, b = col[:3]
+    return (r * f, g * f, b * f, 1.0)
+
+
 def fig_mc_paired(samples, paired, obj2, fu):
     """Figure 4: densidades Monte Carlo del compromiso y del diseño de referencia (LCC y objetivo 2).
 
@@ -542,7 +548,7 @@ def fig_mc_paired(samples, paired, obj2, fu):
     median_diff_pct)."""
     comp, ref = samples["comp"], samples.get("ref")
     avail = bool(paired and paired.get("available") and ref)
-    c_comp, c_ref = _VIR(0.85), _VIR(0.15)
+    c_comp, c_ref = _VIR(0.75), _VIR(0.25)
     with plt.rc_context(_RC):
         fig, axes = plt.subplots(1, 2, figsize=(W175, 72 * MM), constrained_layout=True)
         for ax, key, letter in zip(axes, ("LCC", obj2), "ab"):
@@ -559,11 +565,16 @@ def fig_mc_paired(samples, paired, obj2, fu):
                 ymax = max(ymax, d.max())
                 p25, p50, p975 = np.percentile(v, [2.5, 50, 97.5])
                 inside = (grid >= p25) & (grid <= p975)
-                ax.fill_between(grid, 0, d, color=col, alpha=0.18, lw=0)
-                ax.fill_between(grid, 0, d, where=inside, color=col, alpha=0.45, lw=0)
-                ax.plot(grid, d, color=col if tag == "ref" else "0.15", lw=0.9 if tag == "comp" else 0.8)
-                ax.plot([p50, p50], [0, np.interp(p50, grid, d)], color="0.1" if tag == "comp" else col, lw=1.1,
-                        ls="-" if tag == "comp" else "--")
+                # Compromiso: relleno claro solo en el IC95 %. Referencia: sin relleno, solo rayado en su IC95 %.
+                # Así, donde se superponen, se ve el rayado sobre el color claro en vez de una mezcla turbia.
+                if tag == "comp":
+                    ax.fill_between(grid, 0, d, where=inside, color=col, alpha=0.35, lw=0, zorder=1)
+                else:
+                    ax.fill_between(grid, 0, d, where=inside, facecolor="none", edgecolor=col, hatch="//////",
+                                    lw=0, alpha=0.55, zorder=2)
+                ax.plot(grid, d, color=_dark(col) if tag == "comp" else col, lw=1.3, zorder=3)
+                ax.plot([p50, p50], [0, np.interp(p50, grid, d)], color=_dark(col) if tag == "comp" else col,
+                        lw=1.1, ls="-" if tag == "comp" else "--", zorder=4)
             ax.set_ylim(0, ymax * 1.30)
             ax.set_xlim(grid[0], grid[-1])
             ax.set_yticks([])
@@ -582,13 +593,13 @@ def fig_mc_paired(samples, paired, obj2, fu):
                 txt = _pfmt(paired["p_better"][key]) + "\nMedian change: " + f"{md:+.1f} %".replace("-", "−")
                 ax.text(xa, 0.97, txt, transform=ax.transAxes, ha=ha, va="top", fontsize=7, fontweight="bold",
                         bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "0.6", "lw": 0.5, "alpha": 0.9})
-        handles = [plt.Rectangle((0, 0), 1, 1, fc=c_comp, ec="0.15", alpha=0.6, label="TOPSIS compromise")]
+        handles = [plt.Rectangle((0, 0), 1, 1, fc=(*c_comp[:3], 0.35), ec=_dark(c_comp), lw=1.0,
+                                 label="TOPSIS compromise (shaded: 95% interval)")]
         if avail:
-            handles.append(plt.Rectangle((0, 0), 1, 1, fc=c_ref, ec=c_ref, alpha=0.6,
-                                         label="Reference design (centre of decision ranges)"))
-        handles.append(plt.Line2D([0], [0], color="0.1", lw=1.1, label="Median"))
-        handles.append(plt.Rectangle((0, 0), 1, 1, fc="0.5", alpha=0.45, lw=0, label="95% interval"))
-        fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False, fontsize=7)
+            handles.append(plt.Rectangle((0, 0), 1, 1, fc="none", ec=c_ref, hatch="//////", lw=1.0,
+                                         label="Reference design, centre of decision ranges (hatched: 95% interval)"))
+        handles.append(plt.Line2D([0], [0], color="0.2", lw=1.1, label="Median (dashed: reference)" if avail else "Median"))
+        fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=7)
     return fig
 
 
