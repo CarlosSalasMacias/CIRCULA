@@ -1,0 +1,59 @@
+# Lote 16: precios locales de Ecuador (seis documentos; dos precios al catálogo)
+
+Documentos recibidos el 2026-12-03 en PDF. Las cifras las extrajo el buscador con número de página; las tablas de
+las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios se contrastaron leyendo la imagen.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| ARCONEL, *Pliego tarifario del SPEE 2026 codificado* (Res. ARCONEL-023/25, 029/25 y 009/26; periodo octubre-diciembre 2026) | Tarifas por grupo de distribuidoras | `electricity_USD_kWh` de Ecuador continental y Galápagos |
+| ARCONEL, Resolución ARCONEL-029/25 (31-dic-2025) y anexos | Ratifica el pliego 2026 (023/25); mismas tarifas industriales en medio voltaje para enero-diciembre | Confirma que el valor de media tensión rige todo 2026 |
+| EP Petroecuador, *Precios de venta en terminal*, 12-abr a 11-may-2026 | Precios de combustibles por sector, con 15 % de IVA | `natural_gas_USD_MJ` de Ecuador continental |
+| Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | No se carga: `labor_USD_y` es el costo laboral total de la planta y depende del número de trabajadores |
+| Decreto Ejecutivo 531 (11-nov-2026) | Ajuste del mecanismo de precios del diésel premium y las gasolinas del segmento automotriz (α = 0.017; umbral de 40 %) | Ninguno: no fija precios industriales |
+| SIPP, *Guía general de procesos para proyectos APP* | Remite la tasa social de descuento a la SIPP o al ente rector de la planificación (p. 37), sin valor | `discount_rate` sigue genérico |
+
+## Electricidad
+
+El pliego asigna a los consumidores industriales en medio voltaje (600 V a 40 kV) con registrador de demanda horaria
+la tarifa 4.4.3, «General con demanda horaria diferenciada» (p. 14). La 4.4.2 excluye expresamente a los industriales.
+Cargos del grupo 1 (Ambato, Azogues, CNEL Bolívar, CentroSur, Cotopaxi, Norte, Riobamba, Sur; p. 25) y del grupo 2
+(CNEL El Oro a Sucumbíos y Galápagos; p. 30), idénticos:
+
+| Franja | Horas por semana | USD/kWh |
+|---|---|---|
+| L-V 08:00-18:00 | 50 | 0.1178 |
+| L-V 18:00-22:00 | 20 | 0.1318 |
+| L-V 22:00-08:00 y S, D, F 22:00-18:00 | 90 | 0.1001 |
+| S, D, F 18:00-22:00 | 8 | 0.1178 |
+
+Demanda: 4.576 USD/kW-mes, multiplicada por el FGDI; comercialización: 1.414 USD/mes.
+
+CIRCULA usa un solo precio por kWh. Con operación continua, la media ponderada por horas es 0.1100 USD/kWh. Con
+carga constante, la demanda en punta iguala a la máxima, así que FGDI = 1 (4.6.5). Repartido en 7920 h/año, el cargo
+por demanda añade 12 × 4.576 / 7920 = 0.0069 USD/kWh. Precio del catálogo: **0.1169 USD/kWh**. La comercialización
+(17 USD/año) es despreciable. Con menos horas de operación, el cargo por demanda pesa más: con 4000 h/año el precio
+sería 0.1237 USD/kWh. Quito (0.1176, 0.1316, 0.1011; 4.129) y CNEL Guayaquil (0.1142, 0.1262, 0.1002; 4.003)
+difieren menos de 2 %.
+
+Galápagos no tiene tarifa propia: es parte del grupo 2. La electricidad allí es más cara de generar (diésel), pero
+el pliego la factura igual que en el continente; la diferencia está en la red (factor de emisión), no en el precio.
+
+No se aplican la penalización por factor de potencia (supone FP ≥ 0.94) ni el recargo de 2 % por medición en baja
+tensión. El cobro del alumbrado público (SAPG) a industriales tiene límites por rango de consumo en el anexo de la
+029/25 (p. 54); no se incluye.
+
+## Gas natural
+
+Gas natural, sector industrial: 5.981393 USD/MMBTU con 15 % de IVA (p. 1). Sin IVA, que la empresa recupera como
+crédito tributario: 5.2012 USD/MMBTU, es decir **0.00493 USD/MJ** (1 MMBTU = 1055.056 MJ). Es un precio en
+terminal, sin transporte ni distribución. En Ecuador el gas natural por red solo llega a la zona de la planta de Bajo
+Alto (El Oro); en el resto del país la alternativa realista es GLP industrial (0.871296 USD/kg con IVA, p. 1) o
+diésel 2 industrial (4.352353 USD/galón con IVA), que CIRCULA aún no modela como fuente de calor externo. En
+Galápagos no se carga gas natural.
+
+## Pendiente
+
+- Costo laboral: requiere el número de trabajadores y los aportes patronales (IESS, décimo tercero y cuarto, fondo de
+  reserva; Código del Trabajo y Ley de Seguridad Social, no recibidos).
+- Tasa social de descuento: la guía APP no da valor.
+- Agua industrial: tarifas municipales (cada GAD), no recibidas.

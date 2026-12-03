@@ -222,6 +222,21 @@ def test_ubicacion_red_precios_y_etiquetas(monkeypatch):
     assert pipeline.validate_config(pipeline.merge_config({"location": "XX"}))[0]
 
 
+def test_precios_ecuador():
+    """Ecuador: electricidad industrial en media tensión (ARCONEL 2026) y gas natural en terminal (Petroecuador)."""
+    from circula import catalog
+    ec = pipeline.merge_config({"location": "EC"})["lcca"]
+    assert ec["electricity_USD_kWh"] == 0.1169 and ec["natural_gas_USD_MJ"] == 0.00493
+    gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
+    assert gal["electricity_USD_kWh"] == 0.1169            # Galápagos está en el grupo 2 de distribuidoras
+    assert gal["natural_gas_USD_MJ"] == catalog.PARAMS["natural_gas_USD_MJ"]["value"]   # sin gas natural
+    # la cifra del catálogo se reconstruye con los cargos del pliego (franjas por horas + demanda en 7920 h/año)
+    e = (50 * 0.1178 + 20 * 0.1318 + 90 * 0.1001 + 8 * 0.1178) / 168 + 12 * 4.576 / 7920
+    assert round(e, 4) == 0.1169
+    assert round(5.981393 / 1.15 / 1055.05585, 5) == 0.00493
+    assert catalog.param_origin("electricity_USD_kWh", 0.1169, "EC")[1] == "verified"
+
+
 # ---------------------------------------------------------------------------------------------------------
 # Flujos (Sankey) y Monte Carlo pareado
 # ---------------------------------------------------------------------------------------------------------
