@@ -117,6 +117,60 @@ Para garantizar la integridad científica y el cumplimiento de políticas editor
 | **Fase 4: Expansión Modular (v0.2)** | Meses 3–4 | Incorporación de una segunda ruta tecnológica comparable (p. ej., pirólisis/biocarbón o digestión anaeróbica) y módulo de comparación directa entre rutas y escenario base (*business-as-usual*). | CIRCULA v0.2 con comparación multiruta y tabla comparativa automatizada. | Comparación justa bajo idéntica unidad funcional y límites del sistema. |
 | **Fase 5: Publicación Científica y Transferencia** | Meses 5–6 | Registro de versión estable en Zenodo (DOI citable), envío de artículo metodológico/software (p. ej., *SoftwareX* o *Environmental Modelling & Software*) y envío del primer artículo aplicado. | DOI en Zenodo + 2 manuscritos sometidos a revistas indexadas. | Código auditado y reproducible por revisores externos mediante `reproduce_analysis.py`. |
 
+### 6.1. Plan hacia CIRCULA 1.0 (revisión del 2026-12-03)
+
+La revisión externa del borrador de la cascarilla de café señaló que el HTC no se justifica en un residuo seco sin
+compararlo con la gasificación directa, y que la optimización acaba en las cotas (el optimizador «apaga» el HTC).
+La respuesta es una segunda ruta, no un cambio de residuo: CIRCULA 1.0 compara, para cualquier residuo, HTC +
+gasificación frente a gasificación directa. Esto cumple la Fase 4 de la tabla anterior con la ruta más cercana.
+
+**Punto de recuperación.** La rama `respaldo/antes-de-circula-1.0` (commit `8960159`) guarda la versión anterior a
+estos cambios. Para volver a ella basta con fusionarla o desplegarla desde esa rama.
+
+**Alcance cerrado de la 1.0** (regla contra el efecto bola de nieve):
+
+1. Ruta HTC + gasificación (actual).
+2. Ruta de gasificación directa: secado del residuo si hace falta, gasificador y quemador con caldera, sin
+   efluente; mismos modelos de gasificador, emisiones, red y precios que la ruta HTC.
+3. Correcciones: crédito del vapor excedente por expansión del sistema (ACV y LCC); inventario ambiental de los
+   reactivos del efluente; año base de costos con el CEPCI y revisión del factor de instalación; corridas no
+   factibles del Monte Carlo excluidas y declaradas.
+4. Comparación de rutas en la interfaz y en el borrador (Monte Carlo pareado) y curva de costo e impactos según
+   la humedad del residuo.
+
+Fuera de la 1.0: digestión anaerobia, pirólisis y química de cenizas. Después de la 1.0, un módulo nuevo solo entra
+si sirve a dos residuos o artículos, se valida con datos publicados y no toca lo ya validado; si no, se declara como
+limitación.
+
+**Artículos con la 1.0** (luego se reevalúa):
+
+| # | Artículo | Pregunta |
+|---|---|---|
+| 1 | Herramienta (*SoftwareX* o *Environmental Modelling & Software*) | CIRCULA y el umbral de humedad desde el que conviene el HTC |
+| 2 | Cáscara de mazorca de cacao (Ecuador) | ¿HTC o secado + gasificación directa? |
+| 3 | Raquis de banano | Lo mismo con un residuo muy húmedo y con 26 % de cenizas (limitación declarada) |
+| 4 | Estiércoles | HTC o gasificación directa; la digestión anaerobia como trabajo futuro |
+
+La cascarilla de café queda como punto seco de la curva de humedad; un artículo propio exigiría el submodelo de
+cenizas, fuera de la 1.0.
+
+**Etapas**
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| A | Prueba con cacao en Ecuador para confirmar el diseño | Pendiente |
+| B | Correcciones baratas: crédito de vapor, reactivos, CEPCI y factor de instalación, Monte Carlo | Pendiente |
+| C | Ruta de gasificación directa y comparación de rutas | Pendiente |
+| D | Datos del cacao: disponibilidad (ESPAC), razón cáscara/grano, HTC de cáscara de cacao (rendimientos, DQO, fenoles y furanos) | Pendiente |
+| E | Escala del caso base coherente con la oferta; base húmeda o seca explícita | Pendiente |
+| F | Borrador: sin rutas internas, citas cortas en la Tabla 1, ecuación del efluente y rendimiento energético explícitos, tabla de supuestos con rango y ρ | Pendiente |
+| G | Verificación de los parámetros influyentes (electricidad del efluente, costo del gasificador, factor de instalación, especiación) y propiedades del agua (IAPWS) | Pendiente |
+| H | Revisión independiente y ciclo editorial; versión 1.0 con DOI en Zenodo | Pendiente |
+
+De la revisión externa no se adoptan: la crítica a la ecuación del efluente (el código ya usa la DQO eliminada; solo
+se escribirá la ecuación), la idea de que el syngas emite «órdenes de magnitud» menos (aquí se quema sin limpiar; se
+justificará con sensibilidad) ni el uso de ecoinvent (sin licencia; datos abiertos y literatura ecuatoriana).
+
 ---
 
 ## 7. Gestión de Riesgos y Estrategias de Mitigación
