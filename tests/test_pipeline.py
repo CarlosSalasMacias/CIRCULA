@@ -497,3 +497,24 @@ def test_sin_rutas_en_casos_de_validacion():
     s = pipeline.Session()
     s.run({**cases.config_for("benavente2017"), "uncertainty": {"n_mc": 50}})
     assert s.R["routes"] is None and "table6_routes" not in s.summary["tables"]
+
+
+def test_cruces_de_humedad_y_pares_vacios():
+    """Detección de todos los cambios de signo con su dirección y P = NaN sin pares factibles."""
+    import numpy as np
+    M = np.array([10.0, 20.0, 30.0, 40.0, 50.0])
+    assert pipeline._sign_changes(M, np.array([1.0, -1.0, -2.0, 1.0, 2.0])) == [(10.0, 20.0, True), (30.0, 40.0, False)]
+    assert pipeline._sign_changes(M, np.array([1.0, 0.0, -1.0, -1.0, -1.0])) == [(10.0, 20.0, True)]
+    assert pipeline._sign_changes(M, np.ones(5)) == []
+    pb, md = pipeline._paired_stats({"LCC": np.ones(3)}, {"LCC": np.ones(3)}, np.zeros(3, bool), ("LCC",))
+    assert np.isnan(pb["LCC"]) and np.isnan(md["LCC"])
+
+
+def test_cruce_con_incertidumbre(sess):
+    mo = sess.R["routes"]["moisture"]
+    for k, lst in mo["crossings"].items():
+        assert all(10.0 <= x["moisture_pct"] <= 90.0 for x in lst)
+        mx = mo["mc"][k]
+        assert 0.0 <= mx["frac_with_crossover"] <= 1.0
+        if mx["median"] is not None:
+            assert mx["p2_5"] <= mx["median"] <= mx["p97_5"]
