@@ -909,7 +909,8 @@ def _results(R):
         f"DE {n(mc['LCC']['sd'])} e intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y el {o2} "
         f"media {n(mc[o2]['mean'])} {ob['unit']}/{fu}, DE {n(mc[o2]['sd'])} e intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a "
         f"{n(mc[o2]['p97_5'])}; ver Table 4." + (
-            f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física."
+            f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física"
+            f" y se excluye de los estadísticos ({R['mc'].get('n_used', R['mc']['n'])} simulaciones válidas)."
             if R["mc"]["infeasible_frac"] > 0 else ""),
         _paired_text(R)]))
     sens = R["sens"]

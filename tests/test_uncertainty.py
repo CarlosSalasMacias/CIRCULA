@@ -50,3 +50,31 @@ def test_spearman():
     assert t.loc["k"].abs().max() == 0.0    # constante
     assert list(t.index)[0] in ("a", "c")   # ordenado por |rho|
     assert list(t.index)[-1] == "k"
+
+
+def test_mc_excluye_corridas_no_factibles(monkeypatch):
+    """Las simulaciones que incumplen una restricción se excluyen de los estadísticos y se informa su fracción."""
+    import numpy as np
+    from circula import model, pipeline
+
+    cfg = pipeline.merge_config({"optimization": {"seed": 7}, "uncertainty": {"n_mc": 200}})
+    p = model.build_params(cfg)
+    lo, hi = pipeline.decision_bounds(cfg)
+    xc = 0.5 * (np.asarray(lo, float) + np.asarray(hi, float))
+    base = pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")
+    assert base["infeasible_frac"] == 0.0 and base["n_used"] == 200
+
+    real = model.evaluate
+
+    def falso(X, pp):
+        R = real(X, pp)
+        lcc = np.asarray(R["LCC"], float)
+        R["cons"] = dict(R["cons"])
+        R["cons"]["prueba"] = (lcc > np.median(lcc)).astype(float)   # la mitad cara, no factible
+        return R
+
+    monkeypatch.setattr(model, "evaluate", falso)
+    r = pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")
+    assert r["infeasible_frac"] == 0.5 and r["n_used"] == 100
+    assert r["stats"]["LCC"]["p97_5"] <= np.median(base["outputs"]["LCC"]) + 1e-9
+    assert r["outputs"]["LCC"].size == 200          # las salidas crudas se conservan para el pareado

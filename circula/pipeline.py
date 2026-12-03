@@ -529,16 +529,24 @@ def monte_carlo_at(cfg, p, xc, obj2):
         last["R"] = Rv
         return {k: Rv[k] for k in ["LCC"] + catalog.CATEGORIES + ["Y_daf", "EY"]}
 
-    stats, outputs = uncertainty.monte_carlo(mc_func, samples, n_mc, return_samples=True)
+    _, outputs = uncertainty.monte_carlo(mc_func, samples, n_mc, return_samples=True)
     infeas = np.zeros(n_mc, bool)
     for v in last["R"]["cons"].values():
-        infeas |= v > 1e-9
-    sens = uncertainty.spearman_sensitivity(samples, {"LCC": outputs["LCC"], obj2: outputs[obj2]})
-    return {"stats": stats, "outputs": outputs, "samples": samples, "unc_names": unc_names, "pm": pm,
-            "infeasible_frac": float(infeas.mean()), "sens": sens, "seed": seed + 1}
+        infeas |= np.asarray(v).reshape(-1) > 1e-9
+    # Las simulaciones que incumplen una restricción física no describen una planta posible: se excluyen de
+    # los estadísticos y de la sensibilidad, y se informa su fracción. Si todas fueran no factibles se
+    # conservan todas para no dejar el resultado vacío (y la advertencia lo señala).
+    ok = ~infeas if infeas.sum() < n_mc - 1 else np.ones(n_mc, bool)
+    out_ok = {k: v[ok] for k, v in outputs.items()}
+    samp_ok = {k: np.asarray(v)[ok] for k, v in samples.items()}
+    stats = uncertainty.monte_carlo(lambda _s: out_ok, samp_ok, int(ok.sum()))
+    sens = uncertainty.spearman_sensitivity(samp_ok, {"LCC": out_ok["LCC"], obj2: out_ok[obj2]})
+    return {"stats": stats, "outputs": outputs, "feasible": ok, "samples": samples, "unc_names": unc_names,
+            "pm": pm, "infeasible_frac": float(infeas.mean()), "n_used": int(ok.sum()), "sens": sens,
+            "seed": seed + 1}
 
 
-def _paired_mc(cfg, p, x_base, obj2, comp_out, fixed_point, comp_stats):
+def _paired_mc(cfg, p, x_base, obj2, comp_out, fixed_point, comp_stats, comp_ok=None):
     """MC del diseño de referencia con las mismas muestras y comparación pareada con el compromiso.
 
     Devuelve (paired, salidas_ref). Sin comparación (punto fijo) available = False y el resto None."""
@@ -546,9 +554,12 @@ def _paired_mc(cfg, p, x_base, obj2, comp_out, fixed_point, comp_stats):
     if fixed_point:
         return none, None
     ref = monte_carlo_at(cfg, p, x_base, obj2)
+    both = ref["feasible"] if comp_ok is None else (ref["feasible"] & comp_ok)   # pares factibles en ambos
+    if not both.any():
+        both = np.ones_like(both)
     pb, md = {}, {}
     for k in ("LCC", obj2):
-        c, r = np.asarray(comp_out[k], float), np.asarray(ref["outputs"][k], float)
+        c, r = np.asarray(comp_out[k], float)[both], np.asarray(ref["outputs"][k], float)[both]
         pb[k] = float(np.mean(c < r))
         with np.errstate(divide="ignore", invalid="ignore"):
             d = (c - r) / r
@@ -734,12 +745,13 @@ class Session:
         unc_names, pm, infeas_frac = mcr["unc_names"], mcr["pm"], mcr["infeasible_frac"]
         if infeas_frac > 0.05:
             warnings.append(f"{100 * infeas_frac:.1f} % de las simulaciones Monte Carlo incumplen restricciones "
-                            "físicas en el compromiso; interprete el intervalo de incertidumbre con cautela.")
+                            "físicas en el compromiso y se excluyen de los estadísticos; interprete el intervalo "
+                            "con cautela.")
         prog(0.88, "Sensibilidad de Spearman…")
         sens = mcr["sens"]
         # 5a. Monte Carlo pareado frente al diseño de referencia (centro de los rangos): misma semilla, es decir
         # mismas muestras (números aleatorios comunes). Con un punto fijo (hi == lo) no hay diseño distinto.
-        paired, mc_ref = _paired_mc(cfg, p, x_base, obj2, mc_out, deg["fixed_point"], mc_stats)
+        paired, mc_ref = _paired_mc(cfg, p, x_base, obj2, mc_out, deg["fixed_point"], mc_stats, mcr["feasible"])
 
         # 5b. caso de validación: métricas por hora en los puntos que cita el estudio publicado
         validation = None
@@ -780,7 +792,7 @@ class Session:
                      "gens": int(opt["gens"]), "n_feasible_front": ns["n_feasible_front"], "hv": hv,
                      "hv_ref": ref, "history": ns["history"]},
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
-                   "seed": seed + 1, "paired": paired},
+                   "n_used": mcr["n_used"], "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2),
@@ -806,7 +818,7 @@ class Session:
         R["plot"] = {"F": Ff, "idx": int(idx), "mc": mc_stats, "obj2": obj2, "fu": fu,
                      "stage_FU": R["comp"]["stage_FU"], "sens": sens, "flows": R["comp"]["flows"],
                      "paired": paired,
-                     "mc_samples": {"comp": {k: mc_out[k] for k in ("LCC", obj2)},
+                     "mc_samples": {"comp": {k: mc_out[k][mcr["feasible"]] for k in ("LCC", obj2)},
                                     "ref": ({k: mc_ref[k] for k in ("LCC", obj2)} if mc_ref else None)}}
         R["warnings"] = warnings
         self.R = R
