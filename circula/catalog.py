@@ -865,6 +865,34 @@ CASE_ASSUMPTIONS = {
 # Escenarios de escala del caso de estudio: (etiqueta, factor sobre el caudal, horas de operación o None = las del caso).
 SCALE_SCENARIOS = (("Mitad del caudal", 0.5, None), ("Caso base", 1.0, None), ("Doble del caudal", 2.0, None),
                    ("Estacional (4 000 h/año)", 1.0, 4000.0))
+# Escenario de escala acotado por el residuo disponible en la región (residuo, ubicación) → oferta anual tal como se
+# recibe. Se añade a SCALE_SCENARIOS solo cuando coinciden residuo y ubicación (pipeline.scale_scenarios). El caudal
+# resulta de repartir la oferta en las horas de operación del caso. Es un límite superior: supone que todo el café se
+# beneficia en seco y que toda la cascarilla se acopia (docs/entrenamiento/25_caso_estudio_cascarilla.md).
+REGIONAL_SUPPLY = {
+    ("coffee_husk", "EC"): {
+        "label": "Oferta de Manabí",
+        "t_y": 1150.0,
+        "text": ("acota el caudal por la cascarilla disponible en Manabí: 1 150 t de café en grano oro en 2024 (INEC, "
+                 "2025) por 1 t de cascarilla por tonelada de grano en el beneficio seco (Tsigkou et al., 2025); es un "
+                 "límite superior, porque supone que todo el café se beneficia en seco y que toda la cascarilla se "
+                 "acopia"),
+        "refs": ("INEC (Instituto Nacional de Estadística y Censos). (2025). *Encuesta de Superficie y Producción "
+                 "Agropecuaria Continua (ESPAC) 2024: Tabulados, T15. Superficie, producción y ventas de café (grano "
+                 "oro)*. INEC. https://www.ecuadorencifras.gob.ec/estadisticas-agropecuarias-2/",
+                 "Tsigkou, K., Demissie, B. A., Hashim, S., Ghofrani-Isfahani, P., Thomas, R., Mapinga, K. F., "
+                 "Kassahun, S. K., & Angelidaki, I. (2025). Coffee processing waste: Unlocking opportunities for "
+                 "sustainable development. *Renewable and Sustainable Energy Reviews, 210*, 115263. "
+                 "https://doi.org/10.1016/j.rser.2024.115263"),
+    },
+}
+
+
+def regional_supply(cfg):
+    """Oferta regional del residuo para la ubicación del caso, o None."""
+    return REGIONAL_SUPPLY.get(((cfg.get("feedstock") or {}).get("id"), cfg.get("location") or ""))
+
+
 OPTIONAL_KEYS = ("meta.location",)
 for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto declarado, no un valor «verificado»
     PARAMS[_n].update(source="Supuesto del caso de estudio: " + _txt + ".", verified=False, status="assumption")

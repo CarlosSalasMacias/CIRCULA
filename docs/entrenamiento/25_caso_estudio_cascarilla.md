@@ -99,11 +99,26 @@ para cubrir la demanda es:
   Manabí no alcanza para ningún escenario**, ni el de la mitad ni el estacional. A *r* = 1, Manabí daría unos
   1 150 t/año, es decir unos 145 kg/h durante 7 920 h.
 - El caso base (1 000 kg/h) exige toda la cascarilla del país o más, y además que todo el café se beneficie en seco.
-- **Decisión de los autores** (no se cambia el código): (a) mantener 1 000 kg/h como planta de referencia genérica y
-  decir en la Discusión que con cascarilla de café sola no hay oferta para ella en Ecuador; (b) añadir un escenario
-  regional de unos 150 kg/h; o (c) plantear la cascarilla como una de varias biomasas en codigestión. Para fijar el
-  escenario regional hace falta la relación cereza/café oro o la cascarilla por tonelada de café oro con fuente
-  primaria.
+- **Decisión de los autores (2026-12-03): combinar (a) y (b).** Se mantiene 1 000 kg/h como planta de referencia
+  genérica, comparable con los análogos, y se añade el escenario «Oferta de Manabí» (catalog.REGIONAL_SUPPLY), que
+  solo aparece con cascarilla de café en Ecuador continental: 1 150 t/año repartidas en las horas del caso
+  (145 kg/h a 7 920 h/año). La sección 3.7 dice que es un límite superior. La opción (c), varias biomasas, queda
+  como trabajo futuro.
+
+### Cascarilla por tonelada de café oro (*r*; contrastado con el texto completo, 2026-12-03)
+
+| Fuente (página) | Cifra literal | Fuente primaria citada |
+|---|---|---|
+| Tsigkou et al. 2025, *Renew. Sustain. Energy Rev.* 210:115263, p. 9 | «for 1 kg coffee beans, an average of 1 kg husk is produced through dry processing»; «120–180 kg of coffee husk (dry processing)» por t de cereza | ref. [124]; refs. [77,120] |
+| Carneiro et al. 2025, *Resources* 14:26, pp. 1-2 | «each kilogram of beans produced generates an equal amount of husk»; «for every ton of coffee, one ton of coffee husk is produced» | Lee et al. (2023), *Molecules* 28:3562 |
+| Soto (Anacafé), presentación sin revisión por pares | composición del fruto en peso (beneficio húmedo): café oro 20 %, pulpa 40 %, mucílago 18 %, cascarilla (pergamino) 4 %, agua 18 % | — |
+| Terán-Rivera et al. 2023, *TIP* 26, p. 3 | «El grano de café representa un 50 % del peso seco del fruto» | Janissen y Huynh (2018) |
+
+- **Valor adoptado:** *r* = 1 t de cascarilla por t de café oro (Tsigkou et al. 2025, revisión Q1). Se cita en el
+  borrador y figura en Referencias junto con la tabla T15 del INEC.
+- **Contraste independiente:** con la cereza:oro de 5:1 de Anacafé y 0.18 t de cascarilla por t de cereza (Adams y
+  Dougan 1981, citado en Roussos et al. 1995), *r* = 0.9. Coincide con 1 dentro de la precisión de los datos.
+- Rebollo-Hernanz et al. 2021 (*Foods* 10:653) no da relación de masas: trata la extracción de fenoles.
 
 ### Escalas en análisis tecnoeconómicos (análogos; contrastado con el texto completo, 2026-12-03)
 
@@ -143,6 +158,5 @@ No se encontró un análisis tecnoeconómico ni un ACV de gasificación o HTC de
 1. ~~Contrastar la fracción de cascarilla~~ (hecho; falta Roussos et al. 1995 y la relación cereza/café oro).
 2. ~~Tomar la producción de café de la tabla ESPAC~~ (hecho: INEC 2024, grano oro; MAG 2022, 2024 y 2025 como contraste).
 3. ~~Extraer la escala y las horas de operación de los análogos~~ (hecho).
-4. Caudal disponible: hecho en forma de *r* necesaria. Manabí no alcanza para ningún escenario; falta una fuente
-   primaria de cascarilla por tonelada de café oro para fijar un escenario regional (unos 150 kg/h si *r* ≈ 1), y la
-   decisión de los autores entre las opciones (a), (b) y (c).
+4. ~~Caudal disponible~~ (hecho: *r* = 1 con Tsigkou et al. 2025; escenario «Oferta de Manabí» de 145 kg/h en el
+   código, sección 3.7 y Table 5).

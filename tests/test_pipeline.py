@@ -370,3 +370,24 @@ def test_mano_de_obra_migracion():
     assert lc["labor_workers"] * lc["labor_USD_worker_y"] == 90000.0
     d = pipeline.merge_config({})["lcca"]
     assert d["labor_workers"] * d["labor_USD_worker_y"] == 80000.0
+
+
+def test_escenario_regional_cascarilla_manabi():
+    """Cascarilla de café en Ecuador: escenario de escala acotado por la oferta de Manabí (INEC × 1 t/t de grano)."""
+    from docx import Document
+    from circula import catalog
+    cfg = json.loads(json.dumps(CFG))
+    cfg.update(location="EC", feedstock={"id": "coffee_husk"})
+    s = pipeline.Session()
+    s.run(cfg)
+    esc = {r["label"]: r for r in s.R["scale"]}
+    reg = esc["Oferta de Manabí"]
+    h = esc["Caso base"]["operating_h_y"]
+    assert reg["t_y"] == 1150.0 and reg["feed_kg_h"] == pytest.approx(1150.0 * 1000 / h)
+    assert reg["LCC"] > esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"]
+    texto = "\n".join(p.text for p in Document(io.BytesIO(s.report_docx())).paragraphs)
+    assert "«oferta de Manabí» (1 150 t/año, 145 kg/h)" in texto and "Tsigkou et al., 2025" in texto
+    assert "Tsigkou, K., Demissie" in texto and "Encuesta de Superficie y Producción" in texto
+    # sin ubicación, o con otro residuo, no hay escenario regional
+    assert catalog.regional_supply({"feedstock": {"id": "coffee_husk"}}) is None
+    assert catalog.regional_supply({"feedstock": {"id": "rice_husk"}, "location": "EC"}) is None

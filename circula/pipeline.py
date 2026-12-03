@@ -571,6 +571,16 @@ def scale_scenarios(cfg, xc, obj2):
         for k in dict.fromkeys(("LCC", "GWP", obj2)):
             row[k] = float(np.asarray(Rv[k])[0])
         rows.append(row)
+    reg = catalog.regional_supply(cfg)
+    if reg:                                            # caudal acotado por el residuo disponible en la región
+        c2 = copy.deepcopy(cfg)
+        c2["process"]["feed_kg_h"] = reg["t_y"] * 1000.0 / h0
+        Rv = model.evaluate(np.asarray(xc, float)[None, :], model.build_params(c2))
+        row = {"label": reg["label"], "feed_kg_h": c2["process"]["feed_kg_h"], "operating_h_y": h0, "t_y": reg["t_y"],
+               "regional": True}
+        for k in dict.fromkeys(("LCC", "GWP", obj2)):
+            row[k] = float(np.asarray(Rv[k])[0])
+        rows.append(row)
     return rows
 
 

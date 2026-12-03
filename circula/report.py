@@ -780,13 +780,17 @@ def _results(R):
         sec.append(("3.7 Sensibilidad a la escala y al régimen de operación", [
             f"Con las variables de decisión del compromiso fijas, el LCC del caso base ({_nv(b['feed_kg_h'])} kg/h durante "
             f"{_nv(b['operating_h_y'])} h/año, es decir {_nv(b['t_y'])} t/año) es {n(b['LCC'])} USD/{fu}. "
-            + " ".join(f"En el escenario «{r['label'].lower()}» ({_nv(r['t_y'])} t/año) es {n(r['LCC'])} USD/{fu}, "
+            + " ".join(f"En el escenario «{r['label'][:1].lower() + r['label'][1:]}» ({_nv(r['t_y'])} t/año"
+                       + (f", {_nv(round(r['feed_kg_h']))} kg/h" if r.get("regional") else "")
+                       + f") es {n(r['LCC'])} USD/{fu}, "
                        f"{'+' if r['LCC'] >= b['LCC'] else ''}{pct(r, 'LCC')} %." for r in others)
             + (f" El GWP y el {o2} por {fu} no cambian, porque son magnitudes intensivas: la escala solo mueve los "
                "costos." if intens else
                f" El GWP y el {o2} por {fu} cambian {', '.join(pct(r, 'GWP') + ' %' for r in others)} y "
                f"{', '.join(pct(r, o2) + ' %' for r in others)}, respectivamente.")
-            + " El CAPEX se reescala con el exponente de cada equipo y el personal no cambia con el caudal (Table 5)."]))
+            + " El CAPEX se reescala con el exponente de cada equipo y el personal no cambia con el caudal (Table 5)."
+            + "".join(f" El escenario «{r['label'][:1].lower() + r['label'][1:]}» " + catalog.regional_supply(R["cfg"])["text"] + "."
+                      for r in others if r.get("regional"))]))
     return sec
 
 
@@ -1425,7 +1429,9 @@ def build_docx(R):
     refs = list(REFERENCES)
     case = _case(R)
     if not case:
-        refs = sorted(refs + CASE_REFERENCES, key=lambda t: t.lower())
+        reg = catalog.regional_supply(R["cfg"])
+        extra = list(reg["refs"]) if reg and any(r.get("regional") for r in (R.get("scale") or [])) else []
+        refs = sorted(refs + CASE_REFERENCES + extra, key=lambda t: t.lower())
     if case and case["doi"].lower() not in " ".join(refs).lower():
         refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
     refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {R['feedstock']['source']}")
