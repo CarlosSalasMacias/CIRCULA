@@ -93,6 +93,8 @@ def fig_hotspots(stage_FU):
             share = np.array([100.0 * stage_FU[c][s] / tot[c] if tot[c] > 0 else 0.0 for c in cats])
             pos = np.where(share > 0, share, 0.0)
             neg = np.where(share < 0, share, 0.0)
+            if not np.any(share != 0):      # etapa nula en todas las categorías: ni barra ni entrada en la leyenda
+                continue
             ax.barh(ypos, pos, left=left_pos, color=col, edgecolor="white", linewidth=0.4,
                     label=catalog.STAGE_LABELS[s], height=0.7)
             if np.any(neg < 0):
@@ -104,7 +106,8 @@ def fig_hotspots(stage_FU):
         ax.set_xlabel("Contribution to impact category (% of total burden)")
         ax.set_xlim(min(left_neg.min(), 0) - 2, 102)
         ax.axvline(0, color="black", lw=0.5)
-        ax.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=7)
+        n_leg = len(ax.get_legend_handles_labels()[1])
+        ax.legend(frameon=False, ncol=4 if n_leg > 6 else 3, loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=7)
     return fig
 
 
@@ -367,7 +370,7 @@ def _build_energy(E, k, unit, W=175.0):
     # ---- bucle de vapor recuperado
     y_bot = None
     if has_loop:
-        y_bot = bottom + 6.0 + hl / 2.0 + (4.0 if "dry" in S.nodes else 0.0)
+        y_bot = bottom + 6.0 + hl / 2.0 + (4.0 if "dry" in S.nodes else 0.0) + (5.0 if hh > 0 else 0.0)
         S.link("steam", "proc", hl, c_steam, loop={"R": R, "x_right": X_R, "x_left": x[1] - R - 1.0, "y_bot": y_bot},
                alpha=0.7)
 
@@ -375,14 +378,16 @@ def _build_energy(E, k, unit, W=175.0):
     lab = lambda nm, v, wd=20, extra=None: _wrap(_label(nm, v, tot, unit, extra), wd)  # noqa: E731
     S.text(x[0], S.nodes["feed"]["y"] - 1.5, lab("Feedstock (chemical energy)", feed, 24), va="bottom")
     S.text(x[2] + w, S.nodes["htc"]["y"] - 1.5, _wrap(_label("HTC reactor", feed + hh, tot, unit, pct=False), 22), ha="right", va="bottom")
-    for nid, nm, v in (("hydro", "Hydrochar", hydro), ("syn", "Syngas", syn), ("steam", "Steam", steam)):
-        S.text(x[{"hydro": 3, "syn": 4, "steam": 5}[nid]] + w / 2, yF + 1.8, lab(nm, v, 18), ha="center", va="top")
+    # etiquetas escalonadas (la del gas de síntesis más abajo) para que no se toquen las de nodos vecinos
+    for nid, nm, v, dy_l in (("hydro", "Hydrochar", hydro, 0.0), ("syn", "Syngas", syn, 5.5), ("steam", "Steam", steam, 0.0)):
+        S.text(x[{"hydro": 3, "syn": 4, "steam": 5}[nid]] + w / 2, yF + 1.8 + dy_l, lab(nm, v, 18), ha="center", va="top")
     if ext_in > 0:
         extra = f"incl. {_f3(E['ext_loss'])} {unit} lost" if ext_loss > 0 else None
         S.text(x[0], S.nodes["ext"]["y"] - gT - 1.0 - (0 if ext_loss > 0 else 0.0),
                lab("External heat supply", ext_in, 24, extra), va="bottom")
     if proc > 0:
-        S.text(x[1] + w + 1.5, S.nodes["proc"]["y"] + S.nodes["proc"]["h"] + 1.5, lab("Process heat", proc, 18),
+        extra = f"({_f3(E['heat_htc'])} {unit} to the HTC reactor)" if hh > 0 else None
+        S.text(x[1] + w + 1.5, S.nodes["proc"]["y"] + S.nodes["proc"]["h"] + 1.5, lab("Process heat", proc, 22, extra),
                va="top")
     if "dry" in S.nodes:
         S.text(x[2] + w + 1.5, S.nodes["dry"]["y"] + S.nodes["dry"]["h"] / 2.0,

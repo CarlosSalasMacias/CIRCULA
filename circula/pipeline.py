@@ -481,6 +481,15 @@ def build_validation(cfg, points):
 # ---------------------------------------------------------------------------------------------------------
 # Utilidades
 # ---------------------------------------------------------------------------------------------------------
+def effective_decisions(X, R_eval):
+    """Sustituye la razón agua/biomasa y la recirculación nominales por las efectivas del modelo."""
+    X = np.array(X, dtype=float, copy=True)
+    if "water_ratio_eff" in R_eval:
+        X[:, 2] = np.asarray(R_eval["water_ratio_eff"], dtype=float)
+        X[:, 4] = np.asarray(R_eval["water_recycle_eff"], dtype=float)
+    return X
+
+
 def active_bounds(X, lo, hi, frac=0.9, tol=0.01):
     """Variables con > 90 % de las soluciones del frente a < 1 % del rango de un límite."""
     out = []
@@ -907,6 +916,7 @@ class Session:
         prog(0.02, "Caso base y validador físico…")
         x_base = (lo + hi) / 2.0
         Rb = model.evaluate(x_base[None, :], p)
+        x_base = effective_decisions(x_base[None, :], Rb)[0]
         bal_base = model.check_balances(Rb)
 
         # 2. NSGA-II
@@ -929,6 +939,9 @@ class Session:
         # 3. validador sobre todo el frente
         prog(0.66, "Validando balances en el frente de Pareto…")
         Rf = model.evaluate(Xf, p)
+        # con residuo húmedo el modelo usa la razón de agua y la recirculación efectivas (Rw ≥ M/(1 − M),
+        # r ≤ 1 − M/((1 − M)·Rw)); se informan esas, no las nominales del optimizador (evaluar en ellas da lo mismo)
+        Xf = effective_decisions(Xf, Rf)
         bal_front = model.check_balances(Rf)
         if not bal_front["closed"]:
             warnings.append("El frente de Pareto incumple el validador físico: " + " ".join(bal_front["messages"]))
