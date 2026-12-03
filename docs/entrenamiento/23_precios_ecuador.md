@@ -235,7 +235,7 @@ SO2-eq) y ODP (kg CFC-11-eq) comparten unidad. Las razones del mix de 2012, AP/G
 explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025: AP = 1.49e-3 kg SO2-eq/kWh (antes
 4.1e-4) y ODP = 1.25e-8 kg CFC-11-eq/kWh (antes 2.3e-9). Son indicativos: suponen que la mezcla de tecnologías fósiles
 de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
-siguen genéricos. En Galápagos (diésel en motores) no se cambian.
+siguen genéricos. En Galápagos (diésel en motores) se tratan aparte en la quinta entrega.
 
 ## Cuarta entrega: flete marítimo a Galápagos, inventario nacional y ACV de la electricidad (añadido el 2026-12-03)
 
@@ -273,6 +273,50 @@ vendría de la extracción y la refinación del combustible. Es coherente, así 
 para EP, smog ni PM de ciclo de vida: solo trae emisiones directas, y con ellas el EP saldría cinco veces menor que el
 valor actual, una subestimación por dejar fuera la cadena de suministro.
 
+## Quinta entrega: red de Galápagos, tasas de residuos, gabarras, tasa de descuento y México (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Ramirez, Rivela, Boero y Melendres (2019), Energy Policy 125, 467-477 (ya recibido) | Tabla 2, motores de combustión interna a fuel oil (FO-ICE), promedio 2012: CO2 0.672, NOx 6.97e-3, SO2 2.88e-3, PM 3.90e-4 kg/kWh. Tabla 4 (CML, ciclo de vida): GWP 0.776, ODP 1.02e-7, AP 8.21e-3 | **Red de Galápagos** (abajo) |
+| McCallum et al. (2021), Applied Energy 299, 117325 | Generadores diésel aislados en Alaska, ReCiPe: por MWh, 1 345 kg CO2-eq, ODP 1.88e-4, acidificación 13.4 kg SO2-eq, oxidantes 20.5 kg NMVOC | Contraste de la red de Galápagos |
+| U.S. EPA, AP-42, sección 3.4 (abril 2025) | Factores de emisión de motores diésel grandes, sin control | Contraste (no cargado: factores de EE. UU.) |
+| Ordenanza que fija las tasas de gestión integral de residuos, cantón Santa Cruz (Registro Oficial, Edición Especial 291, 30-may-2012) | Tasa mensual por rango de consumo eléctrico (negocios: 1.70 a 160.57 USD/mes), malezas 4.00 USD/m³; financia el retorno al continente de los voluminosos (art. 27 del reglamento) | Ninguno: no hay tarifa por tonelada para un generador industrial |
+| Resolución MTOP-SPTM-2016-0116-R (gabarras) | Gabarra desde el fondeadero: 103.60 USD por TEU lleno, 7.97 USD por t o m³ de carga suelta; la paga el armador | Ninguno: ya incluida en el recargo del 10 % de la CGREG 010-2023 |
+| Ordenanza de Balzar (Registro Oficial, Edición Especial 926, 2017) | Tasa anual de basura: industrial 10 % de la RBU | Ninguno: tasa fija, no por tonelada |
+| CARE (2007), guía de gestión integral de residuos | Metodología municipal; caso San Cristóbal | Ninguno |
+| Acuerdo Interministerial 002-2010 (SENPLADES y Finanzas) | Aprueba las normas de inclusión de proyectos en los planes de inversión; las normas van en un anexo que no llegó | Ninguno: no fija la tasa |
+| SENPLADES, Anexo 1, estructura y guía de presentación de proyectos | Pide VAN y TIR con «la tasa de descuento utilizada», sin fijarla | Ninguno |
+| Candia, Perrotti y Aldunate (2015), CEPAL Serie Manuales 83 | Resumen de las metodologías oficiales de la región. El 12 % que cita es la tasa de Costa Rica (MIDEPLAN); Panamá también usa 12 %. La sección de Ecuador no da tasa | Ninguno: la tasa de Ecuador sigue indicativa |
+| SHCP (2020), memoria de la reforma a la Ley del Seguro Social y a la Ley del SAR | Cuotas de retiro, cesantía y vejez al final de la transición: patrón 5.150 % hasta 1 SM y hasta 13.875 % sobre 4 UMA | México (abajo) |
+| IMSS, ACDO.AS2.HCT.270126/9.P.DIR (DOF 6-feb-2026) | Costos de mano de obra por m² en construcción; UMA 2026: 117.31 MXN/día | México (abajo) |
+| Compendio de agua y saneamiento (2024), Urban Water Cycle Modelling and Management (MDPI), Registros Oficiales 365 (2011), 370 (2018) y el índice de legislación de 2026 | Sin tarifas de agua ni de residuos por unidad para los sitios del catálogo | Ninguno |
+
+**Red de Galápagos (indicativa; cambian los resultados de las islas).** Antes, las categorías distintas del GWP
+venían de una red genérica escalada con el GWP, que en una red de motores diésel subestima lo que depende del NOx.
+Ahora:
+
+- AP, EP y smog: el NOx directo de los motores de combustión interna ecuatorianos (6.97e-3 / 0.672 = 0.0104 kg por kg
+  de CO2) por el GWP de cada isla, caracterizado con los factores TRACI del catálogo (0.7, 0.04429 y 24.79). Es una
+  cota inferior: no cuenta el SO2 (el diésel tiene poco azufre) ni la cadena de suministro.
+- ODP: razón de ciclo de vida de los mismos motores, 1.02e-7 / 0.776.
+- PM y ecotoxicidad: siguen genéricas escaladas (el PM medido es de fuel oil, más sucio que el diésel).
+
+| Santa Cruz | Antes | Ahora |
+|---|---|---|
+| AP (kg SO2-eq/kWh) | 2.49e-3 | 4.91e-3 |
+| EP (kg N-eq/kWh) | 2.85e-4 | 3.11e-4 |
+| Smog (kg O3-eq/kWh) | 0.039 | 0.174 |
+| ODP (kg CFC-11-eq/kWh) | 1.4e-8 | 8.9e-8 |
+
+San Cristóbal e Isabela cambian en la misma proporción. Contraste con los generadores diésel de Alaska (McCallum et al.,
+2021): ODP/GWP 1.40e-7 (CIRCULA 1.31e-7); su acidificación (9.96e-3 por kg de CO2-eq) y sus oxidantes (0.015 kg
+NMVOC-eq) quedan por encima de los valores de CIRCULA (7.3e-3 y 0.010 kg de NOx), como corresponde a una cota inferior.
+
+**México, mano de obra: sigue pendiente.** La memoria de la SHCP da la tabla de retiro, cesantía y vejez (patrón 5.150 %
+para un salario mínimo) y el acuerdo del IMSS da la UMA 2026 (117.31 MXN/día). Falta el salario mínimo 2026 (DOF de
+diciembre de 2025) y las demás cuotas con su artículo de la Ley del Seguro Social (enfermedad y maternidad, invalidez y
+vida, guarderías, riesgo de trabajo), el 5 % del INFONAVIT y las prestaciones de la Ley Federal del Trabajo.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
@@ -280,6 +324,8 @@ valor actual, una subestimación por dejar fuera la cadena de suministro.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
 - Galápagos: agua por isla; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
   de cada isla, para pasar las cenizas de indicativas a verificadas.
-- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 %.
-- Red: un ACV del mix reciente (o de los motores diésel de Galápagos) con TRACI, o con EP, smog y PM en unidades
-  convertibles. El Informe Bienal ya se revisó (solo emisiones directas).
+- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el anexo del Acuerdo
+  002-2010 o la norma vigente).
+- México: salario mínimo 2026 (DOF), cuotas del IMSS por artículo, INFONAVIT y prestaciones de ley; agua.
+- Red: un ACV del mix reciente con TRACI, o con EP, smog y PM en unidades convertibles; para Galápagos, las emisiones
+  medidas de sus motores diésel (auditorías ambientales de ELECGALÁPAGOS).

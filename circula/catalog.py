@@ -484,6 +484,29 @@ def _grid(name, gwp, ap, ep, smog, pm, ecotox, odp, source, verified=False):
 
 
 _EC_SRC = 'Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión (CTFE) y CENACE (2026). Factor de Emisión de CO2 del Sistema Nacional Interconectado (S.N.I.) - Informe 2025, p. 9: factor para inventarios de GEI / huella de carbono (GHG Protocol, emisiones totales de la generación / electricidad generada)'
+
+
+# Galápagos: generación con motores diésel. AP, EP y smog con el NOx directo de los motores de combustión interna
+# ecuatorianos (Ramirez et al., 2019, Tabla 2, FO-ICE, promedio 2012: NOx 6.97e-3 y CO2 0.672 kg/kWh) escalado al
+# GWP de cada isla y caracterizado con TRACI (NOx: AP 0.7, EP 0.04429, smog 24.79; ver TRACI más abajo). Cota
+# inferior: sin SO2 (el diésel tiene poco azufre) ni cadena de suministro. ODP con la razón ODP/GWP de ciclo de vida
+# de los mismos motores (Tabla 4: 1.02e-7 / 0.776). PM y ecotoxicidad siguen genéricas.
+_GAL_NOX_CO2 = 6.97e-3 / 0.672
+_GAL_ODP_GWP = 1.02e-7 / 0.776
+
+
+def _grid_gal(name, gwp):
+    nox = _GAL_NOX_CO2 * gwp
+    return _grid(name, gwp, 0.7 * nox, 0.04429 * nox, 24.793589743589738 * nox,
+                 8.0e-5 * gwp / 0.19, 0.50 * gwp / 0.19, _GAL_ODP_GWP * gwp,
+                 (f"GWP: {gwp} t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP y smog: indicativos, cota inferior "
+                  "con el NOx directo de los motores de combustión interna de Ecuador (Ramirez, Rivela, Boero y "
+                  "Melendres, 2019, Lights and shadows of the environmental impacts of fossil-based electricity "
+                  "generation technologies: A contribution based on the Ecuadorian experience, Energy Policy 125, "
+                  "467-477, Tabla 2, FO-ICE: NOx 6.97e-3 y CO2 0.672 kg/kWh) escalado al GWP y caracterizado con "
+                  "TRACI; sin SO2 ni cadena de suministro. ODP: razón ODP/GWP de ciclo de vida de los mismos motores "
+                  "(Tabla 4, CML: 1.02e-7 / 0.776). PM y ecotoxicidad: indicativas, escaladas con el GWP desde "
+                  f"valores genéricos. {PENDING}"))
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
@@ -499,18 +522,9 @@ GRIDS = {
                  "(más del 98 % de las tres categorías viene de la generación fósil, p. 5). Demás categorías: "
                  "indicativas, escaladas con el GWP desde valores genéricos (sin dato ecuatoriano en la misma "
                  "unidad). " f"{PENDING}")),
-    "EC_GAL_SCZ": _grid("Ecuador, Galápagos (Santa Cruz)", 0.6764,
-                        *[v * 0.6764 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.6764 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
-    "EC_GAL_SCR": _grid("Ecuador, Galápagos (San Cristóbal)", 0.6623,
-                        *[v * 0.6623 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.6623 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
-    "EC_GAL_ISA": _grid("Ecuador, Galápagos (Isabela)", 0.9866,
-                        *[v * 0.9866 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
-                        ("GWP: 0.9866 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". Demás categorías: indicativas. "
-                         f"{PENDING}")),
+    "EC_GAL_SCZ": _grid_gal("Ecuador, Galápagos (Santa Cruz)", 0.6764),
+    "EC_GAL_SCR": _grid_gal("Ecuador, Galápagos (San Cristóbal)", 0.6623),
+    "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
     # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
     # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
     "CL": _grid("Chile", 0.2017, *[v * 0.2017 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],

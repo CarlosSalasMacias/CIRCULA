@@ -266,6 +266,17 @@ def test_precios_ecuador():
     assert abs(g["AP_kgSO2eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 4.69e-3 / 0.351) < 1e-12
     assert abs(g["ODP_kgCFC11eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 3.95e-8 / 0.351) < 1e-15
     assert "AP_kgSO2eq_kWh" not in catalog.GRID_VERIFIED_PROPS["EC"]
+    # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
+    # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
+    tc = catalog.TRACI
+    for gid in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA"):
+        gp = catalog.GRIDS[gid]["props"]
+        nox = 6.97e-3 / 0.672 * gp["GWP_kgCO2eq_kWh"]
+        assert abs(gp["AP_kgSO2eq_kWh"] - tc["AP"]["cf"]["NOx"] * nox) < 1e-15
+        assert abs(gp["EP_kgNeq_kWh"] - tc["EP"]["cf"]["NOx"] * nox) < 1e-15
+        assert abs(gp["SMOG_kgO3eq_kWh"] - tc["SMOG"]["cf"]["NOx"] * nox) < 1e-12
+        assert abs(gp["ODP_kgCFC11eq_kWh"] / gp["GWP_kgCO2eq_kWh"] - 1.02e-7 / 0.776) < 1e-15
+        assert catalog.GRID_VERIFIED_PROPS[gid] == ["GWP_kgCO2eq_kWh"]
 
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
     w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
