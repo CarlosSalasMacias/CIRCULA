@@ -119,8 +119,11 @@ PARAMS = {
                 _S_CAL, 0.10),
     "k_y": _p(0.45, "1/(unidad logR0)", "Constante de caída del rendimiento (k_y)",
               "Yield decay constant (k_y)", _S_CAL, 0.10),
-    "b_r": _p(0.05, "kg/kg daf", "Aumento del rendimiento por recirculación (b_r)",
-              "Yield gain from water recycle (b_r)", _S_CAL, 0.10),
+    "b_r": _p(0.0, "kg/kg daf", "Aumento del rendimiento por recirculación (b_r)",
+              "Yield gain from water recycle (b_r)",
+              f"Desactivado por defecto ({MODELO} §3): el aumento de rendimiento al recircular procede de los orgánicos "
+              f"disueltos que se reabsorben, ya representados por r·k_acc; un valor distinto de 0 los contaría dos "
+              f"veces salvo que se calibre como efecto adicional"),
     "g0": _p(0.02, "kg/kg daf", "Gas HTC a severidad 3 (g₀)", "HTC gas at severity 3 (g0)", _S_CAL, 0.10),
     "g1": _p(0.015, "kg/kg daf", "Pendiente del gas HTC con la severidad (g₁)", "HTC gas slope (g1)",
              _S_CAL, 0.10),
