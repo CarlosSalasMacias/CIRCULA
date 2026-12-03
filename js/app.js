@@ -206,13 +206,16 @@ function refValue(f) {
   return lp ? lp.value : defaultOf(f);
 }
 const TAGS = { ok: "Catálogo verificado", local: "Dato local: revise", todo: "Complete: dato de su proyecto",
-  edited: "Editado por usted", model: "Modelo", case: "Del caso de validación" };
+  assume: "Supuesto del caso de estudio", edited: "Editado por usted", model: "Modelo", case: "Del caso de validación" };
 function tagFor(f, edited) {
   const cat = state.catalog, v = readFieldValue(f);
   if (f.kind === "project" && !state.caseId && (edited || state.touched.has(f.key))) return ["edited", "Completado por usted"];
+  if (f.kind === "optional" && !state.caseId && v) return ["edited", "Completado por usted"];
   if (edited) return ["edited", TAGS.edited];
   if (state.caseId) return f.kind === "model" ? ["model", TAGS.model] : ["case", TAGS.case];
   if (f.kind === "project") return ["req", TAGS.todo];
+  if (f.kind === "assumption") return ["assume", TAGS.assume];   // dato de planta: supuesto declarado si no se cambia
+  if (f.kind === "optional") return ["model", "Opcional"];
   if (f.kind === "feedstock") {
     const fs = cat.feedstocks[valOf("feedstock.id")], prop = f.key.slice(OVR.length);
     if (prop === "HHV_MJ_kg" && (v === undefined || v === null)) return ["local", "Estimado con Channiwala y Parikh: revise"];
@@ -241,8 +244,10 @@ function renderTodo() {
   box.innerHTML = (pend.length
     ? `<b>Le faltan ${pend.length} datos de su proyecto:</b> ` + pend.map((f) => `<a href="#" data-goto="${esc(f.key)}">${esc(f.label)}</a>`).join(" · ")
     : `<b>Datos de su proyecto completos.</b>`) +
+    (document.querySelector("#form .field .ktag.assume")
+      ? `<br><span class="hint">Los datos de planta que no cambie se tratan como supuestos de un caso de estudio (planta hipotética de referencia): el manuscrito los declara en una tabla y analiza la escala y las horas de operación.</span>` : "") +
     (nLocal ? `<br><span class="hint">${nLocal} valores locales o del catálogo sin fuente verificada para su país: revíselos (etiqueta naranja).</span>` : "") +
-    `<div class="legend">${[["ok", "ok"], ["local", "local"], ["req", "todo"], ["edited", "edited"], ["model", "model"]].map(([c, k]) => `<span class="ktag ${c}">${TAGS[k]}</span>`).join(" ")}</div>`;
+    `<div class="legend">${[["ok", "ok"], ["local", "local"], ["req", "todo"], ["assume", "assume"], ["edited", "edited"], ["model", "model"]].map(([c, k]) => `<span class="ktag ${c}">${TAGS[k]}</span>`).join(" ")}</div>`;
   for (const det of document.querySelectorAll("#form details.group")) {   // recuento visible con el grupo cerrado
     let sum = det.querySelector("summary .gcount");
     if (!sum) { sum = document.createElement("span"); sum.className = "gcount"; det.querySelector("summary").appendChild(sum); }
@@ -505,7 +510,7 @@ function showResults(m) {
     $("gallery").appendChild(fig);
   }
   const txt = s.text || {};
-  $("texts").innerHTML = Object.entries(txt).map(([k, v]) => `<details><summary>${esc(k === "methods" ? "Borrador de Métodos" : k === "results" ? "Borrador de Resultados" : k)}</summary><div class="run-text">${esc(v)}</div></details>`).join("");
+  $("texts").innerHTML = Object.entries(txt).map(([k, v]) => `<details><summary>${esc(k === "title" ? "Título propuesto (edítelo en el .docx)" : k === "methods" ? "Borrador de Métodos" : k === "results" ? "Borrador de Resultados" : k)}</summary><div class="run-text">${esc(v)}</div></details>`).join("");
   $("s-results").scrollIntoView({ behavior: "smooth" });
 }
 

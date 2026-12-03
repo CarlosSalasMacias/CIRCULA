@@ -144,6 +144,7 @@ details.group .gdesc { color: var(--muted); font-size: 13px; margin: 2px 0 6px; 
 .ktag.local { color: #9a5b00; border-color: #d08a1a; background: #fdf1de; }
 .ktag.req { color: #a12a3a; border-color: #b23a48; background: #fbe8eb; }
 .ktag.edited { color: #1f5f85; border-color: #2a6f97; background: #e5f0f7; }
+.ktag.assume { color: #5a4a8a; border-color: #7a68b0; background: #efecf7; }
 .ktag.model, .ktag.case { color: var(--muted); border-color: var(--line); background: transparent; }
 .field.edited input, .field.edited select { border-color: #2a6f97; }
 .field:has(.ktag.req) input, .field:has(.ktag.req) select { border-color: #b23a48; }
@@ -157,4 +158,5 @@ details.group .gdesc { color: var(--muted); font-size: 13px; margin: 2px 0 6px; 
 @media (prefers-color-scheme: dark) {
   .ktag.ok { color: #8fd3a8; background: transparent; } .ktag.local { color: #f0b45a; background: transparent; }
   .ktag.req { color: #f08a98; background: transparent; } .ktag.edited { color: #8cc4e8; background: transparent; }
+  .ktag.assume { color: #b9aef0; background: transparent; }
 }

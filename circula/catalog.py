@@ -68,9 +68,11 @@ MODELO = "docs/MODELO.md"
 # (calibrado con datos publicados del entrenamiento, docs/ENTRENAMIENTO.md), «literature» (valor de la literatura,
 # fuente secundaria) o «indicative» (indicativo, pendiente de verificar). ``verified`` es True solo para «verified».
 STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
-                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar"}
+                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar",
+                 "assumption": "supuesto del caso de estudio"}
 STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
-                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)"}
+                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)",
+                    "assumption": "case-study assumption"}
 
 
 def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
@@ -285,11 +287,11 @@ PARAMS = {
                                "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
-    "labor_workers": _p(3.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
+    "labor_workers": _p(4.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
                         "Labor: number of workers (full-time equivalents)",
                         "Dato del proyecto: incluya los turnos necesarios para las horas de operación. Por defecto, "
-                        "3 × 20 000 USD/año reproducen los 60 000 USD/año genéricos anteriores "
-                        "(docs/entrenamiento/12_costos_htc.md)"),
+                        "4 operadores, uno por turno, como en Lucian y Fiori (2017) para una planta continua "
+                        "(docs/entrenamiento/25_caso_estudio_cascarilla.md)"),
     "labor_USD_worker_y": _p(20000.0, "USD/año", "Mano de obra: costo anual por trabajador (empleador)",
                              "Labor: annual cost per worker (employer)",
                              "Remuneración, beneficios de ley y aportes del empleador. " + _S_PRICE, 0.20),
@@ -828,7 +830,6 @@ GROUPS = [
     {"key": "lcca", "label": "LCCA: precios y finanzas"},
     {"key": "optimization", "label": "Optimización (NSGA-II + TOPSIS)"},
     {"key": "uncertainty", "label": "Incertidumbre (Monte Carlo)"},
-    {"key": "meta", "label": "Datos del manuscrito"},
     {"key": "advanced", "label": "Parámetros avanzados del modelo",
      "description": "Coeficientes de docs/MODELO.md. Los marcados «no verificado» son indicativos."},
 ]
@@ -842,16 +843,70 @@ GROUPS = [
 LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_worker_y", "discount_rate",
                 "transport_USD_tkm", "transport_fixed_USD_t", "ash_disposal_USD_t", "reagent_USD_kgCOD")
 PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t", "labor_workers")
-PROJECT_KEYS = ("feedstock.id", "location", "meta.title", "meta.authors", "meta.affiliation", "meta.location")
+PROJECT_KEYS = ("feedstock.id", "location")
+# Datos de planta que solo conoce el dueño de un proyecto real. Si el usuario no los cambia, el manuscrito los presenta
+# como SUPUESTOS de un caso de estudio (planta hipotética de referencia) con esta justificación y con escenarios de
+# escala y de horas de operación (report.py, sección 2.1 y Tabla de supuestos; pipeline.scale_scenarios).
+CASE_ASSUMPTIONS = {
+    "feed_kg_h": ("planta hipotética de referencia de escala comercial pequeña, dentro del intervalo de 312.5 a 2 500 kg/h "
+                  "de análisis tecnoeconómicos de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021); se analizan "
+                  "la mitad y el doble"),
+    "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, entre las "
+                      "8 000 h/año de los análisis de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021) y las "
+                      "8 760 h/año de uno de gasificación (Kamaruzaman et al., 2024); supone un acopio que desacopla la "
+                      "planta de la estacionalidad de la cosecha, y se analiza un escenario estacional de 4 000 h/año"),
+    "transport_km": "radio de acopio genérico de CIRCULA, convertido en distancia por carretera con la tortuosidad",
+    "biomass_USD_t": ("costo de acopio genérico de CIRCULA para un residuo sin mercado establecido, propagado con ±20 % "
+                      "en el Monte Carlo"),
+    "labor_workers": ("cuatro operadores en equivalentes a tiempo completo, uno por turno para la operación continua, "
+                      "como en Lucian y Fiori (2017) a 2 500 kg/h; González-Arias et al. (2021) emplean ocho a "
+                      "1 250 kg/h, de modo que el costo de personal es un límite inferior"),
+}
+# Escenarios de escala del caso de estudio: (etiqueta, factor sobre el caudal, horas de operación o None = las del caso).
+SCALE_SCENARIOS = (("Mitad del caudal", 0.5, None), ("Caso base", 1.0, None), ("Doble del caudal", 2.0, None),
+                   ("Estacional (4 000 h/año)", 1.0, 4000.0))
+# Escenario de escala acotado por el residuo disponible en la región (residuo, ubicación) → oferta anual tal como se
+# recibe. Se añade a SCALE_SCENARIOS solo cuando coinciden residuo y ubicación (pipeline.scale_scenarios). El caudal
+# resulta de repartir la oferta en las horas de operación del caso. Es un límite superior: supone que todo el café se
+# beneficia en seco y que toda la cascarilla se acopia (docs/entrenamiento/25_caso_estudio_cascarilla.md).
+REGIONAL_SUPPLY = {
+    ("coffee_husk", "EC"): {
+        "label": "Oferta de Manabí",
+        "t_y": 1150.0,
+        "text": ("acota el caudal por la cascarilla disponible en Manabí: 1 150 t de café en grano oro en 2024 (INEC, "
+                 "2025) por 1 t de cascarilla por tonelada de grano en el beneficio seco (Tsigkou et al., 2025); es un "
+                 "límite superior, porque supone que todo el café se beneficia en seco y que toda la cascarilla se "
+                 "acopia"),
+        "refs": ("INEC (Instituto Nacional de Estadística y Censos). (2025). *Encuesta de Superficie y Producción "
+                 "Agropecuaria Continua (ESPAC) 2024: Tabulados, T15. Superficie, producción y ventas de café (grano "
+                 "oro)*. INEC. https://www.ecuadorencifras.gob.ec/estadisticas-agropecuarias-2/",
+                 "Tsigkou, K., Demissie, B. A., Hashim, S., Ghofrani-Isfahani, P., Thomas, R., Mapinga, K. F., "
+                 "Kassahun, S. K., & Angelidaki, I. (2025). Coffee processing waste: Unlocking opportunities for "
+                 "sustainable development. *Renewable and Sustainable Energy Reviews, 210*, 115263. "
+                 "https://doi.org/10.1016/j.rser.2024.115263"),
+    },
+}
+
+
+def regional_supply(cfg):
+    """Oferta regional del residuo para la ubicación del caso, o None."""
+    return REGIONAL_SUPPLY.get(((cfg.get("feedstock") or {}).get("id"), cfg.get("location") or ""))
+
+
+OPTIONAL_KEYS = ("meta.location",)
+for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto declarado, no un valor «verificado»
+    PARAMS[_n].update(source="Supuesto del caso de estudio: " + _txt + ".", verified=False, status="assumption")
 
 
 def _kind(key):
     if key in PROJECT_KEYS:
         return "project"
+    if key in OPTIONAL_KEYS:
+        return "optional"
+    if any(key == CONFIG_PATHS[n] for n in PROJECT_PARAMS):
+        return "assumption"
     if key.startswith("feedstock."):
         return "feedstock"
-    if key in PROJECT_KEYS or any(key == CONFIG_PATHS[n] for n in PROJECT_PARAMS):
-        return "project"
     if key.startswith("lca.grid") or any(key == CONFIG_PATHS[n] for n in LOCAL_PARAMS):
         return "local"
     return "model"
@@ -881,6 +936,8 @@ def _build_fields():
                 "Carga la red eléctrica y los precios locales que tengan fuente en el catálogo.",
                 "Catálogo de ubicaciones",
                 options={"": "— Elija el país o región —", **{k: v["name"] for k, v in LOCATIONS.items()}}))
+    F.append(_f("meta.location", "feedstock", "Localidad (provincia, estado o ciudad; opcional)", "", "text", "",
+                "Aparece en el título propuesto, el Resumen y la Introducción junto al país elegido.", ""))
     prop_meta = [
         ("moisture_pct", "Humedad (b.h.)", "%", 0, 95), ("VM_pct", "Materia volátil (b.s.)", "%", 0, 100),
         ("FC_pct", "Carbono fijo (b.s.)", "%", 0, 100), ("ash_pct", "Cenizas (b.s.)", "%", 0, 100),
@@ -967,14 +1024,6 @@ def _build_fields():
                 "En la solución de compromiso.", "docs/MODELO.md §11", 50, 20000, 50))
     F.append(_f("uncertainty.default_pm", "uncertainty", "Variación ± por defecto", "fracción", "number", 0.15,
                 "Para parámetros inciertos sin ± propio.", "docs/MODELO.md §11", 0, 1, 0.01))
-    # --- meta ---
-    F.append(_f("meta.title", "meta", "Título del manuscrito", "", "text", "", "", ""))
-    F.append(_f("meta.authors", "meta", "Autores", "", "text", "", "", ""))
-    F.append(_f("meta.affiliation", "meta", "Afiliación", "", "text", "", "", ""))
-    F.append(_f("meta.location", "meta", "Localidad (provincia, estado o ciudad)", "", "text", "",
-                "Aparece en el Resumen y en la Introducción junto al país elegido.", ""))
-    F.append(_f("meta.dpi", "meta", "Resolución de las figuras", "dpi", "select", 300, "", "",
-                options={"300": "300", "600": "600"}))
     # --- avanzados: todo PARAMS que no tenga sección propia ---
     for name, pr in PARAMS.items():
         if name in CONFIG_PATHS or name in HIDDEN_PARAMS:

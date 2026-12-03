@@ -33,9 +33,29 @@ def test_docx(sess):
     from docx import Document
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
-    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 2.", "Figure 3.", "Figure 4.", "Figure 5."):
+    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Figure 1.", "Figure 2.", "Figure 3.",
+              "Figure 4.", "Figure 5."):
         assert k in texto
-    assert len(d.tables) == 4 and len(d.inline_shapes) == 5
+    assert len(d.tables) == 5 and len(d.inline_shapes) == 5
+    # los análogos citados en los supuestos del caso de estudio figuran en Referencias
+    for cita, ref in (("Lucian y Fiori, 2017", "Lucian, M., & Fiori, L. (2017)"),
+                      ("González-Arias et al., 2021", "González-Arias, J., Baena-Moreno"),
+                      ("Kamaruzaman et al., 2024", "Kamaruzaman, N., Kansha")):
+        assert cita in texto and ref in texto
+    # portada: título propuesto, autores marcadores y fijos (penúltima y último), afiliaciones y correspondencia
+    from circula import report
+    assert d.paragraphs[0].text == report.proposed_title(sess.R) == sess.R["text"]["title"]
+    autores = d.paragraphs[1].text
+    assert autores.startswith("Autor 1") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4*" in autores
+    assert "Universidad Bernardo O’Higgins" in texto and "carlos.salas@utm.edu.ec" in texto
+    assert "* Autor de correspondencia" in texto and "Carlos Alfredo Salas-Macías" in texto
+    assert "[Autores]" not in texto and "[Afiliación]" not in texto
+    # caso de estudio: supuestos declarados en 2.1 y escenarios de escala en 3.7
+    assert "planta hipotética de referencia" in texto and "3.7 Sensibilidad a la escala" in texto
+    esc = {r["label"]: r for r in sess.R["scale"]}
+    assert esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"] > esc["Doble del caudal"]["LCC"]
+    assert esc["Estacional (4 000 h/año)"]["LCC"] > esc["Caso base"]["LCC"]
+    assert esc["Doble del caudal"]["GWP"] == pytest.approx(esc["Caso base"]["GWP"])
     # palabras clave e indicaciones generadas con el residuo de la corrida
     kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
     assert "completar" not in kw and "carbonización hidrotermal" in kw
@@ -204,7 +224,11 @@ def test_ubicacion_red_precios_y_etiquetas(monkeypatch):
     """La ubicación fija la red y los precios con fuente, salvo que el usuario los dé; cada campo lleva su tipo."""
     from circula import catalog
     kinds = {f["key"]: f["kind"] for f in catalog.FIELDS}
-    assert kinds["location"] == kinds["feedstock.id"] == kinds["process.feed_kg_h"] == "project"
+    assert kinds["location"] == kinds["feedstock.id"] == "project" and kinds["meta.location"] == "optional"
+    assert {kinds[catalog.CONFIG_PATHS[k]] for k in catalog.CASE_ASSUMPTIONS} == {"assumption"}
+    assert all(catalog.PARAMS[k]["status"] == "assumption" for k in catalog.CASE_ASSUMPTIONS)
+    assert not {"meta.title", "meta.authors", "meta.affiliation", "meta.dpi"} & set(kinds)
+    assert "meta" not in {g["key"] for g in catalog.GROUPS}
     assert kinds["lcca.electricity_USD_kWh"] == kinds["lca.grid"] == "local"
     assert kinds["feedstock.overrides.C_pct"] == "feedstock" and kinds["params.y0"] == "model"
     assert all(g is None or g in catalog.GRIDS for g in (v["grid"] for v in catalog.LOCATIONS.values()))
@@ -243,7 +267,7 @@ def test_precios_ecuador():
     W = 12 * 482
     assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72
     lc = pipeline.merge_config({"location": "EC"})["lcca"]
-    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
+    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 4.0
     assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
     # Galápagos: remuneración × IPCEG 2025-2026 (1.8777; LOREG, Disposición General Cuarta), décima cuarta sin ajuste
     Wg = 12 * 482 * 1.8777
@@ -345,4 +369,25 @@ def test_mano_de_obra_migracion():
     assert "labor_USD_y" not in lc
     assert lc["labor_workers"] * lc["labor_USD_worker_y"] == 90000.0
     d = pipeline.merge_config({})["lcca"]
-    assert d["labor_workers"] * d["labor_USD_worker_y"] == 60000.0
+    assert d["labor_workers"] * d["labor_USD_worker_y"] == 80000.0
+
+
+def test_escenario_regional_cascarilla_manabi():
+    """Cascarilla de café en Ecuador: escenario de escala acotado por la oferta de Manabí (INEC × 1 t/t de grano)."""
+    from docx import Document
+    from circula import catalog
+    cfg = json.loads(json.dumps(CFG))
+    cfg.update(location="EC", feedstock={"id": "coffee_husk"})
+    s = pipeline.Session()
+    s.run(cfg)
+    esc = {r["label"]: r for r in s.R["scale"]}
+    reg = esc["Oferta de Manabí"]
+    h = esc["Caso base"]["operating_h_y"]
+    assert reg["t_y"] == 1150.0 and reg["feed_kg_h"] == pytest.approx(1150.0 * 1000 / h)
+    assert reg["LCC"] > esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"]
+    texto = "\n".join(p.text for p in Document(io.BytesIO(s.report_docx())).paragraphs)
+    assert "«oferta de Manabí» (1 150 t/año, 145 kg/h)" in texto and "Tsigkou et al., 2025" in texto
+    assert "Tsigkou, K., Demissie" in texto and "Encuesta de Superficie y Producción" in texto
+    # sin ubicación, o con otro residuo, no hay escenario regional
+    assert catalog.regional_supply({"feedstock": {"id": "coffee_husk"}}) is None
+    assert catalog.regional_supply({"feedstock": {"id": "rice_husk"}, "location": "EC"}) is None
