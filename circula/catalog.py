@@ -515,7 +515,7 @@ GRIDS = {
     # GWP oficial. AP, EP, smog y PM: calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md,
     # docs/entrenamiento/red_ecuador_traci.py; GRID_CALCULATED_PROPS). ECOTOX y ODP siguen indicativos y pendientes.
     "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
-                1.378e-3, 4.402e-5, 2.104e-2, 1.403e-4,
+                1.378e-3, 4.402e-5, 2.104e-2, 1.199e-4,
                 0.50 * 0.1113 / 0.19,
                 0.1113 * 3.95e-8 / 0.351,
                 ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP, smog y PM: calculados con datos "

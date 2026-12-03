@@ -299,10 +299,17 @@ def test_precios_ecuador():
     rec = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rec)
     total = rec.compute()["total"]
+    # los factores TRACI copiados en el script son los del catálogo
+    tc = catalog.TRACI
+    assert rec.TRACI["AP"] == {k: tc["AP"]["cf"][k] for k in ("SO2", "NOx")}
+    assert rec.TRACI["EP"]["NOx"] == tc["EP"]["cf"]["NOx"]
+    assert abs(rec.TRACI["EP"]["PO4_water"] - tc["EP"]["cf"]["P_water"] * rec.P_IN_PO4) < 1e-12
+    assert rec.TRACI["SMOG"] == {k: tc["SMOG"]["cf"][k] for k in ("NOx", "CO")}
+    assert rec.TRACI["PM"] == {"PM": tc["PM"]["cf"]["PM2.5"], **{k: tc["PM"]["cf"][k] for k in ("SO2", "NOx", "CO")}}
     for prop, cat in rec.EC_CALCULATED.items():
         assert g[prop] == float(f"{total[cat]:.4g}"), prop
     assert (g["AP_kgSO2eq_kWh"], g["EP_kgNeq_kWh"], g["SMOG_kgO3eq_kWh"], g["PM_kgPM25eq_kWh"]) == (
-        1.378e-3, 4.402e-5, 2.104e-2, 1.403e-4)
+        1.378e-3, 4.402e-5, 2.104e-2, 1.199e-4)
     calc = catalog.GRID_CALCULATED_PROPS["EC"]
     assert set(calc) == set(rec.EC_CALCULATED) and len(calc) == 4
     assert not set(calc) & set(catalog.GRID_VERIFIED_PROPS["EC"])

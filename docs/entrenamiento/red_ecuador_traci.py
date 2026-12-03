@@ -14,8 +14,9 @@ Método
    (cota superior: la tabla no separa fracciones).
 3. Cadena de suministro (extracción, refinación y transporte del combustible, construcción): factor de ciclo de
    vida por tecnología = resultado de ciclo de vida CML-IA de la Tabla 4 / mismas emisiones directas
-   caracterizadas con CML-IA baseline (AP: SO2 1.2, NOx 0.5; EP: NOx 0.13, PO4 1). Smog y PM usan el factor
-   de AP (mismos precursores de combustión).
+   caracterizadas con CML-IA baseline (AP: SO2 1.2, NOx 0.5; EP: NOx 0.13, PO4 1). Smog y la parte secundaria
+   del PM (SO2, NOx, CO) usan el factor de AP (mismos precursores de combustión); el PM primario de chimenea no
+   se multiplica (el factor de AP sale solo de SO2 y NOx).
 4. Ponderación con la producción bruta 2025 del S.N.I. por tecnología (ARCONEL, Estadística del Sector Eléctrico
    Ecuatoriano 2025, Tabla 4): MCI -> FO-ICE; turbovapor -> FO-SP; turbogás -> NG-GT en la fracción de gas
    natural (CENACE, Informe Anual 2025, Fig. 1.7: 486.24 GWh) y D-GT en el resto.
@@ -80,14 +81,16 @@ def compute():
         k_ap = LC_CML[t]["AP"] / _char(em, CML_AP)
         k_ep = LC_CML[t]["EP"] / _char(em, CML_EP)
         k = {"AP": k_ap, "EP": k_ep, "SMOG": k_ap, "PM": k_ap}
+        pm_primary = TRACI["PM"]["PM"] * em["PM"]   # el PM primario no lleva el factor de ciclo de vida
         out["lc_factor"][t] = {"AP": k_ap, "EP": k_ep}
         w = GEN_TECH[t] / TOTAL_SNI
         out["by_tech"][t] = {"share": w}
         for c, cf in TRACI.items():
             d = _char(em, cf)
-            out["by_tech"][t][c] = d * k[c]
+            lc = (pm_primary + (d - pm_primary) * k[c]) if c == "PM" else d * k[c]
+            out["by_tech"][t][c] = lc
             thermal_direct[c] += w * d
-            thermal[c] += w * d * k[c]
+            thermal[c] += w * lc
         for c in thermal_cml:
             thermal_cml[c] += w * LC_CML[t][c]
     h = GEN_SNI["hidraulica"] / TOTAL_SNI

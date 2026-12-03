@@ -217,7 +217,7 @@ Galápagos se leyó directamente del CSV del INEC y la Tabla 2 de Ramirez et al.
 | OIT, nota técnica sobre la afiliación de independientes (Vinueza, c. 2021) | Independientes: 17.60 % (C.D. 515); nada sobre relación de dependencia | Ninguno |
 | Código Orgánico Monetario y Financiero, Libro I (Lexis, reforma 2022; los dos archivos son idénticos) | Las tasas de interés las fija la Junta de Política y Regulación (arts. 130-131); ninguna cifra ni tasa de descuento | Ninguno |
 | Decreto Ejecutivo 308 (26-jun-2024), Reglamento Codificado de Regulación de Precios de Derivados de Hidrocarburos (PDF escaneado) | Gas natural: doméstico 0.50 y comercial 1.786087 USD/MMBTU; para la industria y los demás segmentos el precio lo fija cada actor (art. 9.3). Derivados para la industria, igual (art. 4.1). Diésel para generación eléctrica 0.8042 USD/gal; fuel oil 4 para generación 0.48-0.62 USD/gal; nada propio de Galápagos | Confirma que el gas natural industrial no tiene precio regulado: se mantiene el precio en terminal de EP Petroecuador |
-| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos** |
+| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos**; el AP queda sustituido por el cálculo de la nota 26 |
 | Ramirez, Rivela, Boero y Melendres (2019), *Energy Policy* 125:467-477 | Inventario y caracterización por tecnología fósil (FO-SP, FO-ICE, NG-GT, D-GT); p. ej. AP 1.31e-2 kg SO2-eq/kWh con fuel oil en turbina de vapor | Contraste |
 | Ramirez et al. (2020), *Renew. Sustain. Energy Rev.* 134:110373 | Las mismas tecnologías más la hidroelectricidad (GWP 3.14-8.38 g CO2-eq/kWh); el impacto del mix por año solo está en figuras | Contraste |
 | Lazo-Vásquez, Urbina y Rivela (2021), *Rev. Virtual Quím.*, ACV de Agoyán y Paute | Hidroelectricidad de embalse y de pasada | Contraste |
@@ -236,6 +236,8 @@ explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025
 4.1e-4) y ODP = 1.25e-8 kg CFC-11-eq/kWh (antes 2.3e-9). Son indicativos: suponen que la mezcla de tecnologías fósiles
 de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
 siguen genéricos. En Galápagos (diésel en motores) se tratan aparte en la quinta entrega.
+**Sustituido para AP, EP, smog y PM** (2026-12-03): ahora se calculan con datos publicados en
+`docs/entrenamiento/26_red_ecuador_traci.md`; el ODP sigue con esta razón.
 
 ## Cuarta entrega: flete marítimo a Galápagos, inventario nacional y ACV de la electricidad (añadido el 2026-12-03)
 
