@@ -317,6 +317,18 @@ para un salario mínimo) y el acuerdo del IMSS da la UMA 2026 (117.31 MXN/día).
 diciembre de 2025) y las demás cuotas con su artículo de la Ley del Seguro Social (enfermedad y maternidad, invalidez y
 vida, guarderías, riesgo de trabajo), el 5 % del INFONAVIT y las prestaciones de la Ley Federal del Trabajo.
 
+## Sexta entrega: anexo del Acuerdo 002-2010, NIC 19 y normas monetarias (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Acuerdo Interministerial 002-2010, texto completo con el anexo (Registro Oficial 365, 18-ene-2011) | Normas de inclusión de proyectos en los planes de inversión. El numeral 4.2.4 pide VAN y TIR, y el 4.2.5 dice que esos indicadores «son referenciales y su utilización dependerá de la metodología»; el esquema de programas (cap. 14) pide VANf, TIRf, VANe y TIRe | Ninguno: el anexo tampoco fija la tasa |
+| NIC 19, Beneficios a los empleados (IASB, versión 2010) | Párr. 78: la tasa de descuento de las obligaciones por beneficios se toma de los bonos empresariales de alta calidad (o de los bonos del gobierno donde no haya mercado) | Ninguno: es una tasa contable para pasivos laborales, no una tasa social para evaluar proyectos |
+| Resolución JPRM-2022-020-M de la Junta de Política y Regulación Monetaria (RO Suplemento 138, 31-ago-2022, reformada a 2024-05-06) | Sistema de pagos, depósito de valores, calificación de activos de riesgo, cheques | Ninguno |
+| SEPS, nota técnica de la norma de riesgo de mercado (Resolución SEPS-IGT-IGS-INSESF-INR-INGINT-2023-0034) | Para los reportes de sensibilidad descuenta con la tasa activa o pasiva referencial del BCE de la semana de corte | Ninguno: tasa de mercado de corto plazo, no social |
+
+La tasa de descuento de Ecuador sigue en 12 %, indicativa. Con el anexo completo ya se puede descartar que el Acuerdo
+002-2010 sea el acto que la fija.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
@@ -324,8 +336,8 @@ vida, guarderías, riesgo de trabajo), el 5 % del INFONAVIT y las prestaciones d
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
 - Galápagos: agua por isla; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
   de cada isla, para pasar las cenizas de indicativas a verificadas.
-- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el anexo del Acuerdo
-  002-2010 o la norma vigente).
+- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el Acuerdo 002-2010,
+  ya completo, no la fija; podría estar en una norma técnica posterior o en la guía de dictamen de prioridad).
 - México: salario mínimo 2026 (DOF), cuotas del IMSS por artículo, INFONAVIT y prestaciones de ley; agua.
 - Red: un ACV del mix reciente con TRACI, o con EP, smog y PM en unidades convertibles; para Galápagos, las emisiones
   medidas de sus motores diésel (auditorías ambientales de ELECGALÁPAGOS).
