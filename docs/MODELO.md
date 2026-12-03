@@ -251,8 +251,11 @@ las demás categorías. La sensibilidad global usa el ρ de Spearman de cada par
 - Electricidad auxiliar `e_aux_kWh_t` por tonelada seca igual que en la ruta HTC (manejo, molienda, alimentación).
 - Sin variables de decisión (punto fijo). Monte Carlo con las mismas muestras que el compromiso HTC (números
   aleatorios comunes); `p_htc_better[k]` = fracción de pares factibles en que el HTC da menos.
-- Curva por humedad (10-90 %, cada 5 %): misma composición seca y mismo caudal de sólidos secos que el caso; el HTC
-  en las variables de decisión del compromiso, sin reoptimizar. Cruce por interpolación lineal.
+- Curva por humedad (10-90 %, cada 5 % para la figura): misma composición seca y mismo caudal de sólidos secos que el
+  caso; el HTC en las variables de decisión del compromiso, sin reoptimizar. Cruces: cambios de signo en una malla de
+  1 %, refinados por bisección, todos con su dirección; intervalo del 95 % repitiendo el cálculo en cada simulación de
+  Monte Carlo. Se informa también la humedad desde la que la ruta directa necesita calor externo.
+- La electricidad auxiliar de la ruta directa se asigna a la etapa de gasificación.
 - Limitaciones: la eficiencia de gas frío de la biomasa sin tratar es CGE₀, sin validar todavía con datos
   publicados de gasificación directa del mismo residuo; no se modela el desaguado mecánico previo ni la
   peletización; la química de cenizas (aglomeración y escorificación por K) queda fuera de la 1.0.
