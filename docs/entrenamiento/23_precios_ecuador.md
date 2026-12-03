@@ -10,7 +10,7 @@ las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios s
 | EP Petroecuador, *Precios de venta en terminal*, 12-abr a 11-may-2026 | Precios de combustibles por sector, con 15 % de IVA | `natural_gas_USD_MJ` de Ecuador continental |
 | Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | No se carga: `labor_USD_y` es el costo laboral total de la planta y depende del número de trabajadores |
 | Decreto Ejecutivo 531 (11-nov-2026) | Ajuste del mecanismo de precios del diésel premium y las gasolinas del segmento automotriz (α = 0.017; umbral de 40 %) | Ninguno: no fija precios industriales |
-| SIPP, *Guía general de procesos para proyectos APP* | Remite la tasa social de descuento a la SIPP o al ente rector de la planificación (p. 37), sin valor | `discount_rate` sigue genérico |
+| SIPP, *Guía general de procesos para proyectos APP* | Remite la tasa social de descuento a la SIPP o al ente rector de la planificación (p. 37), sin valor | Ninguno (véase «Tasa de descuento») |
 
 ## Electricidad
 
@@ -51,9 +51,24 @@ Alto (El Oro); en el resto del país la alternativa realista es GLP industrial (
 diésel 2 industrial (4.352353 USD/galón con IVA), que CIRCULA aún no modela como fuente de calor externo. En
 Galápagos no se carga gas natural.
 
+## Tasa de descuento: 12 %, indicativa (añadida el 2026-12-03)
+
+No se encontró la norma oficial de la Secretaría Nacional de Planificación que fije la tasa social de descuento. El
+valor se toma de Castillo y Zhangallimbay (2021, *Revista de la CEPAL* 134, pp. 77-98). Según ese artículo, la
+SENPLADES evalúa unos 140 proyectos públicos al año con una tasa administrativa fija de 12 % (pp. 77 y 79), igual a
+la del BID y el Banco Mundial (10-12 %).
+
+Se carga en Ecuador continental y en Galápagos como **dato indicativo**: la etiqueta pide revisarlo, porque la
+fuente es un artículo arbitrado y no la norma. Los autores consideran que el 12 % no tiene fundamento en las
+preferencias sociales. Con un descuento decreciente proponen 11 % para los años 1 a 5 y 4 % para los años 6 a 20; la
+tasa constante equivalente es 5.91 %. Para un análisis de sensibilidad conviene probar entre 6 % y 12 %. Sube del 8 %
+genérico al 12 %, de modo que el CAPEX anualizado de Ecuador aumenta.
+
+La Resolución IESS-DG-2026-0090-R (20-jul-2026) que subió el usuario aprueba el manual de responsabilidad patronal
+del IESS. No trae los porcentajes de aporte patronal, así que no sirve para la mano de obra.
+
 ## Pendiente
 
 - Costo laboral: requiere el número de trabajadores y los aportes patronales (IESS, décimo tercero y cuarto, fondo de
   reserva; Código del Trabajo y Ley de Seguridad Social, no recibidos).
-- Tasa social de descuento: la guía APP no da valor.
 - Agua industrial: tarifas municipales (cada GAD), no recibidas.
