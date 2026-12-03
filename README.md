@@ -164,7 +164,6 @@ git push origin v0.1.0
 
 ## Documentación
 
-- [docs/PLAN.md](docs/PLAN.md): plan del proyecto (revisado).
 - [docs/MODELO.md](docs/MODELO.md): ecuaciones y supuestos del Módulo 1.
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): arquitectura y contrato interno.
 - [docs/CASOS.md](docs/CASOS.md): casos de validación frente a estudios publicados (tres).
