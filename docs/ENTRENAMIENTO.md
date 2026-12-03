@@ -79,6 +79,8 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
    da la DQO tratada, así que no hay evidencia sólida para modificar e_tr.
 6. **Humedad de la torta.** El modelo (0.510) coincide con Urbanowska (0.513). Sin cambio.
 
+Nota aparte, sin relación con los ajustes del proceso: la red de Ecuador continental tiene AP, EP, smog y PM «calculados con datos publicados» (estado nuevo, entre «verificado» e «indicativo»); método y límites en [entrenamiento/26_red_ecuador_traci.md](entrenamiento/26_red_ecuador_traci.md).
+
 ## 3. Las cuatro verificaciones
 
 1. **Balances de masa y energía (meta: MAPE < 10 %).** Se informan POR SEPARADO: (i) la validación cruzada de la ED

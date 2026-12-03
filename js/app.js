@@ -205,7 +205,7 @@ function refValue(f) {
   const lp = locPrice(loc, f);
   return lp ? lp.value : defaultOf(f);
 }
-const TAGS = { ok: "Catálogo verificado", local: "Dato local: revise", todo: "Complete: dato de su proyecto",
+const TAGS = { ok: "Catálogo verificado", calc: "Calculado con datos publicados", local: "Dato local: revise", todo: "Complete: dato de su proyecto",
   assume: "Supuesto del caso de estudio", edited: "Editado por usted", model: "Modelo", case: "Del caso de validación" };
 function tagFor(f, edited) {
   const cat = state.catalog, v = readFieldValue(f);
@@ -225,7 +225,12 @@ function tagFor(f, edited) {
   if (f.kind === "local") {
     const loc = curLoc(), gid = valOf("lca.grid"), gv = (cat.grid_verified_props || {})[gid] || [];
     if (f.key === "lca.grid") return loc && loc.grid === v && gv.length ? ["ok", "Red del país elegido"] : ["local", TAGS.local];
-    if (f.key.startsWith(GOVR)) return (cat.grids[gid] || {}).verified || gv.includes(f.key.slice(GOVR.length)) ? ["ok", TAGS.ok] : ["local", TAGS.local];
+    if (f.key.startsWith(GOVR)) {
+      const gp = f.key.slice(GOVR.length);
+      if ((cat.grids[gid] || {}).verified || gv.includes(gp)) return ["ok", TAGS.ok];
+      if (((cat.grid_calculated_props || {})[gid] || []).includes(gp)) return ["calc", TAGS.calc];   // calculado con datos publicados: no cuenta como por revisar
+      return ["local", TAGS.local];
+    }
     const lp = locPrice(loc, f);
     return lp && lp.verified && same(v, lp.value) ? ["ok", TAGS.ok] : ["local", TAGS.local];
   }
@@ -247,7 +252,7 @@ function renderTodo() {
     (document.querySelector("#form .field .ktag.assume")
       ? `<br><span class="hint">Los datos de planta que no cambie se tratan como supuestos de un caso de estudio (planta hipotética de referencia): el manuscrito los declara en una tabla y analiza la escala y las horas de operación.</span>` : "") +
     (nLocal ? `<br><span class="hint">${nLocal} valores locales o del catálogo sin fuente verificada para su país: revíselos (etiqueta naranja).</span>` : "") +
-    `<div class="legend">${[["ok", "ok"], ["local", "local"], ["req", "todo"], ["assume", "assume"], ["edited", "edited"], ["model", "model"]].map(([c, k]) => `<span class="ktag ${c}">${TAGS[k]}</span>`).join(" ")}</div>`;
+    `<div class="legend">${[["ok", "ok"], ["calc", "calc"], ["local", "local"], ["req", "todo"], ["assume", "assume"], ["edited", "edited"], ["model", "model"]].map(([c, k]) => `<span class="ktag ${c}">${TAGS[k]}</span>`).join(" ")}</div>`;
   for (const det of document.querySelectorAll("#form details.group")) {   // recuento visible con el grupo cerrado
     let sum = det.querySelector("summary .gcount");
     if (!sum) { sum = document.createElement("span"); sum.className = "gcount"; det.querySelector("summary").appendChild(sum); }

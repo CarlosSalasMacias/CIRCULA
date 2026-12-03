@@ -217,7 +217,7 @@ Galápagos se leyó directamente del CSV del INEC y la Tabla 2 de Ramirez et al.
 | OIT, nota técnica sobre la afiliación de independientes (Vinueza, c. 2021) | Independientes: 17.60 % (C.D. 515); nada sobre relación de dependencia | Ninguno |
 | Código Orgánico Monetario y Financiero, Libro I (Lexis, reforma 2022; los dos archivos son idénticos) | Las tasas de interés las fija la Junta de Política y Regulación (arts. 130-131); ninguna cifra ni tasa de descuento | Ninguno |
 | Decreto Ejecutivo 308 (26-jun-2024), Reglamento Codificado de Regulación de Precios de Derivados de Hidrocarburos (PDF escaneado) | Gas natural: doméstico 0.50 y comercial 1.786087 USD/MMBTU; para la industria y los demás segmentos el precio lo fija cada actor (art. 9.3). Derivados para la industria, igual (art. 4.1). Diésel para generación eléctrica 0.8042 USD/gal; fuel oil 4 para generación 0.48-0.62 USD/gal; nada propio de Galápagos | Confirma que el gas natural industrial no tiene precio regulado: se mantiene el precio en terminal de EP Petroecuador |
-| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos** |
+| Ramirez, Rivela, Boero, Melendres y Espinoza (2015), LCA of the electricity network in Ecuador (CILCA 2015) | 1 kWh distribuido en 2012 (CML-IA): GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq, POCP 1.48e-4 kg C2H4-eq, AP 4.69e-3 kg SO2-eq, EP 5.00e-4 kg PO4-eq; la parte fósil aporta más del 98 % del GWP, AP y ODP | AP y ODP de la red de Ecuador continental, **indicativos**; el AP queda sustituido por el cálculo de la nota 26 |
 | Ramirez, Rivela, Boero y Melendres (2019), *Energy Policy* 125:467-477 | Inventario y caracterización por tecnología fósil (FO-SP, FO-ICE, NG-GT, D-GT); p. ej. AP 1.31e-2 kg SO2-eq/kWh con fuel oil en turbina de vapor | Contraste |
 | Ramirez et al. (2020), *Renew. Sustain. Energy Rev.* 134:110373 | Las mismas tecnologías más la hidroelectricidad (GWP 3.14-8.38 g CO2-eq/kWh); el impacto del mix por año solo está en figuras | Contraste |
 | Lazo-Vásquez, Urbina y Rivela (2021), *Rev. Virtual Quím.*, ACV de Agoyán y Paute | Hidroelectricidad de embalse y de pasada | Contraste |
@@ -236,6 +236,8 @@ explica más del 98 % de las tres categorías, se escalan al GWP oficial de 2025
 4.1e-4) y ODP = 1.25e-8 kg CFC-11-eq/kWh (antes 2.3e-9). Son indicativos: suponen que la mezcla de tecnologías fósiles
 de 2025 se parece a la de 2012 y la caracterización de AP en CML y TRACI no es idéntica. EP, smog, PM y ecotoxicidad
 siguen genéricos. En Galápagos (diésel en motores) se tratan aparte en la quinta entrega.
+**Sustituido para AP, EP, smog y PM** (2026-12-03): ahora se calculan con datos publicados en
+`docs/entrenamiento/26_red_ecuador_traci.md`; el ODP sigue con esta razón.
 
 ## Cuarta entrega: flete marítimo a Galápagos, inventario nacional y ACV de la electricidad (añadido el 2026-12-03)
 
@@ -363,3 +365,35 @@ islas siguen indicativas.
 - México: salario mínimo 2026 (DOF), cuotas del IMSS por artículo, INFONAVIT y prestaciones de ley; agua.
 - Red: un ACV del mix reciente con TRACI, o con EP, smog y PM en unidades convertibles; para Galápagos, las emisiones
   medidas de sus motores diésel (auditorías ambientales de ELECGALÁPAGOS).
+
+## Búsqueda de fuentes TRACI para la red de Ecuador (2026-12-03)
+
+Objetivo: quitar la marca «Dato local: revise» de las categorías de la red de Ecuador continental distintas del GWP.
+Se buscó por tres vías; las referencias marcadas «sin verificar» solo se vieron en resúmenes de buscadores.
+
+1. **ACV publicado de la red con TRACI: no existe** en lo encontrado. Todos los ACV del mix ecuatoriano usan CML-IA
+   (Ramirez et al., 2015, 2019, 2020), ReCiPe (Arcentales et al., 2023, por km) o GEMIS (Ayala-Chauvin et al., 2021).
+   El único trabajo ecuatoriano con TRACI 2.1 que apareció es un ACV de cacao (Torres Castillo et al., 2025, Ciencia
+   UNEMI), no de electricidad. Sin abrir: tesis EPN CD-6231 (ACV de Agoyán y Paute), porque el proxy bloquea el
+   repositorio.
+2. **ecoinvent:** no se pudo confirmar que tenga un conjunto de datos con geografía EC (Roibás et al., 2016, J. Clean.
+   Prod., escriben que no lo tenía; versión no declarada). TRACI 2.1 figura entre los métodos de ecoinvent 3.10 y
+   3.10.1 (informe de implementación, sin verificar). La licencia educativa gratuita es solo para países de renta baja
+   y media-baja; Ecuador y Chile probablemente no califican (sin verificar). No hay valores públicos.
+3. **Cálculo propio:** el obstáculo no es el método sino el inventario. Ningún estudio tabula las siete categorías
+   TRACI por tecnología para el trópico (solo FV en EE. UU. y Canadá). La vía viable es caracterizar con los factores
+   TRACI del catálogo (ya verificados) el inventario por kWh de cada tecnología ecuatoriana de Ramirez et al. (2019,
+   Energy Policy 125:467-477; 2020, RSER 134:110373), ponderado con la generación de 2025 por tecnología de CENACE o
+   ARCONEL. El resultado tendría estado «calculado con datos publicados», no «verificado».
+
+Contraste de GWP de la hidroelectricidad, a resolver antes de calcular: Ramirez et al. (2020) dan 3.14 (pasada) y
+8.38 g CO2-eq/kWh (embalse); Briones-Hidrovo et al. (2017, Renewable Energy; sin verificar) dan 547 kg CO2-eq/MWh para
+un embalse ecuatoriano al incluir el metano del embalse. El factor oficial del S.N.I. es de combustión y no incluye
+ese metano.
+
+Documentos pedidos al investigador: material suplementario de Ramirez et al. (2019) y apéndice A de Ramirez et al.
+(2020), con el inventario por kWh; generación por tecnología de 2025 (Informe Anual CENACE 2025 o Estadística Anual y
+Multianual del Sector Eléctrico 2025); Briones-Hidrovo et al. (2017); tesis EPN CD-6231.
+
+Resultado de la vía 3: AP, EP, smog y PM de la red EC calculados con datos publicados; método, cifras y limitaciones en
+[26_red_ecuador_traci.md](26_red_ecuador_traci.md).

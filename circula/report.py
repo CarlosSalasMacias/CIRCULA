@@ -275,6 +275,9 @@ PENDING = "Pending verification"
 USER = "Set by the user in this run"
 TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was checked against the cited primary "
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
+               "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
+               "official statistics with a documented, reproducible method, but no primary source reports the value "
+               "itself; "
                "«Literature, secondary source» means it comes from a review or compilation; «Pending verification» "
                "means it is an indicative value whose source has not been checked yet and must be treated as an "
                "assumption.")
@@ -308,10 +311,16 @@ def _vmark(v):
     return "Verified, primary source" if v else PENDING
 
 
+def _gmark(verified, calculated):
+    """Estado de una propiedad de la red: verificada, calculada con datos publicados o pendiente."""
+    return "Verified, primary source" if verified else ("Calculated from published data" if calculated else PENDING)
+
+
 def _smark(status):
     """Estado de un parámetro de catalog.PARAMS para la columna «Source status» de la Table 2."""
     return {"verified": "Verified, primary source", "calibrated": "Calibrated with published data",
-            "literature": "Literature, secondary source", "assumption": "Case-study assumption"}.get(status, PENDING)
+            "literature": "Literature, secondary source", "assumption": "Case-study assumption",
+            "calculated": "Calculated from published data"}.get(status, PENDING)
 
 
 def make_tables(R):
@@ -376,11 +385,12 @@ def make_tables(R):
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
+    gc = catalog.GRID_CALCULATED_PROPS.get(gid, [])
     for prop, cat in catalog.GRID_PROP_TO_CAT.items():
         ci = catalog.CATEGORY_INFO[cat]
         rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
                      _src(R, f"lca.grid_overrides.{prop}", g["source"]),
-                     _vmark(prop in gv or g.get("verified", False))])
+                     _gmark(prop in gv or g.get("verified", False), prop in gc)])
     for cat in catalog.CATEGORIES:
         info = catalog.TRACI[cat]
         if info["cf"]:
