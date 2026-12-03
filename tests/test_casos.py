@@ -115,15 +115,15 @@ def test_cada_caso_corre_y_produce_la_tabla_de_validacion(cid, tmp_path):
             assert r["circula"] == pytest.approx(comp["GWP_h"])
     assert "table5_validation" in out["tables"] and len(out["tables"]["table5_validation"]["rows"]) == len(v["rows"])
     assert out["case_id"] == cid and out["case_modified"] is False
-    # borrador: la validación va en la Tabla S2 del material suplementario, no en el texto principal
+    # borrador: la validación va en la Tabla S3 del material suplementario, no en el texto principal
     d = Document(io.BytesIO(S.report_docx()))
     parrafos = [p.text for p in d.paragraphs]
     assert not any(t.strip().startswith(("3.7", "2.12 Reproducibilidad", "Anexo A")) for t in parrafos)
-    assert "Tabla S2" in "\n".join(parrafos)
+    assert "Tabla S3" in "\n".join(parrafos)
     sup = Document(io.BytesIO(S.supplementary_docx()))
     sp = [p.text for p in sup.paragraphs]
-    assert "Table S2." in "\n".join(sp) and "Comparison with published results" in "\n".join(sp)
-    assert f"S2. Validación del modelo frente a {case['short']}" in sp and len(sup.tables) == 2
+    assert "Table S3." in "\n".join(sp) and "Comparison with published results" in "\n".join(sp)
+    assert f"S3. Validación del modelo frente a {case['short']}" in sp and len(sup.tables) == 3
     texto = "\n".join(parrafos + sp)
     assert case["citation"].split("*")[0] in texto.replace("*", "") or case["doi"] in texto
     assert all(note[:40] in texto for note in case["scope_notes"])
@@ -191,8 +191,8 @@ def test_sin_caso_no_hay_validacion_ni_table5():
     assert out["validation"] is None and out["case_id"] is None and "table5_validation" not in out["tables"]
     parrafos = [p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs]
     texto = "\n".join(parrafos)
-    # sin caso no hay Tabla S2
-    assert "Tabla S2" not in texto and len(Document(io.BytesIO(S.supplementary_docx())).tables) == 1
+    # sin caso no hay Tabla S3 (validación); sí S1 y S2 (ecuaciones)
+    assert "Tabla S3" not in texto and len(Document(io.BytesIO(S.supplementary_docx())).tables) == 2
     assert S.results()["case_id"] is None and S.results()["case_modified"] is False
 
 

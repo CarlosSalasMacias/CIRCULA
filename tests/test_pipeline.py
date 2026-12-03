@@ -46,7 +46,11 @@ def test_docx(sess):
     from circula import report
     assert d.paragraphs[0].text == report.proposed_title(sess.R) == sess.R["text"]["title"]
     autores = d.paragraphs[1].text
-    assert autores.startswith("Autor 1") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4*" in autores
+    assert autores.startswith("Autor 1") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4,2*" in autores
+    # el título propuesto va en inglés; la UBO es la segunda afiliación de Carlos Salas-Macías (comparte el n.º 2)
+    assert d.paragraphs[0].text.startswith("Valorization of ") and "hydrothermal carbonization" in d.paragraphs[0].text
+    _, affs = report.title_page_data()
+    assert len(affs) == 4 and affs[1].startswith("Centro de Investigación y Desarrollo en Ciencias de la Ingeniería-CIDCI")
     assert "Universidad Bernardo O’Higgins" in texto and "carlos.salas@utm.edu.ec" in texto
     assert "* Autor de correspondencia" in texto and "Carlos Alfredo Salas-Macías" in texto
     assert "[Autores]" not in texto and "[Afiliación]" not in texto
@@ -74,7 +78,7 @@ def test_docx(sess):
     assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto
     sup = Document(io.BytesIO(sess.supplementary_docx()))
     st = "\n".join(p.text for p in sup.paragraphs)
-    assert "Table S1." in st and len(sup.tables) == 1 and len(sup.tables[0].rows) > 80
+    assert "Table S1." in st and len(sup.tables) == 2 and len(sup.tables[0].rows) > 80
     assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
     # los pendientes se resaltan en amarillo
     from docx.enum.text import WD_COLOR_INDEX
@@ -391,3 +395,25 @@ def test_escenario_regional_cascarilla_manabi():
     # sin ubicación, o con otro residuo, no hay escenario regional
     assert catalog.regional_supply({"feedstock": {"id": "coffee_husk"}}) is None
     assert catalog.regional_supply({"feedstock": {"id": "rice_husk"}, "location": "EC"}) is None
+
+
+def test_tabla_s2_ecuaciones(sess):
+    """La Tabla S2 del suplementario resume las ecuaciones con su origen; las propias de CIRCULA nombran la
+    literatura en que se basan y cada autor citado figura en las referencias del borrador."""
+    from docx import Document
+    from circula import report
+    t = sess.R["tables"]["table_s2_equations"] if "tables" in sess.R else report.make_tables(sess.R)["table_s2_equations"]
+    assert t["title"].startswith("Table S2.") and len(t["rows"]) == len(report.EQUATIONS)
+    origins = {r[3] for r in t["rows"]}
+    assert origins <= {"Published", "Adapted", "CIRCULA", "Balance"} and "CIRCULA" in origins
+    refs = "\n".join(report.REFERENCES)
+    for blk, eq, mean, origin, src in report.EQUATIONS:
+        if origin in ("Published", "Adapted"):
+            assert "(" in src, eq            # cita una fuente con año
+    for autor in ("Channiwala", "Overend", "Vallejo", "Urbanowska", "Mendecka", "Funke", "Gunarathne", "Golecha",
+                  "Medina-Martos", "Hwang", "Wagner", "Lombardi", "Kulkarni", "Zeng", "Corvalán", "Peters"):
+        assert any(autor in src for *_, src in report.EQUATIONS) and autor in refs, autor
+    sup = Document(io.BytesIO(sess.supplementary_docx()))
+    assert any(p.text.startswith("Table S2. Model equations") for p in sup.paragraphs)
+    main = "\n".join(p.text for p in Document(io.BytesIO(sess.report_docx())).paragraphs)
+    assert "Tabla S2 del material suplementario" in main and "Tabla S2, ecuaciones del modelo" in main

@@ -244,7 +244,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 | `circula/` | Copia exacta del paquete Python que produjo el análisis |
 | `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json`; con `--estricto`, exige identidad |
 | `borrador_circula.docx` | Borrador del manuscrito (APA 7) |
-| `material_suplementario.docx` | Tabla S1 (parámetros con fuentes detalladas) y, con caso, Tabla S2 (validación) |
+| `material_suplementario.docx` | Tabla S1 (parámetros con fuentes detalladas), Tabla S2 (ecuaciones y su origen) y, con caso, Tabla S3 (validación) |
 
 ## Cómo reproducir
 
