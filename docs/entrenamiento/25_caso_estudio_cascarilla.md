@@ -22,19 +22,30 @@ justificar esos supuestos en un artículo sobre la cascarilla de café en Ecuado
 
 ## Fuentes candidatas
 
-### Cascarilla por unidad de café
+### Cascarilla por unidad de café (contrastado con el texto completo, 2026-12-03)
 
-En la literatura, «husk» puede ser solo la cáscara o todo el residuo del beneficio seco (cáscara, pulpa, mucílago y
-pergamino). Por eso las cifras van del 12 % al 45 %. Antes de usar una cifra hay que fijar la definición y la base.
+Las cuatro revisiones dicen lo mismo: la cascarilla es el residuo del beneficio **seco** y reúne piel, pulpa, mucílago y
+pergamino (Esquivel y Jiménez 2012, p. 489; Hoseini et al. 2021, p. 2). En el beneficio húmedo el residuo es la pulpa,
+que no es comparable.
 
-- **Hoseini et al. (2021), *Biomass and Bioenergy* 148, 106009** (doi:10.1016/j.biombioe.2021.106009): 0.12-0.18 t
-  de cascarilla por tonelada de cereza fresca, en beneficio seco. NO VERIFICADO.
-- **Murthy y Madhava Naidu (2012), *Resources, Conservation and Recycling* 66, 45-58**
-  (doi:10.1016/j.resconrec.2012.06.005): pulpa 29 % y cascarilla 12 % de la cereza, en base seca. NO VERIFICADO.
-- **Janissen y Huynh (2018), *Resources, Conservation and Recycling* 128, 110-117**
-  (doi:10.1016/j.resconrec.2017.10.001); **Mussatto et al. (2011), *Food and Bioprocess Technology* 4, 661-672**
-  (doi:10.1007/s11947-011-0565-z); **Esquivel y Jiménez (2012), *Food Research International* 46, 488-495**
-  (doi:10.1016/j.foodres.2011.05.028): revisiones que existen; las cifras están por extraer.
+| Fuente (página) | Cifra literal | Base | Fuente primaria citada |
+|---|---|---|---|
+| Murthy y Madhava Naidu 2012, p. 49 | «represents about 12% of the berry on dry-weight basis. About 0.18 ton of husk is produced from 1 ton of coffee fruits» | 12 %: base seca; 0.18: fruto (base no indicada) | Adams y Dougan (1981) |
+| Janissen y Huynh 2018, pp. 110-111 | «0.5 and 0.18 t of coffee pulp (CP) and husk (CH) respectively per tonne of fresh coffee»; pulpa y cascarilla «29% and 12% of the overall coffee cherry (dry weight)» | 0.18: café fresco | Roussos et al. (1995) |
+| Hoseini et al. 2021, p. 2 | «Every ton of fresh coffee cherry produces 0.12–0.18 tons of coffee husk with the dry method»; «≈12–18% of the dried fruit weight is coffee husk» | cereza fresca; fruto seco | Roussos et al. (1995); Monaco et al. (1977) |
+| Murthy y Madhava Naidu 2012, p. 49 | «coffee husks/peel/pulp, comprise of nearly 45% cherry» | no indicada; agrupa pulpa y cascarilla | — |
+| Murthy y Madhava Naidu 2012, p. 49 | humedad de la cascarilla «15.0% moisture» | tal como se recibe | Gouvea et al. (2009) |
+| Hoseini et al. 2021, p. 6 | poder calorífico «18.34 MJ kg−1» | no indicada | Miito y Banadda (2017) |
+
+- **Valor propuesto para CIRCULA:** 0.18 t de cascarilla por tonelada de cereza fresca (beneficio seco), con 0.12 como
+  límite inferior en el análisis de sensibilidad. Base húmeda de la cascarilla: unos 15 % de humedad.
+- **Discrepancia:** Janissen y Huynh atribuyen a Roussos et al. (1995) el valor 0.18, y Hoseini et al. el intervalo
+  0.12-0.18. Conviene leer la fuente primaria: Roussos et al. (1995), *Applied Microbiology and Biotechnology* 42:
+  756-762, doi:10.1007/BF00171958.
+- **Mussatto et al. (2011)** no da fracción de cascarilla: trata la película plateada y el café molido usado
+  (650 kg por tonelada de café verde, p. 666). No sirve para este caso.
+- **Falta:** la relación entre cereza fresca y café oro (o la base en que la ESPAC publica la producción). Ninguna de las
+  cinco revisiones la da.
 
 ### Producción de café en Ecuador
 
@@ -74,8 +85,7 @@ Las horas de operación anuales de estos estudios están por extraer de sus mét
 
 ## Pendiente
 
-1. Contrastar con el PDF la fracción de cascarilla (Murthy y Madhava Naidu, 2012; Hoseini et al., 2021) y anotar la
-   página y la tabla.
+1. ~~Contrastar la fracción de cascarilla~~ (hecho; falta Roussos et al. 1995 y la relación cereza/café oro).
 2. Tomar la producción de café de la tabla ESPAC (INEC) del año más reciente y anotar la base.
 3. Extraer la escala y las horas de operación de los métodos de los análogos.
 4. Con 1 y 2, el caudal disponible en la región de estudio. Si no alcanza para 1 t/h todo el año, el escenario
