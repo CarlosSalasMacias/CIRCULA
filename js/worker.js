@@ -84,6 +84,8 @@ self.onmessage = async (ev) => {
     else if (cmd === "run") await run(ev.data.cfg);
     else if (cmd === "docx") await fileFrom("S.report_docx()", "CIRCULA_borrador.docx",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    else if (cmd === "supp") await fileFrom("S.supplementary_docx()", "CIRCULA_material_suplementario.docx",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     else if (cmd === "zip") await fileFrom("S.zip_package()", "CIRCULA_paquete.zip", "application/zip");
     else throw new Error(`Comando desconocido: ${cmd}`);
   } catch (e) {

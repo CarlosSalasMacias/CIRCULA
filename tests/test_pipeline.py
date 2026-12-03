@@ -49,8 +49,12 @@ def test_docx(sess):
     assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
     # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
     from docx.enum.section import WD_ORIENT
-    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 3
-    assert d.tables[1].rows[0].cells[4].text == "Source status"
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 2      # Tablas 1 y 3
+    assert d.tables[1].rows[0].cells[4].text == "Source status" and len(d.tables[1].rows) <= 25   # Tabla 2 corta
+    assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto
+    sup = Document(io.BytesIO(sess.supplementary_docx()))
+    st = "\n".join(p.text for p in sup.paragraphs)
+    assert "Table S1." in st and len(sup.tables) == 1 and len(sup.tables[0].rows) > 80
     assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
     # los pendientes se resaltan en amarillo
     from docx.enum.text import WD_COLOR_INDEX
@@ -193,3 +197,25 @@ def test_difmax_del_script_de_reproduccion_ignora_ruido_de_balance_pero_no_otras
     assert d({"mass_err_pct": -1.6e-14}, {"mass_err_pct": 0.0}) == 0.0
     assert d({"GWP": 1.0 + 1e-10}, {"GWP": 1.0}) > 1e-12
     assert d({"mass_err_pct": 1e-3}, {"mass_err_pct": 0.0}) == 1.0
+
+
+def test_ubicacion_red_precios_y_etiquetas(monkeypatch):
+    """La ubicación fija la red y los precios con fuente, salvo que el usuario los dé; cada campo lleva su tipo."""
+    from circula import catalog
+    kinds = {f["key"]: f["kind"] for f in catalog.FIELDS}
+    assert kinds["location"] == kinds["feedstock.id"] == kinds["process.feed_kg_h"] == "project"
+    assert kinds["lcca.electricity_USD_kWh"] == kinds["lca.grid"] == "local"
+    assert kinds["feedstock.overrides.C_pct"] == "feedstock" and kinds["params.y0"] == "model"
+    assert all(g is None or g in catalog.GRIDS for g in (v["grid"] for v in catalog.LOCATIONS.values()))
+    assert pipeline.merge_config({"location": "MX"})["lca"]["grid"] == "MX"
+    assert pipeline.merge_config({"location": "MX", "lca": {"grid": "EC"}})["lca"]["grid"] == "EC"
+    monkeypatch.setitem(catalog.LOCATIONS["MX"], "prices",
+                        {"electricity_USD_kWh": {"value": 0.123, "source": "prueba", "verified": True}})
+    assert pipeline.merge_config({"location": "MX"})["lcca"]["electricity_USD_kWh"] == 0.123
+    assert pipeline.merge_config({"location": "MX", "lcca": {"electricity_USD_kWh": 0.2}})["lcca"][
+        "electricity_USD_kWh"] == 0.2
+    assert catalog.param_origin("electricity_USD_kWh", 0.123, "MX") == ("prueba", "verified")
+    assert catalog.param_origin("electricity_USD_kWh", 0.2, "MX")[1] == "indicative"
+    cfg = pipeline.merge_config({"location": "MX"})
+    assert not any(k == "electricity_USD_kWh" for _, k, _, _ in pipeline.unverified_items(cfg))
+    assert pipeline.validate_config(pipeline.merge_config({"location": "XX"}))[0]

@@ -102,6 +102,7 @@ CASES = {
                        f"factor de red. Las demás categorías son indicativas (no reportadas). {_PEND}")},
         "config": {
             "config_version": 1,
+            "location": "CL",
             "feedstock": {"id": "benchmark_mix", "overrides": {}},
             "process": {
                 "functional_unit": "1 h", "feed_kg_h": 300, "operating_h_y": 7920,
@@ -326,6 +327,7 @@ CASES = {
                        f"aparente es supuesta. {_PEND} (cifras extraídas sin contrastar con el PDF)")},
         "config": {
             "config_version": 1,
+            "location": "EU",
             "feedstock": {"id": "urbanowska_digestate", "overrides": {}},
             "process": {
                 "functional_unit": "1 t dry", "feed_kg_h": 1000, "operating_h_y": 7920,
@@ -339,7 +341,7 @@ CASES = {
                             "convergence_seeds": 1},
             "uncertainty": {"n_mc": 500, "default_pm": 0.15, "pm": {}},
             "meta": {"title": "CIRCULA: caso equivalente a Urbanowska et al. (2020); HTC a 200 °C y 270 min, sin "
-                              "tratamiento del efluente", "authors": "", "affiliation": "", "location": "", "dpi": 300}},
+                              "tratamiento del efluente", "authors": "", "affiliation": "", "location": "Polonia", "dpi": 300}},
         "provenance": [
             {"key": "feedstock.id", "label": "Residuo", "origin": _A, "source": "Tabla 1, p. 5",
              "note": "Digestato agrícola crudo."},
@@ -468,6 +470,7 @@ CASES = {
                        f"densidad aparente (tampoco se usa). {_PEND}")},
         "config": {
             "config_version": 1,
+            "location": "ES",
             "feedstock": {"id": "tpomw_benavente", "overrides": {}},
             "process": {
                 "functional_unit": "1 t wet", "feed_kg_h": 1000, "operating_h_y": 7920,

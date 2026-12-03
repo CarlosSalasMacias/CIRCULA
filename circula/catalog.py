@@ -525,6 +525,50 @@ GRIDS = {
 }
 GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 
+
+# ---------------------------------------------------------------------------------------------------------
+# Ubicaciones: país o región de la planta. Al elegirla, la interfaz carga su red eléctrica y los precios locales que
+# tengan fuente (``prices``: nombre de PARAMS -> {value, source, verified}); los que no tenga quedan con el valor
+# genérico de PARAMS y se marcan «Dato local: revise». ``country`` es el nombre que usa el borrador del manuscrito.
+# ---------------------------------------------------------------------------------------------------------
+def _loc(name, country, grid, prices=None):
+    return {"name": name, "country": country, "grid": grid, "prices": prices or {}}
+
+
+LOCATIONS = {
+    "EC": _loc("Ecuador continental", "Ecuador", "EC"),
+    "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ"),
+    "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR"),
+    "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA"),
+    "MX": _loc("México", "México", "MX"),
+    "CO": _loc("Colombia", "Colombia", "CO"),
+    "PE": _loc("Perú", "Perú", "PE"),
+    "CL": _loc("Chile", "Chile", "CL"),
+    "ES": _loc("España", "España", "ES"),
+    "EU": _loc("Otro país de la Unión Europea", "", "EU"),
+    "SA": _loc("Arabia Saudí", "Arabia Saudí", "SA"),
+    "OTHER": _loc("Otro país o región (valores genéricos)", "", None),
+}
+
+
+def get_location(lid):
+    if lid not in LOCATIONS:
+        raise KeyError(f"Ubicación desconocida: «{lid}». Opciones: {', '.join(LOCATIONS)}")
+    return LOCATIONS[lid]
+
+
+def location_price(lid, name):
+    """Precio local con fuente ({value, source, verified}) o None."""
+    return (LOCATIONS.get(lid or "") or {}).get("prices", {}).get(name)
+
+
+def param_origin(name, value, lid):
+    """(fuente, estado) de un parámetro: el precio local si la ubicación lo tiene y el valor coincide con él."""
+    lp = location_price(lid, name)
+    if lp is not None and value is not None and abs(float(value) - lp["value"]) <= 1e-9 * max(1.0, abs(lp["value"])):
+        return lp["source"], lp.get("status") or ("verified" if lp.get("verified") else "indicative")
+    return PARAMS[name]["source"], PARAMS[name]["status"]
+
 # Residuos y redes propios de los casos de validación (circula/cases.py): se registran aquí para que
 # config.feedstock.id y config.lca.grid puedan nombrarlos. Añadir un caso no exige tocar este archivo.
 for _case in CASES.values():
@@ -621,6 +665,7 @@ HIDDEN_PARAMS = {"p0_bar", "T0_C"}
 
 DEFAULTS = {
     "config_version": 1,
+    "location": "",
     "feedstock": {"id": "benchmark_mix", "overrides": {}},
     "process": {
         "functional_unit": "1 t dry", "feed_kg_h": 1000.0, "operating_h_y": 7920.0,
@@ -641,8 +686,10 @@ DEFAULTS = {
 }
 
 GROUPS = [
-    {"key": "feedstock", "label": "Residuo",
-     "description": "Elija el residuo; sus propiedades se rellenan y pueden editarse (humedad en % b.h.; el resto en % b.s.)."},
+    {"key": "feedstock", "label": "Residuo y ubicación",
+     "description": "Elija el residuo y el país o región de la planta. Las propiedades del residuo, la red eléctrica y "
+                    "los precios locales con fuente se rellenan solos; todo puede editarse (humedad en % b.h.; el resto "
+                    "en % b.s.)."},
     {"key": "process", "label": "Proceso y unidad funcional"},
     {"key": "bounds", "label": "Variables de decisión (rangos de la optimización)"},
     {"key": "lca", "label": "ACV: red eléctrica y transporte",
@@ -656,17 +703,41 @@ GROUPS = [
 ]
 
 
+# Tipo de dato de cada campo, para las etiquetas de la interfaz:
+#   feedstock: propiedad del residuo (catálogo; verificada o no según el residuo)
+#   local:     depende del país o región (red eléctrica, precios); se rellena con la ubicación si hay fuente
+#   project:   solo lo sabe el usuario (ubicación, caudal, horas, distancia, precio del residuo, datos del manuscrito)
+#   model:     coeficiente o ajuste del modelo; normalmente no se toca
+LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_y", "discount_rate",
+                "transport_USD_tkm", "transport_fixed_USD_t", "ash_disposal_USD_t", "reagent_USD_kgCOD")
+PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t")
+PROJECT_KEYS = ("feedstock.id", "location", "meta.title", "meta.authors", "meta.affiliation", "meta.location")
+
+
+def _kind(key):
+    if key in PROJECT_KEYS:
+        return "project"
+    if key.startswith("feedstock."):
+        return "feedstock"
+    if key in PROJECT_KEYS or any(key == CONFIG_PATHS[n] for n in PROJECT_PARAMS):
+        return "project"
+    if key.startswith("lca.grid") or any(key == CONFIG_PATHS[n] for n in LOCAL_PARAMS):
+        return "local"
+    return "model"
+
+
 def _f(key, group, label, unit, type_, default, help_="", source="", min_=None, max_=None, step=None,
        options=None):
     return {"key": key, "group": group, "label": label, "unit": unit, "type": type_, "default": default,
-            "min": min_, "max": max_, "step": step, "options": options, "help": help_, "source": source}
+            "min": min_, "max": max_, "step": step, "options": options, "help": help_, "source": source,
+            "kind": _kind(key)}
 
 
 def _param_field(name, group, key=None, **kw):
     pr = PARAMS[name]
     src = pr["source"] + ("" if pr["verified"] else f" [{STATUS_LABELS[pr['status']]}]")
-    return _f(key or CONFIG_PATHS.get(name, f"params.{name}"), group, kw.pop("label", pr["label"]), pr["unit"],
-              "number", pr["value"], kw.pop("help_", ""), src, **kw)
+    return {**_f(key or CONFIG_PATHS.get(name, f"params.{name}"), group, kw.pop("label", pr["label"]), pr["unit"],
+                 "number", pr["value"], kw.pop("help_", ""), src, **kw), "param": name}
 
 
 def _build_fields():
@@ -675,6 +746,10 @@ def _build_fields():
     F.append(_f("feedstock.id", "feedstock", "Residuo", "", "select", DEFAULTS["feedstock"]["id"],
                 "Residuo precargado del catálogo.", "docs/MODELO.md §2",
                 options={k: v["name"] for k, v in FEEDSTOCKS.items()}))
+    F.append(_f("location", "feedstock", "País o región de la planta", "", "select", "",
+                "Carga la red eléctrica y los precios locales que tengan fuente en el catálogo.",
+                "Catálogo de ubicaciones",
+                options={"": "— Elija el país o región —", **{k: v["name"] for k, v in LOCATIONS.items()}}))
     prop_meta = [
         ("moisture_pct", "Humedad (b.h.)", "%", 0, 95), ("VM_pct", "Materia volátil (b.s.)", "%", 0, 100),
         ("FC_pct", "Carbono fijo (b.s.)", "%", 0, 100), ("ash_pct", "Cenizas (b.s.)", "%", 0, 100),
@@ -765,7 +840,8 @@ def _build_fields():
     F.append(_f("meta.title", "meta", "Título del manuscrito", "", "text", "", "", ""))
     F.append(_f("meta.authors", "meta", "Autores", "", "text", "", "", ""))
     F.append(_f("meta.affiliation", "meta", "Afiliación", "", "text", "", "", ""))
-    F.append(_f("meta.location", "meta", "Localidad o región del caso", "", "text", "", "", ""))
+    F.append(_f("meta.location", "meta", "Localidad (provincia, estado o ciudad)", "", "text", "",
+                "Aparece en el Resumen y en la Introducción junto al país elegido.", ""))
     F.append(_f("meta.dpi", "meta", "Resolución de las figuras", "dpi", "select", 300, "", "",
                 options={"300": "300", "600": "600"}))
     # --- avanzados: todo PARAMS que no tenga sección propia ---
@@ -799,6 +875,8 @@ def catalog_json(version):
         "version": version,
         "feedstocks": copy.deepcopy(FEEDSTOCKS),
         "grids": copy.deepcopy(GRIDS),
+        "grid_verified_props": copy.deepcopy(GRID_VERIFIED_PROPS),
+        "locations": copy.deepcopy(LOCATIONS),
         "groups": copy.deepcopy(GROUPS),
         "fields": copy.deepcopy(FIELDS),
         "defaults": copy.deepcopy(DEFAULTS),

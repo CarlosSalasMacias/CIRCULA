@@ -45,6 +45,15 @@ def merge_config(user_cfg=None):
     w = float(0.5 if w is None else w)
     opt["topsis_w_lcc"] = w
     opt["topsis_weights"] = [w, 1.0 - w]
+    # ubicación: su red y sus precios con fuente, salvo que el usuario los haya fijado
+    loc = catalog.LOCATIONS.get(cfg.get("location") or "")
+    if loc:
+        if loc["grid"] and "grid" not in (user_cfg.get("lca") or {}):
+            cfg["lca"]["grid"] = loc["grid"]
+        for name, pr in loc["prices"].items():
+            sec, key = catalog.CONFIG_PATHS[name].split(".", 1)
+            if key not in (user_cfg.get(sec) or {}):
+                cfg[sec][key] = pr["value"]
     # los overrides vacíos (null) no pisan el catálogo
     for key in ("overrides",):
         cfg["feedstock"][key] = {k: v for k, v in (cfg["feedstock"].get(key) or {}).items() if v is not None}
@@ -105,8 +114,10 @@ def unverified_items(cfg):
             lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "")
             items.append(("segundo plano", k, lab, b["source"]))
     for k, pr in catalog.PARAMS.items():
-        if pr["status"] == "indicative":     # los calibrados o de literatura tienen respaldo y no se señalan aquí
-            items.append(("parámetro", k, pr["label"], pr["source"]))
+        path = catalog.CONFIG_PATHS.get(k, f"params.{k}")
+        src, st = catalog.param_origin(k, effective_value(cfg, path) if "." in path else None, cfg.get("location"))
+        if st == "indicative":     # los calibrados o de literatura tienen respaldo y no se señalan aquí
+            items.append(("parámetro", k, pr["label"], src))
     return items
 
 
@@ -121,6 +132,8 @@ def validate_config(cfg):
         catalog.get_grid(cfg["lca"]["grid"])
     except KeyError as ex:
         return [str(ex.args[0])], warns
+    if (cfg.get("location") or "") not in ("", *catalog.LOCATIONS):
+        errs.append(f"Ubicación desconocida: «{cfg['location']}». Opciones: {', '.join(catalog.LOCATIONS)}.")
     if cfg.get("case_id") and cfg["case_id"] not in cases.CASES:
         errs.append(f"Caso de validación desconocido: «{cfg['case_id']}». Opciones: {', '.join(cases.CASES)}.")
     pr = cfg["process"]
@@ -786,6 +799,11 @@ class Session:
         self._need()
         from . import report
         return report.build_docx(self.R)
+
+    def supplementary_docx(self):
+        self._need()
+        from . import report
+        return report.build_supplementary_docx(self.R)
 
     def zip_package(self):
         self._need()

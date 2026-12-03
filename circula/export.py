@@ -9,7 +9,7 @@ Contenido:
   circula/               copia del paquete que produjo el análisis
   reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9;
                          --estricto: identidad, 1e-12)
-  requirements.txt, LEEME.md, borrador_circula.docx
+  requirements.txt, LEEME.md, borrador_circula.docx, material_suplementario.docx
 """
 from __future__ import annotations
 
@@ -216,6 +216,7 @@ def main():
     for nombre, datos in S.figures().items():
         (salida / "figures" / f"{nombre}.png").write_bytes(datos)
     (salida / "borrador_circula.docx").write_bytes(S.report_docx())
+    (salida / "material_suplementario.docx").write_bytes(S.supplementary_docx())
     (salida / "results_reproducido.json").write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
     if ok1 and ok2 and ok3:
         print("RESULTADO: reproducción correcta.")
@@ -243,6 +244,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 | `circula/` | Copia exacta del paquete Python que produjo el análisis |
 | `reproduce_analysis.py` | Reproduce el análisis en tres niveles (ver abajo) y lo compara con `results.json`; con `--estricto`, exige identidad |
 | `borrador_circula.docx` | Borrador del manuscrito (APA 7) |
+| `material_suplementario.docx` | Tabla S1 (parámetros con fuentes detalladas) y, con caso, Tabla S2 (validación) |
 
 ## Cómo reproducir
 
@@ -378,6 +380,7 @@ def build_zip(R):
         z.writestr("requirements.txt", _versions())
         z.writestr("LEEME.md", LEEME.format(version=R["version"], seed=R["cfg"]["optimization"]["seed"]))
         z.writestr("borrador_circula.docx", report.build_docx(R))
+        z.writestr("material_suplementario.docx", report.build_supplementary_docx(R))
     return buf.getvalue()
 
 

@@ -181,6 +181,30 @@ TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was 
                "assumption.")
 
 
+_CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC)"
+                   r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?,? \(?(?:19|20)\d\d[a-z]?\)?)")
+
+
+def _short_src(text):
+    """Fuente abreviada para la Tabla 2: las citas autor-año que contiene, o el texto recortado."""
+    t = str(text)
+    if t.startswith(USER) or t.startswith("CIRCULA assumption"):
+        return t
+    cites = []
+    for m in _CITE.finditer(t):
+        c = m.group(1).replace("(", "").replace(")", "").replace(",", "").replace(" y ", " and ")
+        c = re.sub(r" ((?:19|20)\d\d[a-z]?)$", r" (\1)", c)
+        if c not in cites:
+            cites.append(c)
+    if cites:
+        return "; ".join(cites[:3])
+    if t.startswith("Precio indicativo"):
+        return "Generic indicative value"
+    if "MODELO.md" in t:
+        return "CIRCULA model documentation"
+    return t if len(t) <= 60 else t[:57].rsplit(" ", 1)[0] + "…"
+
+
 def _vmark(v):
     return "Verified, primary source" if v else PENDING
 
@@ -246,8 +270,10 @@ def make_tables(R):
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
     for k, pr in catalog.PARAMS.items():
         if k not in skip:
+            src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
+                                           cfg.get("location"))
             rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])), pr["unit"],
-                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), pr["source"]), _smark(pr["status"])])
+                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)])
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
@@ -268,9 +294,32 @@ def make_tables(R):
         rows.append([f"Background: {bgd['label']}", vals, f"per {bgd['unit']}", bgd["source"],
                      _vmark(bgd["verified"]) if not lit else
                      f"Literature, secondary source, for {', '.join(lit)}; {PENDING.lower()} for the others"])
-    T["table2_inventory_cost"] = {"title": "Table 2. Life-cycle inventory and cost parameters",
+    T["table2_inventory_cost"] = {"title": "Table S1. Life-cycle inventory and cost parameters: complete list with "
+                                           "detailed sources",
                                   "columns": ["Parameter", "Value", "Unit", "Source", "Source status"], "rows": rows,
                                   "note": TABLE2_NOTE}
+    # ---------------- Table 2 (texto principal): parámetros influyentes y precios locales
+    sens, o2 = R["sens"], R["obj2"]
+    top = set()
+    for col in ("LCC", o2):
+        top |= set(sens[col].abs().sort_values(ascending=False).index[:6])
+    local = [k for k in catalog.LOCAL_PARAMS + catalog.PROJECT_PARAMS if k not in skip]
+    keys = sorted(top, key=lambda k: -max(abs(sens.loc[k, "LCC"]), abs(sens.loc[k, o2]))) + \
+        [k for k in local if k not in top]
+    rows = []
+    for k in keys:
+        pr = catalog.PARAMS[k]
+        src, st = catalog.param_origin(k, p[k], cfg.get("location"))
+        rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
+        rows.append([pr["label_en"], n(p[k]), pr["unit"], _short_src(_src(R, catalog.CONFIG_PATHS.get(
+            k, f"params.{k}"), src)), _smark(st), rho("LCC"), rho(o2)])
+    T["table2_key_parameters"] = {
+        "title": f"Table 2. Most influential parameters at the TOPSIS compromise (six largest |ρ| for LCC and for "
+                 f"{o2}) and local price parameters",
+        "columns": ["Parameter", "Value", "Unit", "Source", "Source status", "ρ LCC", f"ρ {o2}"], "rows": rows,
+        "note": "ρ: Spearman rank correlation with each objective in the Monte Carlo analysis; – : not varied. "
+                "Detailed sources and the complete parameter list are given in Table S1 (Supplementary Material). "
+                + TABLE2_NOTE}
     # ---------------- Table 3: Pareto / compromiso
     F, X, out = R["front"]["F"], R["front"]["X"], R["front"]["out"]
     m = len(F)
@@ -325,7 +374,7 @@ def make_tables(R):
         mod = " Configuration modified by the user: comparison is informative only, not a validation." \
             if val["modified"] else ""
         T["table5_validation"] = {
-            "title": f"Table A1. Comparison with published results ({val['short']}); magnitudes per hour of operation or "
+            "title": f"Table S2. Comparison with published results ({val['short']}); magnitudes per hour of operation or "
                      f"per the basis stated for each metric; hierarchy metrics compare shares or stage order.{mod}",
             "columns": ["Metric", "CIRCULA", "Published", "Unit", "Ratio (CIRCULA/published)", "Comparison",
                         "Verdict", "Like-for-like", "Page"], "rows": rows}
@@ -376,12 +425,12 @@ def _hhv_origin_es(R):
 
 
 def _validation_pointer(R):
-    """Frase de 2.11 que remite al Anexo A cuando la corrida parte de un caso de validación."""
+    """Frase de 2.11 que remite a la Tabla S2 cuando la corrida parte de un caso de validación."""
     val = R.get("validation")
     if not val:
         return ""
     txt = (f" Los resultados de CIRCULA con los datos de {val['short']} se comparan con los publicados en ese "
-           f"estudio en el Anexo A.")
+           f"estudio en la Tabla S2 del material suplementario.")
     if R["cfg"].get("case_id") == "leiva2025":
         txt += (" Ese estudio obtiene sus balances con Aspen HYSYS, p. 4, no publica las ecuaciones y no incluye "
                 "CAPEX ni incertidumbre; CIRCULA emplea correlaciones abiertas y no lineales con cada coeficiente "
@@ -485,7 +534,7 @@ def _methods(R):
         f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado con efectos "
         f"respiratorios (PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2, idénticos a los de 2.1 para estas sustancias; el de eutrofización es de TRACI 2.1, pues la EPA lo retiró en 2.2. Las emisiones de primer plano, "
-        f"que son combustión, efluente y cenizas, se caracterizan con los factores de la Tabla 2; el segundo plano, "
+        f"que son combustión, efluente y cenizas, se caracterizan con los factores de la Tabla S1 del material suplementario; el segundo plano, "
         f"que incluye electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas, usa factores por "
         f"unidad; el camión (0.13 kg CO₂-eq/t·km) y el gas natural (0.067 kg CO₂-eq/MJ) son de Taskhiri et al. (2019, "
         f"Tabla 7), una fuente secundaria, y las demás categorías de segundo plano son indicativas. Las emisiones de transporte usan "
@@ -524,7 +573,7 @@ def _methods(R):
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos: precios ±20 %, factores de la red ±15 %, coeficientes de rendimiento ±10 %, costos de "
-        f"referencia ±30 % y fracciones de especiación f_furans y f_phenolics ±50 %, con f_acids = 1 − el resto. El detalle por parámetro está en la Tabla 2 y en el "
+        f"referencia ±30 % y fracciones de especiación f_furans y f_phenolics ±50 %, con f_acids = 1 − el resto. El detalle por parámetro está en la Tabla S1 del material suplementario y en el "
         f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías; los factores de emisión de primer plano varían "
@@ -641,17 +690,17 @@ def _results(R):
 
 
 def _validation_text(R, val):
-    """Párrafos del Anexo A (validación frente al estudio publicado del caso)."""
+    """Párrafos de la Tabla S2 del material suplementario (validación frente al estudio publicado del caso)."""
     case = _case(R)
     rows = val["rows"]
     tol = f"{val['tolerance']:g}"
     ver = ("Las cifras publicadas se contrastaron con el PDF del artículo." if val["verified"]
            else "Las cifras publicadas NO se han contrastado aún con el PDF del artículo (verified = false).")
-    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} en la Tabla A1, con la base "
+    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} en la Tabla S2, con la base "
            f"indicada en cada métrica, que puede ser por hora de operación, intensiva o por kg de residuo, y con los parámetros del "
            f"caso cargados en la configuración. {ver}"]
     if val["modified"]:
-        par.append(val["message"] + " Las razones CIRCULA/publicado de la Tabla A1 se informan como referencia y no "
+        par.append(val["message"] + " Las razones CIRCULA/publicado de la Tabla S2 se informan como referencia y no "
                    "llevan veredicto.")
     else:
         par.append(f"El criterio es que la razón CIRCULA/publicado esté entre 1/{tol} y {tol} en las métricas de magnitud y que, en "
@@ -703,8 +752,11 @@ def _res(R, de=False):
 
 
 def _place(R):
-    loc = (R["cfg"].get("meta") or {}).get("location") or ""
-    return f" en {loc}" if loc else ""
+    town = (R["cfg"].get("meta") or {}).get("location") or ""
+    country = (catalog.LOCATIONS.get(R["cfg"].get("location") or "") or {}).get("country") or ""
+    if country and country.split(",")[0].lower() not in town.lower():
+        town = f"{town}, {country}" if town else country
+    return f" en {town}" if town else ""
 
 
 def _comparators(R):
@@ -786,7 +838,7 @@ def _guide(R):
         ("4.3 Sensibilidad e incertidumbre", [
             f"Valores clave: parámetro más influyente en el LCC: {lab(t1)} (ρ = {n(sens.loc[t1, 'LCC'], 3)}); en el "
             f"{o2}: {lab(t2)} (ρ = {n(sens.loc[t2, o2], 3)}). Indicaciones: relacione estos parámetros con la "
-            f"calidad de sus fuentes (véase la marca de verificación en la Table 2) y priorice qué datos medir."]),
+            f"calidad de sus fuentes (véase el estado de la fuente en la Tabla 2 y en la Tabla S1) y priorice qué datos medir."]),
         ("4.4 Comparación con la literatura y limitaciones", [
             f"Indicaciones: compare con {_comparators(R)}; "
             "declare las limitaciones del modelo: coeficientes de rendimiento sin calibrar con datos propios, "
@@ -928,6 +980,8 @@ def _add_table(doc, title, columns, rows, widths_cm=None, font_pt=8, note=None, 
             cells[j].text = ""
             _runs(cells[j].paragraphs[0], str(v), size=Pt(font_pt), markup=False)
     if widths_cm:
+        for j, w in enumerate(widths_cm):     # tblGrid: LibreOffice y Word lo usan para el ancho de columna
+            t.columns[j].width = Cm(w)
         for row in t.rows:
             for j, w in enumerate(widths_cm):
                 row.cells[j].width = Cm(w)
@@ -946,15 +1000,12 @@ def _add_table(doc, title, columns, rows, widths_cm=None, font_pt=8, note=None, 
     return t
 
 
-def build_docx(R):
-    """Devuelve los bytes del borrador .docx."""
+def _new_document():
+    """Documento A4 con Times New Roman 11, texto justificado y todo en negro."""
     from docx import Document
-    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
-
-    cfg, meta = R["cfg"], R["cfg"]["meta"]
-    tables = R.get("tables") or make_tables(R)
     doc = Document()
     sec0 = doc.sections[0]
     sec0.page_width, sec0.page_height = Cm(21.0), Cm(29.7)
@@ -975,7 +1026,53 @@ def build_docx(R):
             for bdr in ppr.findall(qn("w:pBdr")):
                 ppr.remove(bdr)
         hs.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        rf = hs.element.rPr.rFonts if hs.element.rPr is not None else None
+        if rf is not None:      # la plantilla fija la fuente del tema (Calibri Light); se quita para usar Times
+            for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+                rf.attrib.pop(qn(a), None)
 
+    return doc
+
+
+def build_supplementary_docx(R):
+    """Material suplementario: Tabla S1 (inventario completo con fuentes) y, con caso, Tabla S2 (validación)."""
+    tables = R.get("tables") or make_tables(R)
+    doc = _new_document()
+    from docx.enum.section import WD_ORIENT
+    from docx.shared import Cm
+    sec = doc.sections[0]     # todo el suplementario en horizontal
+    sec.orientation, sec.page_width, sec.page_height = WD_ORIENT.LANDSCAPE, Cm(29.7), Cm(21.0)
+    meta = R["cfg"]["meta"]
+    doc.add_heading("Material suplementario", level=0)
+    p = doc.add_paragraph()
+    _runs(p, f"{meta.get('title') or '[Título del manuscrito]'}. Generado con CIRCULA v{R['version']} "
+             f"(semilla {R['cfg']['optimization']['seed']}).", italic=True)
+    t1 = tables["table2_inventory_cost"]
+    _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[5.5, 4.2, 2.2, 9.3, 3.5], font_pt=7.5,
+               note=t1.get("note"))
+    val = R.get("validation")
+    if val and "table5_validation" in tables:
+        doc.add_heading(f"S2. Validación del modelo frente a {val['short']}", level=1)
+        for t in _validation_text(R, val):
+            _runs(doc.add_paragraph(), t)
+        tv = tables["table5_validation"]
+        _add_table(doc, tv["title"], tv["columns"], tv["rows"],
+                   widths_cm=[5.0, 2.0, 2.0, 2.2, 2.4, 3.4, 1.7, 1.8, 2.0], font_pt=8)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
+def build_docx(R):
+    """Devuelve los bytes del borrador .docx."""
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt, RGBColor
+
+    cfg, meta = R["cfg"], R["cfg"]["meta"]
+    tables = R.get("tables") or make_tables(R)
+    doc = _new_document()
     def para(text, italic=False, bold=False, highlight=False, size=None):
         p = doc.add_paragraph()
         if highlight:
@@ -1032,9 +1129,9 @@ def build_docx(R):
                        tables["table1_feedstock_process"]["rows"], widths_cm=[6.0, 4.0, 2.2, 12.5], font_pt=8,
                        landscape=True)
         if h.startswith("2.8"):
-            _add_table(doc, tables["table2_inventory_cost"]["title"], tables["table2_inventory_cost"]["columns"],
-                       tables["table2_inventory_cost"]["rows"], widths_cm=[5.5, 4.2, 2.2, 9.3, 3.5], font_pt=7.5,
-                       note=tables["table2_inventory_cost"].get("note"), landscape=True)
+            t2 = tables["table2_key_parameters"]
+            _add_table(doc, t2["title"], t2["columns"], t2["rows"], widths_cm=[4.3, 1.5, 1.5, 3.3, 2.6, 1.3, 1.5],
+                       font_pt=8, note=t2["note"])
 
     doc.add_heading("3. Resultados", level=1)
     pngs = plotting.render_all(R["plot"], dpi=int(meta.get("dpi", 300) or 300), fmt="png")
@@ -1088,6 +1185,11 @@ def build_docx(R):
         for t in ps:
             para("[" + t + "]", italic=True)
 
+    doc.add_heading("Material suplementario", level=1)
+    para("Tabla S1, lista completa de parámetros con sus fuentes detalladas"
+         + ("; Tabla S2, validación del modelo frente al estudio publicado." if R.get("validation") else ".")
+         + " Se genera como archivo aparte, CIRCULA_material_suplementario.docx.", italic=True)
+
     doc.add_heading("Disponibilidad de datos y código", level=1)
     para(f"La configuración de la corrida, la semilla ({cfg['optimization']['seed']}), los resultados numéricos, las "
          f"figuras y el script reproduce_analysis.py, que reevalúa el modelo y repite el Monte Carlo y NSGA-II con la "
@@ -1114,15 +1216,6 @@ def build_docx(R):
         pr.paragraph_format.left_indent = Cm(1.0)
         pr.paragraph_format.first_line_indent = Cm(-1.0)
 
-    val = R.get("validation")
-    if val and "table5_validation" in tables:     # material suplementario: validación del modelo
-        _orientation(doc, True)
-        doc.add_heading(f"Anexo A. Validación del modelo frente a {val['short']}", level=1)
-        for t in _validation_text(R, val):
-            para(t)
-        tv = tables["table5_validation"]
-        _add_table(doc, tv["title"], tv["columns"], tv["rows"],
-                   widths_cm=[5.0, 2.0, 2.0, 2.2, 2.4, 3.4, 1.7, 1.8, 2.0], font_pt=8)
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
