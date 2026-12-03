@@ -41,8 +41,8 @@ jobs:
           # Cada despliegue lleva el commit en las URL de app.js, worker.js y style.css: el navegador no reutiliza
           # una interfaz en caché con un paquete Python nuevo (ModuleNotFoundError al añadir módulos).
           sed -i "s/?v=[0-9.]*\"/?v=${GITHUB_SHA::7}\"/g" _site/index.html _site/js/app.js
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
