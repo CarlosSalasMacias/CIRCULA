@@ -33,9 +33,9 @@ def test_docx(sess):
     from docx import Document
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
-    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 3."):
+    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 2.", "Figure 3.", "Figure 4.", "Figure 5."):
         assert k in texto
-    assert len(d.tables) == 4 and len(d.inline_shapes) == 3
+    assert len(d.tables) == 4 and len(d.inline_shapes) == 5
     # palabras clave e indicaciones generadas con el residuo de la corrida
     kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
     assert "completar" not in kw and "carbonización hidrotermal" in kw
@@ -67,8 +67,9 @@ def test_zip_y_reproduccion(sess, tmp_path):
     z = zipfile.ZipFile(io.BytesIO(sess.zip_package()))
     nombres = set(z.namelist())
     for n in ("results.json", "config.json", "reproduce_analysis.py", "requirements.txt", "LEEME.md",
-              "borrador_circula.docx", "circula/pipeline.py", "figures/Figure_1_Pareto_300dpi.png",
-              "figures/Figure_2_Hotspots.svg", "figures/Figure_3_Tornado_600dpi.png",
+              "borrador_circula.docx", "circula/pipeline.py", "figures/Figure_1_Hotspots_300dpi.png",
+              "figures/Figure_2_Pareto.svg", "figures/Figure_3_Flows_300dpi.png", "figures/Figure_4_Uncertainty.svg",
+              "figures/Figure_5_Tornado_600dpi.png",
               "tables/table3_pareto.csv", "tables/pareto_front_full.csv"):
         assert n in nombres, n
     z.extractall(tmp_path)
@@ -219,3 +220,56 @@ def test_ubicacion_red_precios_y_etiquetas(monkeypatch):
     cfg = pipeline.merge_config({"location": "MX"})
     assert not any(k == "electricity_USD_kWh" for _, k, _, _ in pipeline.unverified_items(cfg))
     assert pipeline.validate_config(pipeline.merge_config({"location": "XX"}))[0]
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Flujos (Sankey) y Monte Carlo pareado
+# ---------------------------------------------------------------------------------------------------------
+def test_flow_summary_cierra_energia_y_carbono():
+    import numpy as np
+    from circula import model
+    p = model.build_params(pipeline.merge_config(CFG))
+    lo, hi = pipeline.decision_bounds(pipeline.merge_config(CFG))
+    for ni in ("internal", "none"):
+        p["heat_integration"] = ni
+        for frac in (0.2, 0.5, 0.8):
+            Rv = model.evaluate((lo + (hi - lo) * frac)[None, :], p)
+            fl = model.flow_summary(Rv, p, 0)
+            E, C = fl["energy"], fl["carbon"]
+            assert all(isinstance(v, float) and v >= 0 for v in list(E.values()) + list(C.values()))
+            sumideros = (E["steam_export"] + E["effluent_organics"] + E["htc_loss"] + E["dry_loss"] + E["gasif_loss"]
+                         + E["boiler_loss"] + E["ext_loss"])
+            assert sumideros == pytest.approx(E["feed"] + E["ext_in"], rel=1e-6)
+            assert E["process_heat"] == pytest.approx(E["steam_reused"] + E["ext_heat"], rel=1e-6)
+            assert C["C_feed"] == pytest.approx(C["C_htc_gas"] + C["C_flue"] + C["C_effluent"], rel=1e-6)
+            ch = model.characterize(p)
+            c_ind = float(Rv["m_daf_kg_h"][0]) * float(ch["C_daf"]) / float(Rv["fu_per_h"][0])
+            assert C["C_feed"] == pytest.approx(c_ind, rel=1e-6)
+            assert C["C_effluent_treated"] + C["C_effluent_discharged"] == pytest.approx(C["C_effluent"], rel=1e-9)
+            assert C["C_flue"] == pytest.approx(C["C_hydrochar"], rel=1e-9)
+
+
+def test_cinco_figuras_y_mc_pareado(sess):
+    from circula import plotting
+    figs = sess.figures(dpi=60)
+    assert list(figs) == ["Figure_1_Hotspots", "Figure_2_Pareto", "Figure_3_Flows", "Figure_4_Uncertainty",
+                          "Figure_5_Tornado"]
+    assert all(b[:4] == b"\x89PNG" for b in figs.values())
+    assert list(plotting.FIGURE_NAMES.values()) == list(figs)
+    pr = sess.R["mc"]["paired"]
+    assert pr["available"]
+    assert all(0.0 <= v <= 1.0 for v in pr["p_better"].values())
+    assert sess.results()["monte_carlo"]["paired"]["available"] is True
+    assert sess.results()["compromise"]["flows"]["energy"]["feed"] > 0
+    assert "mc_samples" in sess.R["plot"] and sess.R["plot"]["mc_samples"]["ref"] is not None
+
+
+def test_punto_fijo_sin_comparacion_pareada():
+    from circula import cases
+    s = pipeline.Session()
+    s.run(cases.config_for("benavente2017"))
+    pr = s.R["mc"]["paired"]
+    assert pr["available"] is False and pr["p_better"] is None and pr["median_diff_pct"] is None
+    assert s.R["plot"]["mc_samples"]["ref"] is None
+    figs = s.figures(dpi=60)
+    assert len(figs) == 5

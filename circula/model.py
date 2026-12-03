@@ -473,3 +473,53 @@ def check_balances(res):
         msgs.append(f"Caudales negativos en: {', '.join(neg)}.")
     closed = me < 0.1 and ee < 1.0 and not msgs
     return {"closed": bool(closed), "mass_error_pct": me, "energy_error_pct": ee, "messages": msgs}
+
+
+def flow_summary(R, p, i=0):
+    """Flujos de energía (MJ) y carbono (kg C) POR UNIDAD FUNCIONAL del punto `i` de un resultado de `evaluate`
+    (con LCA/LCCA). Alimenta el diagrama de Sankey (Figure 3); no cambia ningún resultado del modelo.
+
+    Energía: feed + ext_in = steam_export + effluent_organics + pérdidas (HTC, secado, gasificación, caldera,
+    calor externo), y process_heat = steam_reused + ext_heat. Carbono: C_feed = C_htc_gas + C_hydrochar +
+    C_effluent (cierre elemental). Todos los valores son floats >= 0.
+    """
+    fu_h = float(R["fu_per_h"][i])
+
+    def v(k):
+        return float(np.asarray(R[k])[i]) / fu_h
+
+    def pos(x):
+        x = float(x)
+        return 0.0 if x < 1e-9 else x          # recorta negativos numéricos
+
+    feed, ext_in, ext_heat = v("E_feed_MJ_h"), v("E_ext_in_MJ_h"), v("Q_ext_MJ_h")
+    q_htc_raw, heat_dry = v("Q_htc_MJ_h"), v("Q_dry_MJ_h")
+    heat_htc = pos(q_htc_raw)                  # calor de reacción exotérmico: Q_htc < 0 se recorta a 0
+    steam, steam_export = v("Q_steam_MJ_h"), v("Q_exp_MJ_h")
+    hydrochar, effl, syngas = v("E_char_MJ_h"), v("E_liq_out_MJ_h"), v("E_syn_MJ_h")
+    energy = {
+        "feed": feed, "ext_in": ext_in, "ext_heat": ext_heat, "ext_loss": ext_in - ext_heat,
+        "heat_htc": heat_htc, "heat_dry": heat_dry, "process_heat": heat_htc + heat_dry,
+        "steam": steam, "steam_export": steam_export, "steam_reused": steam - steam_export,
+        "hydrochar": hydrochar, "effluent_organics": effl,
+        "htc_loss": max(feed + heat_htc - hydrochar - effl, 0.0),
+        "syngas": syngas, "gasif_loss": hydrochar - syngas, "boiler_loss": syngas - steam, "dry_loss": heat_dry,
+        "electricity_other": v("W_el_other_kWh_h") * 3.6,
+    }
+    energy = {k: pos(x) for k, x in energy.items()}
+
+    # carbono (kg C por UF)
+    c_htc_gas = 12.0 / 44.0 * float(R["gas_frac"][i]) * v("m_daf_kg_h")
+    c_char = v("m_org_char_kg_h") * float(R["char_C"][i])
+    c_eff = v("DOC_kg_h") * float(R["liq_C"][i])
+    doc = float(R["DOC_kg_h"][i])
+    frac_res = float(R["org_res_kg_h"][i]) / doc if doc > 1e-12 else 0.0
+    c_eff_treated = c_eff * (1.0 - frac_res)
+    carbon = {
+        "C_feed": c_htc_gas + c_char + c_eff, "C_htc_gas": c_htc_gas, "C_hydrochar": c_char,
+        "C_effluent": c_eff, "C_effluent_treated": c_eff_treated, "C_effluent_discharged": c_eff - c_eff_treated,
+        "C_flue": v("flue_CO2_kg_h") * 12.0 / 44.0,
+    }
+    carbon = {k: pos(x) for k, x in carbon.items()}
+    return {"energy": energy, "carbon": carbon, "unit_energy": "MJ", "unit_carbon": "kg C",
+            "fu": R.get("functional_unit", p.get("functional_unit", "1 t dry"))}

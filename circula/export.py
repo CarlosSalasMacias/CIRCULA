@@ -1,7 +1,7 @@
 """Paquete de reproducibilidad (.zip): figuras, tablas, resultados, configuración efectiva y script de reproducción.
 
 Contenido:
-  figures/               Figure_1..3 en PNG (300 y 600 dpi) y SVG
+  figures/               Figure_1..5 en PNG (300 y 600 dpi) y SVG
   tables/                tablas 1-4 y tablas auxiliares en CSV
   results.json           resultados numéricos (los que verifica reproduce_analysis.py); con caso de validación,
                          incluye case_id, case_modified y la tabla de validación
@@ -237,7 +237,7 @@ Este paquete contiene lo necesario para reproducir el análisis y revisar sus re
 
 | Elemento | Descripción |
 |---|---|
-| `figures/` | Figure 1 (frente de Pareto), Figure 2 (puntos críticos por etapa) y Figure 3 (tornado de Spearman) en PNG a 300 y 600 dpi y en SVG |
+| `figures/` | Figure 1 (puntos críticos por etapa), Figure 2 (frente de Pareto), Figure 3 (flujos de energía y carbono), Figure 4 (Monte Carlo pareado frente al diseño de referencia) y Figure 5 (tornado de Spearman) en PNG a 300 y 600 dpi y en SVG |
 | `tables/` | Tablas 1-4 del borrador (y la 5, si se usó un caso de validación) y tablas auxiliares en CSV (frente completo, sensibilidad, costos, parámetros con su estado de verificación; `validation_vs_published.csv` con la comparación frente al estudio publicado) |
 | `results.json` | Resultados numéricos del análisis |
 | `config.json` | Configuración efectiva (versión de CIRCULA {version}, semilla {seed}) |

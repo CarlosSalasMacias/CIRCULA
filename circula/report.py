@@ -598,6 +598,36 @@ def _methods(R):
     return sec
 
 
+def _flows_text(R):
+    """Párrafo de los flujos de energía y carbono del compromiso (Figure 3)."""
+    fl = R["comp"]["flows"]
+    E, C = fl["energy"], fl["carbon"]
+    pe = lambda v: n(100 * v / E["feed"], 3) if E["feed"] > 0 else "0"  # noqa: E731
+    pc = lambda v: n(100 * v / C["C_feed"], 3) if C["C_feed"] > 0 else "0"  # noqa: E731
+    fu = _fu(R)
+    vap = E["steam"]
+    sh_re = 100 * E["steam_reused"] / vap if vap > 0 else 0.0
+    sh_ex = 100 * E["steam_export"] / vap if vap > 0 else 0.0
+    return (f"La Figure 3 muestra los flujos de energía y carbono del compromiso. De la energía química del residuo, "
+            f"{pe(E['hydrochar'])} % queda en el hidrochar y {pe(E['effluent_organics'])} % sale con los orgánicos "
+            f"disueltos; el vapor generado es {n(vap)} MJ/{fu}, del que {n(sh_re, 3)} % se reutiliza como calor de proceso "
+            f"y {n(sh_ex, 3)} % se exporta. Del carbono del residuo, {pc(C['C_flue'])} % sale como CO₂ biogénico en los "
+            f"gases de combustión, {pc(C['C_htc_gas'])} % como CO₂ del HTC y {pc(C['C_effluent'])} % con el efluente.")
+
+
+def _paired_text(R):
+    """Comparación pareada del compromiso con el diseño de referencia (Figure 4)."""
+    pr, o2 = R["mc"]["paired"], R["obj2"]
+    if not pr["available"]:
+        return ("Con un único punto de operación no existe un diseño de referencia distinto del compromiso, por lo que no "
+                "se realiza la comparación pareada (Figure 4 muestra solo la distribución del compromiso).")
+    pb, md = pr["p_better"], pr["median_diff_pct"]
+    return (f"Con las mismas muestras (números aleatorios comunes), el compromiso tiene menor LCC que el diseño de "
+            f"referencia, situado en el centro de los rangos de decisión, en {n(100 * pb['LCC'], 3)} % de las simulaciones "
+            f"y menor {o2} en {n(100 * pb[o2], 3)} %; la mediana de la diferencia es {n(md['LCC'], 3)} % en LCC y "
+            f"{n(md[o2], 3)} % en {o2} (Figure 4).")
+
+
 def _results(R):
     c, base = R["comp"]["out"], R["base"]["out"]
     mc = R["mc"]["stats"]
@@ -624,7 +654,7 @@ def _results(R):
         f"{n(R['base']['x'][4], 3)}, η_tr = {n(R['base']['x'][5], 3)}) el LCC es {n(base['LCC'])} USD/{fu} y el {o2} {n(base[o2])} "
         f"{ob['unit']}/{fu}; el rendimiento de hidrochar es {n(base['Y_daf'], 3)} kg/kg daf y el rendimiento "
         f"energético {n(base['EY'], 3)}.",
-        f"En el compromiso, la etapa dominante de cada categoría es: " + "; ".join(hs) + " (Figure 2)."]))
+        f"En el compromiso, la etapa dominante de cada categoría es: " + "; ".join(hs) + " (Figure 1)."]))
     s_gwp, p_gwp = _dominant(R, "GWP")
     sec.append(("3.3 Frente de Pareto", [
         f"NSGA-II encontró un frente no dominado aproximado de {len(F)} soluciones factibles tras "
@@ -633,7 +663,7 @@ def _results(R):
         f"{len(R['convergence']['hv'])} corridas con semillas {R['convergence']['seeds'][0]}–"
         f"{R['convergence']['seeds'][-1]} varía {n(100 * (R['convergence']['hv_rel_variation'] or 0), 2)} % "
         f"según (máx − mín)/media, indicador de convergencia. El LCC del frente va de {n(F[:, 0].min())} a {n(F[:, 0].max())} USD/{fu} y el {o2} de "
-        f"{n(F[:, 1].min())} a {n(F[:, 1].max())} {ob['unit']}/{fu} (Figure 1; Table 3). La solución de menor LCC "
+        f"{n(F[:, 1].min())} a {n(F[:, 1].max())} {ob['unit']}/{fu} (Figure 2; Table 3). La solución de menor LCC "
         f"tiene {o2} = {n(F[R['front']['idx_min_f1'], 1])} y la de menor {o2} tiene LCC = "
         f"{n(F[R['front']['idx_min_f2'], 0])}."]))
     ab = R["active_bounds"]
@@ -669,14 +699,16 @@ def _results(R):
         f"{n(c['LCC'])} USD/{fu} y el {o2} {n(c[o2])} {ob['unit']}/{fu}; el rendimiento de hidrochar es "
         f"{n(c['Y_daf'], 3)} kg/kg daf, con densificación energética {n(c['ED'], 3)} y rendimiento energético "
         f"{n(c['EY'], 3)}. Por hora de operación, el compromiso cuesta {n(c['LCC_h'])} USD/h y emite "
-        f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h y no se contabiliza en el GWP."]))
+        f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h y no se contabiliza en el GWP.",
+        _flows_text(R)]))
     sec.append(("3.5 Incertidumbre (Monte Carlo)", [
         f"Con {R['mc']['n']} simulaciones, el LCC del compromiso tiene media {n(mc['LCC']['mean'])} USD/{fu}, "
         f"DE {n(mc['LCC']['sd'])} e intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y el {o2} "
         f"media {n(mc[o2]['mean'])} {ob['unit']}/{fu}, DE {n(mc[o2]['sd'])} e intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a "
         f"{n(mc[o2]['p97_5'])}; ver Table 4." + (
             f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física."
-            if R["mc"]["infeasible_frac"] > 0 else "")]))
+            if R["mc"]["infeasible_frac"] > 0 else ""),
+        _paired_text(R)]))
     sens = R["sens"]
     top = []
     for out in ("LCC", o2):
@@ -685,7 +717,7 @@ def _results(R):
         top.append(f"para {'LCC' if out == 'LCC' else o2}: " + ", ".join(
             f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
     sec.append(("3.6 Sensibilidad global (Spearman)", [
-        "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 3)."]))
+        "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 5)."]))
     return sec
 
 
@@ -1135,14 +1167,31 @@ def build_docx(R):
 
     doc.add_heading("3. Resultados", level=1)
     pngs = plotting.render_all(R["plot"], dpi=int(meta.get("dpi", 300) or 300), fmt="png")
+    n_mc = R["mc"]["n"]
+    pr = R["mc"]["paired"]
+    fl = R["comp"]["flows"]
     figcap = {
-        plotting.FIGURE_NAMES["fig1"]: ("Figure 1. ", f"Pareto front of life-cycle cost versus {R['obj2']} per "
-                                                      f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% "
-                                                      "uncertainty intervals (2.5th–97.5th percentiles).", 8.5),
-        plotting.FIGURE_NAMES["fig2"]: ("Figure 2. ", "Stage contributions (hotspots) to the seven TRACI 2.1 impact "
-                                                      "categories at the TOPSIS compromise, normalized to 100%.", 16.0),
-        plotting.FIGURE_NAMES["fig3"]: ("Figure 3. ", f"Spearman rank correlation (ρ) of the ten most influential "
-                                                      f"parameters for LCC and {R['obj2']} at the compromise.", 16.0),
+        plotting.FIGURE_NAMES["hotspots"]: ("Figure 1. ", "Stage contributions (hotspots) to the seven TRACI 2.1 impact "
+                                                          "categories at the TOPSIS compromise, normalized to 100%.", 16.0),
+        plotting.FIGURE_NAMES["pareto"]: ("Figure 2. ", f"Pareto front of life-cycle cost versus {R['obj2']} per "
+                                                        f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% "
+                                                        "uncertainty intervals (2.5th–97.5th percentiles).", 8.5),
+        plotting.FIGURE_NAMES["sankey"]: (
+            "Figure 3. ", f"Energy (a) and carbon (b) flows of the TOPSIS compromise per {plotting.fu_label(R['fu'])}. "
+                          "Band widths are proportional to the flow. The loop shows steam recovered for process heat. "
+                          f"Grid electricity for pumps, blower and effluent treatment "
+                          f"({n(fl['energy']['electricity_other'])} MJ per FU) is not shown. Flows below 0.5% of the "
+                          "input are grouped with losses.", 16.0),
+        plotting.FIGURE_NAMES["mc"]: (
+            "Figure 4. ", f"Monte Carlo distributions ({n_mc} paired simulations with common random numbers) of LCC (a) and "
+                          f"{R['obj2']} (b) for the TOPSIS compromise and the reference design at the centre of the "
+                          "decision ranges. Shaded areas are 95% uncertainty intervals; P is the share of simulations in "
+                          "which the compromise outperforms the reference." if pr["available"] else
+            f"Monte Carlo distributions ({n_mc} simulations) of LCC (a) and {R['obj2']} (b) for the TOPSIS compromise. "
+            "Shaded areas are 95% uncertainty intervals. The operating point is fixed, so there is no distinct "
+            "reference design.", 16.0),
+        plotting.FIGURE_NAMES["tornado"]: ("Figure 5. ", f"Spearman rank correlation (ρ) of the ten most influential "
+                                                         f"parameters for LCC and {R['obj2']} at the compromise.", 16.0),
     }
 
     def add_fig(key):
@@ -1161,18 +1210,21 @@ def build_docx(R):
         for t in ps:
             para(t)
         if h.startswith("3.2"):
-            add_fig("fig2")
+            add_fig("hotspots")
         if h.startswith("3.3"):
-            add_fig("fig1")
+            add_fig("pareto")
             _add_table(doc, tables["table3_pareto"]["title"], tables["table3_pareto"]["columns"],
                        tables["table3_pareto"]["rows"], widths_cm=[4.3, 1.6, 1.6, 2.2, 1.4, 1.4, 1.4, 3.0, 3.4, 1.8, 1.6],
                        font_pt=8, landscape=True)
+        if h.startswith("3.4"):
+            add_fig("sankey")
         if h.startswith("3.5"):
             _add_table(doc, tables["table4_montecarlo"]["title"], tables["table4_montecarlo"]["columns"],
                        tables["table4_montecarlo"]["rows"], widths_cm=[4.2, 2.6, 1.7, 1.5, 1.4, 2.0, 2.0],
                        font_pt=8)
+            add_fig("mc")
         if h.startswith("3.6"):
-            add_fig("fig3")
+            add_fig("tornado")
 
     doc.add_heading("4. Discusión", level=1)
     para("Esquema guiado: complete cada apartado con su argumentación.", italic=True)
