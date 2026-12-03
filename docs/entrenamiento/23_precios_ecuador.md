@@ -1,4 +1,4 @@
-# Lote 16: precios locales de Ecuador (seis documentos; dos precios al catálogo)
+# Lote 16: precios locales de Ecuador (documentos del usuario; tres valores al catálogo)
 
 Documentos recibidos el 2026-12-03 en PDF. Las cifras las extrajo el buscador con número de página; las tablas de
 las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios se contrastaron leyendo la imagen.
@@ -67,8 +67,26 @@ genérico al 12 %, de modo que el CAPEX anualizado de Ecuador aumenta.
 La Resolución IESS-DG-2026-0090-R (20-jul-2026) que subió el usuario aprueba el manual de responsabilidad patronal
 del IESS. No trae los porcentajes de aporte patronal, así que no sirve para la mano de obra.
 
+## Aportes patronales: lo que dice la ley (añadido el 2026-12-03)
+
+El usuario subió la Ley de Seguridad Social en dos versiones (Ley 2001-55; la codificada con última reforma en el
+RO 36-2S, 5-abr-2022, y una copia del MESICIC con reforma hasta 2011; se usa la de 2022), otra copia del Acuerdo
+MDT-2025-195 (sin cambios: SBU 2026 = 482.00 USD/mes) y la Resolución C.D. 515 del IESS. La ley no fija la tasa
+patronal total:
+
+- Art. 15: las aportaciones individual y patronal del trabajador en relación de dependencia «se calcularán sobre la
+  materia gravada, con sujeción a los resultados de los estudios actuariales independientes contratados por el IESS».
+  El porcentaje lo fija el Consejo Directivo del IESS, no la ley.
+- Art. 159: Seguro General de Riesgos del Trabajo, aporte patronal obligatorio de 0.5 % de la materia gravada.
+- Seguro de Desempleo (artículos innumerados añadidos en 2016): 2 % personal y 1 % patronal (fondo solidario).
+
+Con eso solo se reúne 1.5 % del aporte patronal. La tabla completa por sector está en la Resolución C.D. 515, pero el
+archivo recibido es un PDF escaneado: la conversión a texto salió vacía (25 páginas sin texto). Hace falta una
+versión con texto o una captura de la tabla de tasas del sector privado.
+
 ## Pendiente
 
-- Costo laboral: requiere el número de trabajadores y los aportes patronales (IESS, décimo tercero y cuarto, fondo de
-  reserva; Código del Trabajo y Ley de Seguridad Social, no recibidos).
+- Costo laboral: requiere (a) la decisión de modelado (número de trabajadores × costo anual por trabajador, o un
+  total), (b) la tasa patronal total (Resolución C.D. 515 legible) y (c) los décimo tercero y cuarto, el fondo de
+  reserva y las vacaciones (Código del Trabajo, no recibido).
 - Agua industrial: tarifas municipales (cada GAD), no recibidas.
