@@ -596,6 +596,21 @@ def make_tables(R):
                     "variables, not re-optimized), with its Monte Carlo 95% interval in brackets. The direct route "
                     "dries all feedstock moisture thermally (no mechanical pre-dewatering), a conservative assumption "
                     "for wet feedstocks."}
+    # ---------------- Table 7: crédito por el vapor exportado (expansión del sistema)
+    stm = R.get("steam")
+    if stm:
+        rname = {"htc": "HTC + gasification", "direct": "Direct gasification"}
+        sk = stm["keys"]
+        T["table7_steam"] = {
+            "title": "Table 7. Export-steam credit by system expansion at the TOPSIS compromise (decision variables fixed)",
+            "columns": ["Route", "Steam credit", f"Exported steam (MJ/{fu})"]
+                       + [f"{k} ({_unit_en(k)}/{fu})" for k in sk],
+            "rows": [[rname[r["route"]], "Yes" if r["credit"] else "No", n(r["Q_exp_MJ_FU"])] + [n(r[k]) for k in sk]
+                     for r in stm["rows"]],
+            "note": "With credit, the exported steam displaces natural gas burnt in a boiler (boiler efficiency η_ng, "
+                    "natural-gas price and natural-gas impact factors of the base case); this assumes a nearby steam "
+                    "user. Base case: "
+                    + ("with credit." if stm["base_credit"] else "without credit.")}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
     if val:
@@ -752,7 +767,8 @@ def _methods(R):
         f"con CGE = CGE₀ + c_ED·(ED − 1), CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
         f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]. Esta forma funcional es supuesta por CIRCULA y está motivada cualitativamente por Gunarathne et al. (2014). CGE₀ y el techo corresponden a CGE medidas con aire en gasificadores autotérmicos (Cerone et al., 2016; Cerone y Zimbardi, 2018; Carmo-Calado et al., 2023). El valor de c_ED es indicativo y va de 0, porque la biomasa torrefactada no mejora la CGE (Kulkarni et al., 2016), a 0.5, dentro de la pendiente medida con vapor por Zeng et al. (2021). El vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
         f"se cubre con {heat}; el excedente se exporta "
-        f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}. "
+        f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}"
+        f"{' (la sección 3.9 compara ambos casos)' if not R['cfg'].get('case_id') else ''}. "
         f"Las emisiones de combustión son: SO₂ = 2 · S · (1 − s_capt), NOx como NO₂ = (46/14) · N · f_NOx "
         f"(f_NOx = {n(p['f_NOx'])}), CH₄ y N₂O según IPCC (2006), con {n(p['ef_CH4_kg_TJ'])} y {n(p['ef_N2O_kg_TJ'])} "
         f"kg/TJ, y PM2.5 = {n(p['ef_PM_kg_GJ'])} kg/GJ y CO = {n(p['ef_CO_kg_GJ'])} kg/GJ según U.S. EPA (2003) para caldera de madera."]))
@@ -907,6 +923,10 @@ def _paired_text(R):
 def _nv(v):
     """Valor de un dato de planta: entero sin decimales si lo es."""
     return f"{int(round(v)):,}".replace(",", " ") if abs(v - round(v)) < 1e-9 else n(v)
+
+
+def _unit_en(k):
+    return "USD" if k == "LCC" else catalog.CATEGORY_INFO[k]["unit"]
 
 
 def _feed_text(p):
@@ -1093,7 +1113,40 @@ def _results(R):
             f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + " La ruta directa seca térmicamente toda la "
             "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto conservador para "
             "los residuos húmedos que desplaza el cruce hacia humedades menores."]))
+    stm = R.get("steam")
+    if stm:
+        sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
     return sec
+
+
+def _y(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def _steam_text(R, stm):
+    """Párrafo de la sección 3.9: el mismo diseño con y sin crédito por el vapor exportado (expansión del sistema)."""
+    fu = _fu(R)
+    rows = {(r["route"], r["credit"]): r for r in stm["rows"]}
+    rname = {"htc": "HTC + gasificación", "direct": "de gasificación directa"}
+    unit = {k: ("USD" if k == "LCC" else catalog.CATEGORY_INFO[k]["unit"]) for k in stm["keys"]}
+    par = []
+    for route in dict.fromkeys(r["route"] for r in stm["rows"]):
+        a, b = rows[(route, False)], rows[(route, True)]
+        if a["Q_exp_MJ_FU"] <= 0:
+            par.append(f"La ruta {rname[route]} no exporta vapor, así que el crédito no la cambia.")
+            continue
+        par.append(f"La ruta {rname[route]} exporta {n(a['Q_exp_MJ_FU'])} MJ de vapor por {fu}; con el crédito, "
+                   + _y([f"el {k} pasa de {n(a[k])} a {n(b[k])} {unit[k]}/{fu}" for k in stm["keys"]]) + ".")
+    txt = (" ".join(par) + " El crédito supone que una industria cercana usa el vapor en lugar del de una caldera de "
+           "gas natural (expansión del sistema; ISO 14044:2006); sin ese usuario, el vapor no se acredita, que es "
+           f"el caso {'alternativo' if stm['base_credit'] else 'base'} de este estudio (Table 7).")
+    if ("direct", True) in rows:
+        flips = [k for k in stm["keys"]
+                 if (rows[("htc", False)][k] < rows[("direct", False)][k]) != (rows[("htc", True)][k] < rows[("direct", True)][k])]
+        txt += (" Con el crédito cambia la ruta preferida en " + _y(flips) + "." if flips else
+                " El crédito no cambia la ruta preferida en ningún indicador.")
+    return [txt]
 
 
 def _validation_text(R, val):
@@ -1733,6 +1786,9 @@ def build_docx(R):
                        widths_cm=[3.0, 1.7, 1.8, 1.7, 2.0, 1.9, 2.1] + ([2.3] if len(t5["columns"]) > 7 else []),
                        font_pt=8, note=t5.get("note"))
 
+        if h.startswith("3.9") and "table7_steam" in tables:
+            t7 = tables["table7_steam"]
+            _add_table(doc, t7["title"], t7["columns"], t7["rows"], font_pt=8, note=t7.get("note"))
         if h.startswith("3.8") and "table6_routes" in tables:
             t6 = tables["table6_routes"]
             _add_table(doc, t6["title"], t6["columns"], t6["rows"], widths_cm=[3.6, 2.4, 1.8, 2.2, 1.8, 2.2, 1.6, 2.0],
