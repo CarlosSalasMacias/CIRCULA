@@ -212,7 +212,7 @@ def _vmark(v):
 def _smark(status):
     """Estado de un parámetro de catalog.PARAMS para la columna «Source status» de la Table 2."""
     return {"verified": "Verified, primary source", "calibrated": "Calibrated with published data",
-            "literature": "Literature, secondary source"}.get(status, PENDING)
+            "literature": "Literature, secondary source", "assumption": "Case-study assumption"}.get(status, PENDING)
 
 
 def make_tables(R):
@@ -356,6 +356,22 @@ def make_tables(R):
         "title": f"Table 4. Monte Carlo results at the TOPSIS compromise (n = {R['mc']['n']})",
         "columns": ["Output", "Unit", "Deterministic", "Mean", "SD", "2.5th percentile", "97.5th percentile"],
         "rows": rows}
+    # ---------------- Table 5: escenarios de escala del caso de estudio
+    o2k = R["obj2"]
+    cols = ["Scenario", "Feed (kg/h)", "Operating hours (h/y)", "Throughput (t/y)", f"LCC (USD/{fu})",
+            f"GWP (kg CO2-eq/{fu})"] + ([f"{o2k} ({catalog.CATEGORY_INFO[o2k]['unit']}/{fu})"] if o2k != "GWP" else [])
+    en = {"Mitad del caudal": "Half feed", "Caso base": "Base case", "Doble del caudal": "Double feed",
+          "Estacional (4 000 h/año)": "Seasonal (4,000 h/y)"}
+    if not cfg.get("case_id"):
+        T["table5_scale"] = {
+            "title": "Table 5. Scale and operating-regime scenarios at the TOPSIS compromise (decision variables fixed)",
+            "columns": cols,
+            "rows": [[en.get(r["label"], r["label"]), n(r["feed_kg_h"]), n(r["operating_h_y"]), n(r["t_y"]), n(r["LCC"]),
+                      n(r["GWP"])] + ([n(r[o2k])] if o2k != "GWP" else []) for r in (R.get("scale") or [])],
+            "note": "Plant data not supplied by the user are case-study assumptions (hypothetical reference plant): "
+                    + "; ".join(f"{catalog.PARAMS[k]['label_en']} = {_nv(v)} {u}" for k, _, v, u, a, _ in assumption_rows(R) if a)
+                    + "."
+                    if any(r[4] for r in assumption_rows(R)) else None}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
     if val:
@@ -461,7 +477,8 @@ def _methods(R):
         f"cenizas, con transporte de {n(p['ash_km'])} km. La planta procesa {n(p['feed_kg_h'])} kg/h de residuo "
         f"húmedo durante {n(p['operating_h_y'])} h/año. El CO₂ biogénico se informa, pero no se suma al "
         f"calentamiento global. Quedan fuera la construcción de la planta y los "
-        f"reactivos del tratamiento de efluentes, de los que solo se considera el costo."]))
+        f"reactivos del tratamiento de efluentes, de los que solo se considera el costo."]
+        + ([] if R["cfg"].get("case_id") else [_case_study_text(R)])))
     sec.append(("2.2 Caracterización del residuo", [
         f"El residuo es «{fs['name']}»; fuente: {fs['source']}. La humedad se expresa en base húmeda y las demás "
         f"propiedades en base seca. Cuando no hay calorimetría, el poder calorífico superior se estima con la "
@@ -628,6 +645,29 @@ def _paired_text(R):
             f"{n(md[o2], 3)} % en {o2} (Figure 4).")
 
 
+def _nv(v):
+    """Valor de un dato de planta: entero sin decimales si lo es."""
+    return f"{int(round(v)):,}".replace(",", " ") if abs(v - round(v)) < 1e-9 else n(v)
+
+
+def _case_study_text(R):
+    rows = assumption_rows(R)
+    asum = [r for r in rows if r[4]]
+    given = [r for r in rows if not r[4]]
+    if not asum:
+        return ("Los datos de planta (caudal, horas de operación, distancia de acopio, precio del residuo y personal) "
+                "son del proyecto evaluado. Su efecto en los resultados se explora con escenarios de caudal y de horas "
+                "de operación en el diseño de compromiso (sección 3.7; Table 5).")
+    t = ("El estudio no corresponde a una planta existente, sino a un caso de estudio: una planta hipotética de "
+         "referencia. Los datos que solo conoce el operador de una planta se fijan como supuestos declarados: "
+         + "; ".join(f"{lab[:1].lower() + lab[1:]} = {_nv(v)} {u}, {j}" for _, lab, v, u, _, j in asum) + ".")
+    if given:
+        t += " Son datos del proyecto: " + ", ".join(f"{lab[:1].lower() + lab[1:]} = {_nv(v)} {u}"
+                                                      for _, lab, v, u, _, _ in given) + "."
+    return t + (" El efecto de la escala y del régimen de operación se analiza con escenarios de caudal y de horas "
+                "en el diseño de compromiso (sección 3.7; Table 5).")
+
+
 def _results(R):
     c, base = R["comp"]["out"], R["base"]["out"]
     mc = R["mc"]["stats"]
@@ -718,6 +758,23 @@ def _results(R):
             f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
     sec.append(("3.6 Sensibilidad global (Spearman)", [
         "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 5)."]))
+    sc = [] if R["cfg"].get("case_id") else (R.get("scale") or [])   # los casos de validación reproducen un artículo
+    if sc:
+        b = next((r for r in sc if r["label"] == "Caso base"), sc[0])
+        def pct(r, k):
+            return n(100 * (r[k] / b[k] - 1), 2) if b[k] else "n.d."
+        others = [r for r in sc if r is not b]
+        intens = all(abs(r[k] / b[k] - 1) < 0.005 for r in others for k in dict.fromkeys(("GWP", o2)) if b[k])
+        sec.append(("3.7 Sensibilidad a la escala y al régimen de operación", [
+            f"Con las variables de decisión del compromiso fijas, el LCC del caso base ({_nv(b['feed_kg_h'])} kg/h durante "
+            f"{_nv(b['operating_h_y'])} h/año, es decir {_nv(b['t_y'])} t/año) es {n(b['LCC'])} USD/{fu}. "
+            + " ".join(f"En el escenario «{r['label'].lower()}» ({_nv(r['t_y'])} t/año) es {n(r['LCC'])} USD/{fu}, "
+                       f"{'+' if r['LCC'] >= b['LCC'] else ''}{pct(r, 'LCC')} %." for r in others)
+            + (f" El GWP y el {o2} por {fu} no cambian, porque son magnitudes intensivas: la escala solo mueve los "
+               "costos." if intens else
+               f" El GWP y el {o2} por {fu} cambian {', '.join(pct(r, 'GWP') + ' %' for r in others)} y "
+               f"{', '.join(pct(r, o2) + ' %' for r in others)}, respectivamente.")
+            + " El CAPEX se reescala con el exponente de cada equipo y el personal no cambia con el caudal (Table 5)."]))
     return sec
 
 
@@ -834,6 +891,62 @@ def _intro_guide(R):
             f"resultados."])]
 
 
+def proposed_title(R):
+    """Título propuesto por CIRCULA (los autores lo editan). Si la configuración trae meta.title, se usa ese."""
+    given = ((R["cfg"].get("meta") or {}).get("title") or "").strip()
+    if given:
+        return given
+    fid = (R["cfg"].get("feedstock") or {}).get("id")
+    res = _RES_ES.get(fid) or ("el residuo " + R["feedstock"]["name"][:1].lower() + R["feedstock"]["name"][1:])
+    pl = _place(R)
+    return (f"Valorización de {res}{pl + ',' if pl else ''} mediante carbonización hidrotermal y gasificación: análisis de ciclo "
+            f"de vida, costo del ciclo de vida y optimización multiobjetivo")
+
+
+def assumption_rows(R):
+    """Datos de planta (catalog.CASE_ASSUMPTIONS): (nombre, etiqueta, valor, unidad, supuesto?, justificación).
+    Es supuesto si el valor de la corrida coincide con el del catálogo; si el usuario lo cambió, es dato del proyecto."""
+    rows = []
+    for k, just in catalog.CASE_ASSUMPTIONS.items():
+        pr, v = catalog.PARAMS[k], float(R["p"][k])
+        assumed = abs(v - float(pr["value"])) <= 1e-9 * max(1.0, abs(float(pr["value"])))
+        rows.append((k, pr["label"], v, pr["unit"], assumed, just))
+    return rows
+
+
+# Autores fijos de la portada (penúltimo y último). Los anteriores son marcadores que los autores completan.
+FIXED_AUTHORS = (
+    {"name": "Karime Montes-Escobar", "aff": (
+        "Centro de Investigación y Desarrollo en Ciencias de la Ingeniería-CIDCI, Escuela de Ciencias Digitales y "
+        "Tecnologías Avanzadas, Facultad de Ingeniería Ciencia y Tecnología, Universidad Bernardo O’Higgins, Santiago "
+        "8370993, Chile.",
+        "Laboratorio Funcionamiento de Agroecosistemas y Cambio Climático – FAGROCLIM. Departamento de Ciencias "
+        "Agrícolas. Facultad de Ingeniería Agrícola. Universidad Técnica de Manabí. Km 15 vía Portoviejo-Santa Ana. "
+        "Lodana, 131302. Ecuador."),
+     "orcid": "https://orcid.org/0000-0002-9555-0392", "email": "karime.montes@utm.edu.ec"},
+    {"name": "Carlos Salas-Macías", "full_name": "Carlos Alfredo Salas-Macías", "corresponding": True, "aff": (
+        "Laboratorio Funcionamiento de Agroecosistemas y Cambio Climático – FAGROCLIM. Departamento de Ciencias "
+        "Agronómicas. Facultad de Ingenierías Agroambientales. Universidad Técnica de Manabí. 13132. Ecuador.",),
+     "orcid": "https://orcid.org/0000-0002-1641-1571", "email": "carlos.salas@utm.edu.ec"},
+)
+PLACEHOLDER_AUTHORS = ("Autor 1", "Autor 2", "Autor 3", "Autor n")
+
+
+def title_page_data():
+    """Autores con sus superíndices y la lista numerada de afiliaciones (las repetidas comparten número)."""
+    affs, authors = [], []
+    def idx(a):
+        if a not in affs:
+            affs.append(a)
+        return affs.index(a) + 1
+    ph = "[Afiliación de los autores 1 a n: complete]"
+    for name in PLACEHOLDER_AUTHORS:
+        authors.append({"name": name, "sup": [idx(ph)], "orcid": "https://orcid.org/[ORCID]", "email": "[correo]"})
+    for a in FIXED_AUTHORS:
+        authors.append({**a, "sup": [idx(x) for x in a["aff"]]})
+    return authors, affs
+
+
 def keywords(R):
     """Palabras clave del manuscrito a partir de la corrida."""
     fid = (R["cfg"].get("feedstock") or {}).get("id")
@@ -902,7 +1015,7 @@ def narrative_text(R):
     """Texto plano de Métodos y Resultados para el resumen JSON (la interfaz lo muestra en bloques)."""
     def flat(sec):
         return "\n\n".join(f"{h}\n{' '.join(ps)}" for h, ps in sec)
-    return {"methods": flat(_methods(R)), "results": flat(_results(R))}
+    return {"title": proposed_title(R), "methods": flat(_methods(R)), "results": flat(_results(R))}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -1077,7 +1190,7 @@ def build_supplementary_docx(R):
     meta = R["cfg"]["meta"]
     doc.add_heading("Material suplementario", level=0)
     p = doc.add_paragraph()
-    _runs(p, f"{meta.get('title') or '[Título del manuscrito]'}. Generado con CIRCULA v{R['version']} "
+    _runs(p, f"{proposed_title(R)}. Generado con CIRCULA v{R['version']} "
              f"(semilla {R['cfg']['optimization']['seed']}).", italic=True)
     t1 = tables["table2_inventory_cost"]
     _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[5.5, 4.2, 2.2, 9.3, 3.5], font_pt=7.5,
@@ -1115,14 +1228,48 @@ def build_docx(R):
             _runs(p, text, size=size, bold=bold, italic=italic)
         return p
 
+    # ---- portada: título propuesto, autores con superíndices, afiliaciones, ORCID/correo y autor de correspondencia
+    authors, affs = title_page_data()
+    tp = doc.add_paragraph()
+    tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tr = tp.add_run(proposed_title(R))
+    tr.bold, tr.font.size = True, Pt(14)
+    ap = doc.add_paragraph()
+    ap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for i, a in enumerate(authors):
+        ap.add_run(a["name"])
+        sup = ",".join(str(k) for k in a["sup"]) + ("*" if a.get("corresponding") else "")
+        rs = ap.add_run(sup)
+        rs.font.superscript = True
+        if i < len(authors) - 1:
+            ap.add_run(", ")
+    for k, aff in enumerate(affs, 1):
+        pa = doc.add_paragraph()
+        pa.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        rk = pa.add_run(str(k))
+        rk.font.superscript = True
+        pa.add_run(" " + aff)
+    doc.add_paragraph()
+    for a in authors:
+        pi = doc.add_paragraph()
+        pi.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        pi.paragraph_format.space_after = Pt(0)
+        ri = pi.add_run(f"{a['name']}: {a['orcid']} / {a['email']}")
+        ri.font.size = Pt(9)
+    corr = next(a for a in authors if a.get("corresponding"))
+    doc.add_paragraph()
+    pc = doc.add_paragraph()
+    pc.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    rc = pc.add_run("* Autor de correspondencia")
+    rc.bold = True
+    pc.add_run(f"\n{corr.get('full_name', corr['name'])}\n{corr['email']}")
+    doc.add_page_break()
+
     note = doc.add_paragraph()
-    nr = note.add_run(f"BORRADOR GENERADO AUTOMÁTICAMENTE por CIRCULA v{R['version']}. Revise, complete los "
-                      f"campos entre corchetes y verifique todas las fuentes antes de enviar.")
+    nr = note.add_run(f"BORRADOR GENERADO AUTOMÁTICAMENTE por CIRCULA v{R['version']}. Revise el título propuesto, "
+                      f"complete los autores y los campos entre corchetes y verifique todas las fuentes antes de enviar.")
     nr.bold = True
     nr.font.size = Pt(9)
-    doc.add_heading(meta.get("title") or "[Título del manuscrito]", level=0)
-    para(meta.get("authors") or "[Autores]")
-    para(meta.get("affiliation") or "[Afiliación]", italic=True)
     if meta.get("location"):
         para(f"Contexto local: {meta['location']}")
 
@@ -1225,6 +1372,11 @@ def build_docx(R):
             add_fig("mc")
         if h.startswith("3.6"):
             add_fig("tornado")
+        if h.startswith("3.7") and "table5_scale" in tables:
+            t5 = tables["table5_scale"]
+            _add_table(doc, t5["title"], t5["columns"], t5["rows"],
+                       widths_cm=[3.6, 1.8, 2.2, 2.0, 2.2, 2.4] + ([2.6] if len(t5["columns"]) > 6 else []),
+                       font_pt=8, note=t5.get("note"))
 
     doc.add_heading("4. Discusión", level=1)
     para("Esquema guiado: complete cada apartado con su argumentación.", italic=True)

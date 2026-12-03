@@ -33,9 +33,24 @@ def test_docx(sess):
     from docx import Document
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
-    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Figure 1.", "Figure 2.", "Figure 3.", "Figure 4.", "Figure 5."):
+    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Figure 1.", "Figure 2.", "Figure 3.",
+              "Figure 4.", "Figure 5."):
         assert k in texto
-    assert len(d.tables) == 4 and len(d.inline_shapes) == 5
+    assert len(d.tables) == 5 and len(d.inline_shapes) == 5
+    # portada: título propuesto, autores marcadores y fijos (penúltima y último), afiliaciones y correspondencia
+    from circula import report
+    assert d.paragraphs[0].text == report.proposed_title(sess.R) == sess.R["text"]["title"]
+    autores = d.paragraphs[1].text
+    assert autores.startswith("Autor 1") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4*" in autores
+    assert "Universidad Bernardo O’Higgins" in texto and "carlos.salas@utm.edu.ec" in texto
+    assert "* Autor de correspondencia" in texto and "Carlos Alfredo Salas-Macías" in texto
+    assert "[Autores]" not in texto and "[Afiliación]" not in texto
+    # caso de estudio: supuestos declarados en 2.1 y escenarios de escala en 3.7
+    assert "planta hipotética de referencia" in texto and "3.7 Sensibilidad a la escala" in texto
+    esc = {r["label"]: r for r in sess.R["scale"]}
+    assert esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"] > esc["Doble del caudal"]["LCC"]
+    assert esc["Estacional (4 000 h/año)"]["LCC"] > esc["Caso base"]["LCC"]
+    assert esc["Doble del caudal"]["GWP"] == pytest.approx(esc["Caso base"]["GWP"])
     # palabras clave e indicaciones generadas con el residuo de la corrida
     kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
     assert "completar" not in kw and "carbonización hidrotermal" in kw
@@ -204,7 +219,11 @@ def test_ubicacion_red_precios_y_etiquetas(monkeypatch):
     """La ubicación fija la red y los precios con fuente, salvo que el usuario los dé; cada campo lleva su tipo."""
     from circula import catalog
     kinds = {f["key"]: f["kind"] for f in catalog.FIELDS}
-    assert kinds["location"] == kinds["feedstock.id"] == kinds["process.feed_kg_h"] == "project"
+    assert kinds["location"] == kinds["feedstock.id"] == "project" and kinds["meta.location"] == "optional"
+    assert {kinds[catalog.CONFIG_PATHS[k]] for k in catalog.CASE_ASSUMPTIONS} == {"assumption"}
+    assert all(catalog.PARAMS[k]["status"] == "assumption" for k in catalog.CASE_ASSUMPTIONS)
+    assert not {"meta.title", "meta.authors", "meta.affiliation", "meta.dpi"} & set(kinds)
+    assert "meta" not in {g["key"] for g in catalog.GROUPS}
     assert kinds["lcca.electricity_USD_kWh"] == kinds["lca.grid"] == "local"
     assert kinds["feedstock.overrides.C_pct"] == "feedstock" and kinds["params.y0"] == "model"
     assert all(g is None or g in catalog.GRIDS for g in (v["grid"] for v in catalog.LOCATIONS.values()))

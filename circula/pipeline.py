@@ -556,6 +556,24 @@ def _paired_mc(cfg, p, x_base, obj2, comp_out, fixed_point, comp_stats):
             "ref_stats": {k: ref["stats"][k] for k in ("LCC", obj2)}}, ref["outputs"]
 
 
+def scale_scenarios(cfg, xc, obj2):
+    """LCC, GWP y segundo objetivo en el diseño de compromiso xc con otro caudal u otras horas de operación
+    (catalog.SCALE_SCENARIOS). Las variables de decisión quedan fijas; el CAPEX se reescala con su exponente y la
+    mano de obra (número de trabajadores) no cambia."""
+    rows = []
+    f0, h0 = float(cfg["process"]["feed_kg_h"]), float(cfg["process"]["operating_h_y"])
+    for label, ff, hh in catalog.SCALE_SCENARIOS:
+        c2 = copy.deepcopy(cfg)
+        c2["process"]["feed_kg_h"], c2["process"]["operating_h_y"] = f0 * ff, (hh if hh is not None else h0)
+        Rv = model.evaluate(np.asarray(xc, float)[None, :], model.build_params(c2))
+        row = {"label": label, "feed_kg_h": f0 * ff, "operating_h_y": c2["process"]["operating_h_y"],
+               "t_y": f0 * ff * c2["process"]["operating_h_y"] / 1000.0}
+        for k in dict.fromkeys(("LCC", "GWP", obj2)):
+            row[k] = float(np.asarray(Rv[k])[0])
+        rows.append(row)
+    return rows
+
+
 def _pt(Rv, i):
     """Escalares de un punto i de un resultado de evaluate."""
     out = {k: float(Rv[k][i]) for k in OUT_KEYS if k in Rv}
@@ -754,6 +772,7 @@ class Session:
                    "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "validation": validation,
+            "scale": scale_scenarios(cfg, xc, obj2),
         }
         sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
         for out_ in ("LCC", obj2):

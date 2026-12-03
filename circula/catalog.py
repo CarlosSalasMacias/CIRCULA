@@ -68,9 +68,11 @@ MODELO = "docs/MODELO.md"
 # (calibrado con datos publicados del entrenamiento, docs/ENTRENAMIENTO.md), «literature» (valor de la literatura,
 # fuente secundaria) o «indicative» (indicativo, pendiente de verificar). ``verified`` es True solo para «verified».
 STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
-                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar"}
+                 "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar",
+                 "assumption": "supuesto del caso de estudio"}
 STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
-                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)"}
+                    "literature": "literature value (secondary source)", "indicative": "indicative (pending)",
+                    "assumption": "case-study assumption"}
 
 
 def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
@@ -828,7 +830,6 @@ GROUPS = [
     {"key": "lcca", "label": "LCCA: precios y finanzas"},
     {"key": "optimization", "label": "Optimización (NSGA-II + TOPSIS)"},
     {"key": "uncertainty", "label": "Incertidumbre (Monte Carlo)"},
-    {"key": "meta", "label": "Datos del manuscrito"},
     {"key": "advanced", "label": "Parámetros avanzados del modelo",
      "description": "Coeficientes de docs/MODELO.md. Los marcados «no verificado» son indicativos."},
 ]
@@ -842,16 +843,39 @@ GROUPS = [
 LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_worker_y", "discount_rate",
                 "transport_USD_tkm", "transport_fixed_USD_t", "ash_disposal_USD_t", "reagent_USD_kgCOD")
 PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t", "labor_workers")
-PROJECT_KEYS = ("feedstock.id", "location", "meta.title", "meta.authors", "meta.affiliation", "meta.location")
+PROJECT_KEYS = ("feedstock.id", "location")
+# Datos de planta que solo conoce el dueño de un proyecto real. Si el usuario no los cambia, el manuscrito los presenta
+# como SUPUESTOS de un caso de estudio (planta hipotética de referencia) con esta justificación y con escenarios de
+# escala y de horas de operación (report.py, sección 2.1 y Tabla de supuestos; pipeline.scale_scenarios).
+CASE_ASSUMPTIONS = {
+    "feed_kg_h": ("planta hipotética de referencia de escala de demostración o comercial pequeña, elegida para expresar "
+                  "los resultados por tonelada; se analizan la mitad y el doble"),
+    "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, que supone "
+                      "un acopio que desacopla la planta de la estacionalidad de la cosecha; se analiza un escenario "
+                      "estacional de 4 000 h/año"),
+    "transport_km": "radio de acopio genérico de CIRCULA, convertido en distancia por carretera con la tortuosidad",
+    "biomass_USD_t": ("costo de acopio genérico de CIRCULA para un residuo sin mercado establecido, propagado con ±20 % "
+                      "en el Monte Carlo"),
+    "labor_workers": ("dotación genérica de CIRCULA en equivalentes a tiempo completo; una operación continua con turnos "
+                      "puede requerir más personal"),
+}
+# Escenarios de escala del caso de estudio: (etiqueta, factor sobre el caudal, horas de operación o None = las del caso).
+SCALE_SCENARIOS = (("Mitad del caudal", 0.5, None), ("Caso base", 1.0, None), ("Doble del caudal", 2.0, None),
+                   ("Estacional (4 000 h/año)", 1.0, 4000.0))
+OPTIONAL_KEYS = ("meta.location",)
+for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto declarado, no un valor «verificado»
+    PARAMS[_n].update(source="Supuesto del caso de estudio: " + _txt + ".", verified=False, status="assumption")
 
 
 def _kind(key):
     if key in PROJECT_KEYS:
         return "project"
+    if key in OPTIONAL_KEYS:
+        return "optional"
+    if any(key == CONFIG_PATHS[n] for n in PROJECT_PARAMS):
+        return "assumption"
     if key.startswith("feedstock."):
         return "feedstock"
-    if key in PROJECT_KEYS or any(key == CONFIG_PATHS[n] for n in PROJECT_PARAMS):
-        return "project"
     if key.startswith("lca.grid") or any(key == CONFIG_PATHS[n] for n in LOCAL_PARAMS):
         return "local"
     return "model"
@@ -881,6 +905,8 @@ def _build_fields():
                 "Carga la red eléctrica y los precios locales que tengan fuente en el catálogo.",
                 "Catálogo de ubicaciones",
                 options={"": "— Elija el país o región —", **{k: v["name"] for k, v in LOCATIONS.items()}}))
+    F.append(_f("meta.location", "feedstock", "Localidad (provincia, estado o ciudad; opcional)", "", "text", "",
+                "Aparece en el título propuesto, el Resumen y la Introducción junto al país elegido.", ""))
     prop_meta = [
         ("moisture_pct", "Humedad (b.h.)", "%", 0, 95), ("VM_pct", "Materia volátil (b.s.)", "%", 0, 100),
         ("FC_pct", "Carbono fijo (b.s.)", "%", 0, 100), ("ash_pct", "Cenizas (b.s.)", "%", 0, 100),
@@ -967,14 +993,6 @@ def _build_fields():
                 "En la solución de compromiso.", "docs/MODELO.md §11", 50, 20000, 50))
     F.append(_f("uncertainty.default_pm", "uncertainty", "Variación ± por defecto", "fracción", "number", 0.15,
                 "Para parámetros inciertos sin ± propio.", "docs/MODELO.md §11", 0, 1, 0.01))
-    # --- meta ---
-    F.append(_f("meta.title", "meta", "Título del manuscrito", "", "text", "", "", ""))
-    F.append(_f("meta.authors", "meta", "Autores", "", "text", "", "", ""))
-    F.append(_f("meta.affiliation", "meta", "Afiliación", "", "text", "", "", ""))
-    F.append(_f("meta.location", "meta", "Localidad (provincia, estado o ciudad)", "", "text", "",
-                "Aparece en el Resumen y en la Introducción junto al país elegido.", ""))
-    F.append(_f("meta.dpi", "meta", "Resolución de las figuras", "dpi", "select", 300, "", "",
-                options={"300": "300", "600": "600"}))
     # --- avanzados: todo PARAMS que no tenga sección propia ---
     for name, pr in PARAMS.items():
         if name in CONFIG_PATHS or name in HIDDEN_PARAMS:
