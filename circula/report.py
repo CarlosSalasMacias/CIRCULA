@@ -224,6 +224,14 @@ def n(x, sig=4):
     return f"{x:.{digits}f}"
 
 
+def nv(x, sig=4):
+    """Valor de un parámetro de entrada: como n(), sin ceros finales que sugieran una precisión que el dato no tiene."""
+    s = n(x, sig)
+    if "." in s and "e" not in s:
+        s = s.rstrip("0").rstrip(".")
+    return s
+
+
 def _fu(R):
     return plotting.fu_label(R["fu"])
 
@@ -539,7 +547,7 @@ def make_tables(R):
         info = catalog.TRACI[cat]
         if info["cf"]:
             vals = "; ".join(f"{s} {n(v, 3)}" for s, v in info["cf"].items())
-            rows.append([f"TRACI 2.1 foreground CFs: {catalog.CATEGORY_INFO[cat]['label_en']}", vals, info["unit"],
+            rows.append([f"TRACI 2.1/2.2 foreground CFs: {catalog.CATEGORY_INFO[cat]['label_en']}", vals, info["unit"],
                          info["source"], _vmark(all(info["verified"].values()))] + _NO_MC)
     for key, bgd in catalog.BACKGROUND.items():
         vals = "; ".join(f"{c} {n(v, 3)}" for c, v in bgd["factors"].items())
@@ -570,7 +578,7 @@ def make_tables(R):
         src, st = catalog.param_origin(k, p[k], cfg.get("location"))
         rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
         full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src))
-        rows.append([pr["label_en"], n(p[k]), pr["unit"], _short_src(full2[-1]), _smark(st), rho("LCC"), rho(o2)])
+        rows.append([pr["label_en"], nv(p[k]), pr["unit"], _short_src(full2[-1]), _smark(st), rho("LCC"), rho(o2)])
     T["table2_key_parameters"] = {
         "title": f"Table 2. Most influential parameters at the TOPSIS compromise (six largest |ρ| for LCC and for "
                  f"{o2}) and local price parameters",
@@ -595,10 +603,14 @@ def make_tables(R):
             f"{R['obj2']} ({o2['unit']}/{fu})", "Y_daf", "EY"]
     rows = []
     for i in sorted(pick, key=lambda j: F[j, 0]):
-        rows.append([pick[i], n(X[i, 0]), n(X[i, 1]), n(X[i, 2], 3), n(X[i, 3], 3), n(X[i, 4], 3), n(X[i, 5], 3), n(F[i, 0]),
-                     n(F[i, 1]), n(out["Y_daf"][i], 3), n(out["EY"][i], 3)])
+        rows.append([pick[i], f"{X[i, 0]:.1f}", f"{X[i, 1]:.1f}", f"{X[i, 2]:.2f}", f"{X[i, 3]:.3f}", f"{X[i, 4]:.3f}",
+                     f"{X[i, 5]:.3f}", n(F[i, 0]), n(F[i, 1]), f"{out['Y_daf'][i]:.3f}", f"{out['EY'][i]:.3f}"])
     T["table3_pareto"] = {"title": f"Table 3. Selected solutions of the Pareto front ({m} non-dominated solutions) "
-                                   "and TOPSIS compromise", "columns": cols, "rows": rows}
+                                   "and TOPSIS compromise", "columns": cols, "rows": rows,
+                          "note": "Water ratio and r are the effective values used by the model: the slurry cannot be "
+                                  "drier than the wet feedstock and recycle is capped by the water available "
+                                  "(Methods 2.9). Y_daf and EY are single-pass values; organics re-absorbed through "
+                                  "recycle are added to the hydrochar energy in Figure 3."}
     # ---------------- Table 4: Monte Carlo
     mc = R["mc"]["stats"]
     c = R["comp"]["out"]
@@ -886,15 +898,15 @@ def _methods(R):
         f"efluentes, sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
         f"de {n(p['install_factor'])} (Peters et al., 2003). Los costos de referencia son indicativos."]))
     sec.append(("2.9 Optimización multiobjetivo y selección del compromiso", [
-        f"Las seis variables de decisión son la temperatura ({n(b['T_htc_C'][0])}–{n(b['T_htc_C'][1])} °C), el tiempo "
-        f"({n(b['t_htc_min'][0])}–{n(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
-        f"({n(b['water_ratio'][0])}–{n(b['water_ratio'][1])}), la eficacia de recuperación de calor "
-        f"({n(b['heat_recovery'][0])}–{n(b['heat_recovery'][1])}) y la fracción de agua recirculada "
-        f"({n(b['water_recycle'][0])}–{n(b['water_recycle'][1])}) y la eficiencia de tratamiento del efluente "
-        f"({n(b['eta_tr'][0])}–{n(b['eta_tr'][1])}). Los objetivos, ambos a minimizar, son el LCC y "
+        f"Las seis variables de decisión son la temperatura ({nv(b['T_htc_C'][0])}–{nv(b['T_htc_C'][1])} °C), el tiempo "
+        f"({nv(b['t_htc_min'][0])}–{nv(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
+        f"({nv(b['water_ratio'][0])}–{nv(b['water_ratio'][1])}), la eficacia de recuperación de calor "
+        f"({nv(b['heat_recovery'][0])}–{nv(b['heat_recovery'][1])}) y la fracción de agua recirculada "
+        f"({nv(b['water_recycle'][0])}–{nv(b['water_recycle'][1])}) y la eficiencia de tratamiento del efluente "
+        f"({nv(b['eta_tr'][0])}–{nv(b['eta_tr'][1])}). Los objetivos, ambos a minimizar, son el LCC y "
         f"{o2['label'].lower()} ({R['obj2']}). Se usó NSGA-II (Deb et al., 2002) con población {R['nsga']['pop']}, "
-        f"{R['nsga']['gens']} generaciones, cruce binario simulado (η_c = {n(nd['eta_c'])}, probabilidad "
-        f"{n(nd['pc'])}), mutación polinomial (η_m = {n(nd['eta_m'])}, probabilidad 1/{len(model.DECISION_NAMES)}), manejo de restricciones "
+        f"{R['nsga']['gens']} generaciones, cruce binario simulado (η_c = {nv(nd['eta_c'])}, probabilidad "
+        f"{nv(nd['pc'])}), mutación polinomial (η_m = {nv(nd['eta_m'])}, probabilidad 1/{len(model.DECISION_NAMES)}), manejo de restricciones "
         f"por dominancia restringida y semilla {opt['seed']} de numpy.random.default_rng. Se mantiene un archivo "
         f"externo con todas las soluciones factibles evaluadas, se devuelve su conjunto no dominado sin duplicados y "
         f"se aplica un pulido local de una evaluación, con perturbaciones de ±1 % del rango por coordenada; el resultado "
@@ -902,7 +914,10 @@ def _methods(R):
         f"semillas adicionales, con hipervolumen de referencia común. Las restricciones son la "
         f"aproximación del intercambiador, la coherencia del HHV del líquido, fracciones elementales del líquido ≥ 0, "
         f"HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión ≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang & Yoon, 1981) con pesos "
-        f"{n(opt['topsis_weights'][0])} (LCC) y {n(opt['topsis_weights'][1])} ({R['obj2']})."] + _obj2_text(R)))
+        f"{nv(opt['topsis_weights'][0])} (LCC) y {nv(opt['topsis_weights'][1])} ({R['obj2']}). Con residuo húmedo, la "
+        f"suspensión no puede ser más seca que el propio residuo ni recircular más agua de la que falta: el modelo usa "
+        f"la razón efectiva Rw ≥ M/(1 − M) y la recirculación efectiva r ≤ 1 − M/[(1 − M)·Rw], y son estos valores "
+        f"los que se informan."] + _obj2_text(R)))
     sec.append(("2.10 Incertidumbre y sensibilidad", [
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
@@ -1110,9 +1125,9 @@ def _results(R):
             f"compromiso TOPSIS que sigue no debe interpretarse como un intercambio entre costo y ambiente.")
     xc = R["comp"]["x"]
     sec.append(("3.4 Solución de compromiso (TOPSIS)", [
-        f"TOPSIS, con pesos {n(R['cfg']['optimization']['topsis_weights'][0])} y "
-        f"{n(R['cfg']['optimization']['topsis_weights'][1])}, selecciona T = {n(xc[0])} °C, t = {n(xc[1])} min, "
-        f"razón agua/biomasa = {n(xc[2], 3)}, ε = {n(xc[3], 3)}, r = {n(xc[4], 3)} y η_tr = {n(xc[5], 3)}. Con ello el LCC es "
+        f"TOPSIS, con pesos {nv(R['cfg']['optimization']['topsis_weights'][0])} y "
+        f"{nv(R['cfg']['optimization']['topsis_weights'][1])}, selecciona T = {xc[0]:.1f} °C, t = {xc[1]:.1f} min, "
+        f"razón agua/biomasa efectiva = {xc[2]:.2f}, ε = {xc[3]:.3f}, r efectiva = {xc[4]:.3f} y η_tr = {xc[5]:.3f}. Con ello el LCC es "
         f"{n(c['LCC'])} USD/{fu} y el {o2} {n(c[o2])} {ob['unit']}/{fu}; el rendimiento de hidrochar es "
         f"{n(c['Y_daf'], 3)} kg/kg daf, con densificación energética {n(c['ED'], 3)} y rendimiento energético "
         f"{n(c['EY'], 3)}. Por hora de operación, el compromiso cuesta {n(c['LCC_h'])} USD/h y emite "
@@ -1125,7 +1140,7 @@ def _results(R):
         f"{n(mc[o2]['p97_5'])}; ver Table 4." + (
             f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física"
             f" y se excluye de los estadísticos ({R['mc'].get('n_used', R['mc']['n'])} simulaciones válidas)."
-            if R["mc"]["infeasible_frac"] > 0 else ""),
+            if R["mc"]["infeasible_frac"] > 0 else "") + _ci_vs_front(R),
         _paired_text(R)]))
     sens = R["sens"]
     top = []
@@ -1211,6 +1226,30 @@ def _results(R):
     if stm:
         sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
     return sec
+
+
+def _ci_vs_front(R):
+    """Compara la amplitud de los intervalos del Monte Carlo con el recorrido de cada objetivo a lo largo del frente."""
+    mc, F, o2, fu = R["mc"]["stats"], np.asarray(R["front"]["F"]), R["obj2"], _fu(R)
+    if len(F) < 2:
+        return ""
+    w1, w2 = mc["LCC"]["p97_5"] - mc["LCC"]["p2_5"], mc[o2]["p97_5"] - mc[o2]["p2_5"]
+    r1, r2 = F[:, 0].max() - F[:, 0].min(), F[:, 1].max() - F[:, 1].min()
+    if w1 <= 0 or w2 <= 0 or r1 <= 0 or r2 <= 0:
+        return ""
+    u2 = _obj2(R)["unit"]
+    t = []
+    if w1 > r1:
+        t.append(f" El intervalo del LCC ({n(w1, 3)} USD/{fu} de amplitud) es más ancho que todo el recorrido del "
+                 f"frente ({n(F[:, 0].min())}–{n(F[:, 0].max())} USD/{fu}): la incertidumbre de los parámetros pesa más "
+                 f"que la diferencia de costo entre soluciones. Esa incertidumbre es en gran parte común a los diseños "
+                 f"comparados (véase la comparación pareada), por lo que afecta sobre todo al nivel absoluto del costo "
+                 f"y menos a la diferencia entre diseños.")
+    if r2 > w2:
+        t.append(f" En cambio, la reducción de {o2} a lo largo del frente ({n(F[:, 1].max())} a {n(F[:, 1].min())} "
+                 f"{u2}/{fu}) es {n(r2 / w2, 2)} veces la amplitud de su intervalo, por lo que esa mejora se mantiene "
+                 f"pese a la incertidumbre.")
+    return "".join(t)
 
 
 def _y(items):
@@ -1964,7 +2003,7 @@ def build_docx(R):
     pr = R["mc"]["paired"]
     fl = R["comp"]["flows"]
     figcap = {
-        plotting.FIGURE_NAMES["hotspots"]: ("Figure 1. ", "Stage contributions (hotspots) to the seven TRACI 2.1 impact "
+        plotting.FIGURE_NAMES["hotspots"]: ("Figure 1. ", "Stage contributions (hotspots) to the seven TRACI 2.1/2.2 impact "
                                                           "categories at the TOPSIS compromise, normalized to 100%.", 16.0),
         plotting.FIGURE_NAMES["pareto"]: ("Figure 2. ", f"Pareto front of life-cycle cost versus {R['obj2']} per "
                                                         f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% "
@@ -2011,7 +2050,7 @@ def build_docx(R):
             add_fig("pareto")
             _add_table(doc, tables["table3_pareto"]["title"], tables["table3_pareto"]["columns"],
                        tables["table3_pareto"]["rows"], widths_cm=[4.3, 1.6, 1.6, 2.2, 1.4, 1.4, 1.4, 3.0, 3.4, 1.8, 1.6],
-                       font_pt=8, landscape=True)
+                       font_pt=8, note=tables["table3_pareto"].get("note"), landscape=True)
         if h.startswith("3.4"):
             add_fig("sankey")
         if h.startswith("3.5"):

@@ -665,3 +665,21 @@ def test_reflow_une_y_parte_parrafos():
     assert len(cortos) == 1 and len(cortos[0].split()) == 99
     assert report._sentences("Según Lucian et al. (2017) y la U.S. EPA. Fin de la prueba.") == [
         "Según Lucian et al. (2017) y la U.S. EPA.", "Fin de la prueba."]
+
+
+def test_frente_informa_variables_efectivas_y_formato(sess):
+    """El frente y el compromiso informan la razón de agua y la recirculación efectivas (las que usa el modelo):
+    reevaluar en ellas da los mismos objetivos. Tabla 3 con nota y decimales fijos; Tabla 2 sin ceros finales."""
+    import numpy as np
+    from circula import model, report
+    R = sess.R
+    X = np.asarray(R["front"]["X"])
+    o = model.evaluate(X, R["p"])
+    assert np.allclose(o["water_ratio_eff"], X[:, 2]) and np.allclose(o["water_recycle_eff"], X[:, 4])
+    assert np.allclose(np.column_stack([o["LCC"], o[R["obj2"]]]), R["front"]["F"], rtol=1e-9)
+    assert np.allclose(R["comp"]["x"], X[R["front"]["idx"]])
+    T = report.make_tables(R)
+    t3 = T["table3_pareto"]
+    assert "effective" in t3["note"] and all(re.fullmatch(r"\d+\.\d", r[2]) for r in t3["rows"])
+    assert not any(re.fullmatch(r"\d+\.\d*0", r[1]) for r in T["table2_key_parameters"]["rows"])
+    assert report.nv(0.85) == "0.85" and report.nv(2.0) == "2" and report.nv(1500.0) == "1500"
