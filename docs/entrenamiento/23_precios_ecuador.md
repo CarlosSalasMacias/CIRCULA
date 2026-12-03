@@ -101,9 +101,35 @@ tabla no incluye las contribuciones al SECAP y al IECE (0.5 % cada una) que el e
 planilla del IESS; no se encontró su norma entre los documentos recibidos. Tampoco se verificó si una resolución
 posterior a 2016 cambió la tabla.
 
+## Costo anual por trabajador (añadido el 2026-12-03)
+
+Con el Código del Trabajo (codificación 2005-017, última modificación 16-may-2024, edición Lexis), la Ley Orgánica
+para la Justicia Laboral (RO 483-3S, 20-abr-2015, que reformó los arts. 111 y 113) y la Resolución C.D. 316 del IESS
+(fondo de reserva), el costo anual para el empleador de un trabajador privado con remuneración mensual W es:
+
+| Rubro | Norma | Fórmula | Con W = SBU 2026 (482 USD) |
+|---|---|---|---|
+| Remuneración | Acuerdo MDT-2025-195 | 12 W | 5 784.00 |
+| Décima tercera | Código del Trabajo, art. 111 | 12 W / 12 | 482.00 |
+| Décima cuarta | Código del Trabajo, art. 113 | 1 SBU (no depende de W) | 482.00 |
+| Fondo de reserva | Código del Trabajo, art. 196; C.D. 316, art. 1 | 8.33 % de 12 W, desde el segundo año | 481.81 |
+| Aporte patronal IESS | C.D. 515, Anexo Único, p. 6 | 11.15 % de 12 W | 644.92 |
+| **Total** | | 12 W × 1.2781 + 1 SBU | **7 874.72** |
+
+- El aporte se calcula sobre la remuneración; el art. 95 excluye de ella la decimotercera, la decimocuarta y el fondo
+  de reserva.
+- El fondo de reserva se cuenta todo el año porque la planta opera muchos años; el primer año de cada trabajador no
+  lo causa.
+- Las vacaciones (art. 69: 15 días al año, uno más por año después del quinto, hasta 15 adicionales) se pagan dentro
+  de la remuneración; solo cuestan más si hay que cubrir el turno con otra persona, lo que se refleja en el número
+  de trabajadores.
+- Excluidos: la participación de utilidades (15 %; depende del beneficio, no es costo fijo), el SECAP y el IECE
+  (0.5 % cada uno; norma no recibida) y el desahucio y las indemnizaciones.
+- El SBU es el mínimo legal. Un operador de planta suele ganar más, así que 7 874.72 USD es una cota inferior por
+  trabajador, no un valor típico.
+
 ## Pendiente
 
-- Costo laboral: requiere (a) la decisión de modelado (número de trabajadores × costo anual por trabajador, o un
-  total), (b) la norma del SECAP y del IECE (0.5 % cada uno), si se incluyen, y (c) los décimo tercero y cuarto, el fondo de
-  reserva y las vacaciones (Código del Trabajo, no recibido).
+- Costo laboral: falta la decisión de modelado (número de trabajadores × costo anual por trabajador, o un total) y
+  la remuneración W que se asume (el SBU es solo el mínimo).
 - Agua industrial: tarifas municipales (cada GAD), no recibidas.
