@@ -238,6 +238,28 @@ multiplicadores comunes (totalmente correlacionados entre categorías). El anál
 la solución de compromiso de TOPSIS y reporta media, DE e intervalo de incertidumbre del 95 % (percentiles 2.5–97.5) de LCC, GWP, Ecotox y
 las demás categorías. La sensibilidad global usa el ρ de Spearman de cada parámetro frente a f₁ y f₂.
 
+## 11bis. Ruta alternativa: gasificación directa (sin HTC)
+
+`model.evaluate(X, dict(p, route="direct"))`; `pipeline.direct_route` y `pipeline.moisture_curve`.
+
+- Mismo residuo, ubicación, precios, red, gasificador, quemador, caldera, emisiones y supuestos de planta.
+- Sin HTC: Y = 1, ED = 1 (CGE = CGE₀), sin gas HTC, sin orgánicos disueltos, sin suspensión, reactor, intercambiador,
+  bomba ni efluente; a_ret = 1 (todas las cenizas al gasificador). CAPEX de reactor, intercambiador y planta de
+  efluentes = 0.
+- Secado: toda la humedad del residuo va al secador hasta `dried_moisture`; si el residuo ya es más seco, no se
+  seca. El calor de secado se cubre con el vapor de la caldera y, si no basta, con la fuente externa elegida.
+- Electricidad auxiliar `e_aux_kWh_t` por tonelada seca igual que en la ruta HTC (manejo, molienda, alimentación).
+- Sin variables de decisión (punto fijo). Monte Carlo con las mismas muestras que el compromiso HTC (números
+  aleatorios comunes); `p_htc_better[k]` = fracción de pares factibles en que el HTC da menos.
+- Curva por humedad (10-90 %, cada 5 % para la figura): misma composición seca y mismo caudal de sólidos secos que el
+  caso; el HTC en las variables de decisión del compromiso, sin reoptimizar. Cruces: cambios de signo en una malla de
+  1 %, refinados por bisección, todos con su dirección; intervalo del 95 % repitiendo el cálculo en cada simulación de
+  Monte Carlo. Se informa también la humedad desde la que la ruta directa necesita calor externo.
+- La electricidad auxiliar de la ruta directa se asigna a la etapa de gasificación.
+- Limitaciones: la eficiencia de gas frío de la biomasa sin tratar es CGE₀, sin validar todavía con datos
+  publicados de gasificación directa del mismo residuo; no se modela el desaguado mecánico previo ni la
+  peletización; la química de cenizas (aglomeración y escorificación por K) queda fuera de la 1.0.
+
 ## 12. Estado de los parámetros
 
 Cada parámetro de `catalog.PARAMS` tiene un `status`: **verified** (contrastado con la fuente primaria), **calibrated**

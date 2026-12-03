@@ -64,6 +64,9 @@ def attach(R, p):
     credit_on = 1.0 if p.get("steam_credit", False) else 0.0
     ng_credit_MJ = R["Q_exp_MJ_h"] / g("eta_ng") * credit_on            # combustible desplazado
     bg = catalog.BACKGROUND
+    # ruta directa: la electricidad auxiliar (manejo, molienda, alimentación) se asigna al gasificador, no a un HTC
+    aux_htc = np.zeros(n) if R.get("route") == "direct" else R["W_aux_kWh_h"]
+    aux_gas = R["W_aux_kWh_h"] - aux_htc
     imp = {}
     for c in CATS:
         grid = g(f"grid_{c}") * gm
@@ -76,10 +79,10 @@ def attach(R, p):
 
         st = {
             "transport": truck * tkm,
-            "htc": grid * (R["W_pump_kWh_h"] + R["W_aux_kWh_h"] + R["elec_heat_kWh_h"] * R["sh_htc"])
+            "htc": grid * (R["W_pump_kWh_h"] + aux_htc + R["elec_heat_kWh_h"] * R["sh_htc"])
                    + ng * R["ng_fuel_MJ_h"] * R["sh_htc"],
             "drying": grid * R["elec_heat_kWh_h"] * R["sh_dry"] + ng * R["ng_fuel_MJ_h"] * R["sh_dry"],
-            "gasification": grid * R["W_blower_kWh_h"] + fg(AIR_SUBSTANCES) + ash * ash_t + truck * ash_tkm,
+            "gasification": grid * (R["W_blower_kWh_h"] + aux_gas) + fg(AIR_SUBSTANCES) + ash * ash_t + truck * ash_tkm,
             "effluent_treatment": grid * R["W_tr_kWh_h"],
             "effluent_emissions": fg(WATER_SUBSTANCES),
             "steam_credit": -ng * ng_credit_MJ,

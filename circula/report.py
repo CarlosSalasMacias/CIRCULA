@@ -531,6 +531,39 @@ def make_tables(R):
                     + "; ".join(f"{catalog.PARAMS[k]['label_en']} = {_nv(v)} {u}" for k, _, v, u, a, _ in assumption_rows(R) if a)
                     + "."
                     if any(r[4] for r in assumption_rows(R)) else None}
+    # ---------------- Table 6: HTC + gasificación frente a gasificación directa
+    rt = R.get("routes")
+    if rt:
+        iv = rt["paired_iv"]
+        mo = rt["moisture"]
+        rows = []
+        for k in rt["keys"]:
+            unit = f"USD/{fu}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu}"
+            lab = "LCC" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['label_en']} ({k})"
+            cr = mo["crossover_pct"].get(k)
+            mx = (mo.get("mc") or {}).get(k) or {}
+            ctxt = "None in 10–90%"
+            if cr is not None:
+                ctxt = n(cr, 3) + (f" ({n(mx['p2_5'], 3)}–{n(mx['p97_5'], 3)})" if mx.get("p2_5") is not None else "")
+                ctxt += "; HTC lower " + ("above" if mo["htc_better_above"][k] else "below")
+                if len(mo["crossings"][k]) > 1:
+                    ctxt += f"; {len(mo['crossings'][k])} crossovers"
+            pk = rt["p_htc_better"][k]
+            rows.append([lab, unit, n(R["comp"]["out"][k]),
+                         f"{n(iv['htc'][k]['p2_5'])}–{n(iv['htc'][k]['p97_5'])}", n(rt["out"][k]),
+                         f"{n(iv['direct'][k]['p2_5'])}–{n(iv['direct'][k]['p97_5'])}",
+                         n(100 * pk, 3) if pk == pk else "n.a.", ctxt])
+        T["table6_routes"] = {
+            "title": "Table 6. HTC + gasification (TOPSIS compromise) versus direct gasification of the same feedstock",
+            "columns": ["Indicator", "Unit", "HTC + gasification", "95% interval", "Direct gasification",
+                        "95% interval", "P(HTC lower) (%)", "Crossover moisture (% w.b.)"],
+            "rows": rows,
+            "note": f"Paired Monte Carlo with common random numbers: intervals and P use the {rt['n_paired']} simulations "
+                    f"feasible in both routes (of {R['mc']['n']}). Crossover: feedstock moisture at which both routes give "
+                    "the same value (same dry composition and dry-solids throughput; HTC at the compromise decision "
+                    "variables, not re-optimized), with its Monte Carlo 95% interval in brackets. The direct route "
+                    "dries all feedstock moisture thermally (no mechanical pre-dewatering), a conservative assumption "
+                    "for wet feedstocks."}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
     if val:
@@ -773,9 +806,38 @@ def _methods(R):
         "orgánicos entre 5 y 30 MJ/kg, presión ≤ 50 bar y caudales no negativos. El agua recirculada se supone "
         "enfriada a la temperatura ambiente, un supuesto conservador porque no se acredita calor adicional."
         + _validation_pointer(R)]))
+    if R.get("routes"):
+        sec.append(("2.12 Ruta alternativa: gasificación directa", [
+            "Para saber si el HTC aporta frente a gasificar el residuo sin pretratamiento, se evalúa una ruta de "
+            "gasificación directa con el mismo residuo, ubicación, precios, red eléctrica, gasificador, quemador, caldera "
+            "y supuestos de planta. El residuo seco pasa entero al gasificador (rendimiento 1 y densificación energética "
+            "1, por lo que la eficiencia de gas frío es CGE₀); no hay gas HTC, suspensión, reactor, intercambiador ni "
+            "efluente, y todas las cenizas van al gasificador. Toda la humedad se seca térmicamente, sin desaguado "
+            "mecánico previo, hasta la misma humedad de alimentación que el hidrochar, "
+            + ("con el vapor de la caldera y, si no basta, con la misma fuente de calor externa que la ruta HTC"
+               if p.get("heat_integration", "internal") != "none" else
+               "con la misma fuente de calor externa que la ruta HTC (sin integración térmica, como en la ruta HTC)")
+            + "; la electricidad auxiliar (manejo, molienda y alimentación) es la misma por tonelada seca. La ruta "
+            "no tiene variables de decisión. La incertidumbre se compara con las mismas muestras de Monte Carlo que el "
+            "compromiso HTC (números aleatorios comunes), sobre las simulaciones factibles en ambas rutas. Además, ambas "
+            f"rutas se evalúan con la humedad del residuo entre {_moist_range(R)} % (misma composición seca y mismo caudal "
+            "de sólidos secos; el HTC en las variables de decisión del compromiso, sin reoptimizar); la humedad de cruce "
+            "se localiza en una malla de 1 % y se refina por bisección, y su intervalo del 95 % se obtiene repitiendo el "
+            "cálculo en cada simulación de Monte Carlo.",
+            "Supuestos comunes a ambas rutas que un análisis específico debería revisar: el mismo personal; los mismos "
+            "factores de emisión de partículas y CO por unidad de energía alimentada al gasificador, para el residuo crudo "
+            "y para el hidrochar; la misma electricidad de molienda, aunque el hidrochar es más friable que el residuo "
+            "fibroso; y la eficiencia de gas frío CGE₀ para el residuo crudo, sin validar todavía con datos de "
+            "gasificación directa del mismo residuo. Tampoco se acredita al HTC la retirada de potasio y cenizas "
+            "solubles, que reduce la aglomeración y la escorificación en el gasificador."]))
     if _case(R):
         sec.append(_provenance_section(R))
     return sec
+
+
+def _moist_range(R):
+    rows = R["routes"]["moisture"]["rows"]
+    return f"{_nv(rows[0]['moisture_pct'])} y {_nv(rows[-1]['moisture_pct'])}"
 
 
 def _flows_text(R):
@@ -943,6 +1005,51 @@ def _results(R):
             + " El CAPEX se reescala con el exponente de cada equipo y el personal no cambia con el caudal (Table 5)."
             + "".join(f" El escenario «{r['label'][:1].lower() + r['label'][1:]}» " + catalog.regional_supply(R["cfg"])["text"] + "."
                       for r in others if r.get("regional"))]))
+    rt = R.get("routes")
+    if rt:
+        o = rt["out"]
+        mo = rt["moisture"]
+
+        def nm(k):
+            return "el LCC" if k == "LCC" else "el " + k
+
+        def cmp_(k):
+            h, d = c[k], o[k]
+            unit = f"USD/{fu}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu}"
+            word = "menor" if h < d else "mayor"
+            pk = rt["p_htc_better"][k]
+            pr = (f" ({word} con HTC en el {n(100 * pk if h < d else 100 - 100 * pk, 3)} % de las simulaciones pareadas)"
+                  if pk == pk else "")
+            return f"{nm(k)} es {n(h)} {unit} con HTC frente a {n(d)} con la gasificación directa{pr}"
+
+        def cr_(k):
+            cr, mx = mo["crossover_pct"][k], (mo.get("mc") or {}).get(k) or {}
+            if cr is None:
+                return f"para {nm(k)} no hay cruce entre 10 y 90 %"
+            t = (f"para {nm(k)}, el HTC es preferible por {'encima' if mo['htc_better_above'][k] else 'debajo'} de "
+                 f"{n(cr, 3)} % de humedad")
+            if mx.get("p2_5") is not None:
+                t += (f" (intervalo del 95 % de Monte Carlo {n(mx['p2_5'], 3)}–{n(mx['p97_5'], 3)} %; hay cruce en el "
+                      f"{n(100 * mx['frac_with_crossover'], 3)} % de las simulaciones)")
+            if len(mo["crossings"][k]) > 1:
+                t += (f"; la diferencia cambia de signo {len(mo['crossings'][k])} veces, en "
+                      + ", ".join(n(x["moisture_pct"], 3) for x in mo["crossings"][k]) + " %")
+            return t
+        cr_txt = "; ".join(cr_(k) for k in rt["keys"])
+        ss = mo.get("direct_ext_heat_from_pct")
+        ss_txt = (f" Por encima de {n(ss, 3)} % de humedad, el gas de síntesis de la ruta directa deja de cubrir el calor "
+                  "de secado y hace falta calor externo; por eso los cruces del LCC y del GWP quedan cerca de esa humedad "
+                  "y dependen sobre todo de la eficiencia de gas frío, de la caldera y del secador, más que del residuo."
+                  if ss is not None else "")
+        st = rt["streams"]
+        sec.append(("3.8 HTC + gasificación frente a gasificación directa", [
+            f"Con la humedad del caso ({_nv(rt['case_moisture_pct'])} %), " + "; ".join(cmp_(k) for k in rt["keys"])
+            + f" (Table 6). La ruta directa evapora {n(st['m_evap_kg_h'])} kg/h de agua en el secador, frente a "
+            f"{n(R['comp']['streams']['m_evap_kg_h'])} kg/h del hidrochar filtrado, y necesita {n(st['Q_ext_MJ_h'])} MJ/h "
+            f"de calor externo (HTC: {n(R['comp']['streams']['Q_ext_MJ_h'])} MJ/h); no genera efluente.",
+            f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + " La ruta directa seca térmicamente toda la "
+            "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto conservador para "
+            "los residuos húmedos que desplaza el cruce hacia humedades menores."]))
     return sec
 
 
@@ -1530,6 +1637,10 @@ def build_docx(R):
             "reference design.", 16.0),
         plotting.FIGURE_NAMES["tornado"]: ("Figure 5. ", f"Spearman rank correlation (ρ) of the ten most influential "
                                                          f"parameters for LCC and {R['obj2']} at the compromise.", 16.0),
+        plotting.FIGURE_NAMES["routes"]: (
+            "Figure 6. ", "HTC + gasification (decision variables of the TOPSIS compromise) versus direct gasification as a "
+                          "function of feedstock moisture, at the same dry composition and dry-solids throughput. Dotted "
+                          "line: moisture of the case; diamond: crossover.", 16.0),
     }
 
     def add_fig(key):
@@ -1568,6 +1679,12 @@ def build_docx(R):
             _add_table(doc, t5["title"], t5["columns"], t5["rows"],
                        widths_cm=[3.6, 1.8, 2.2, 2.0, 2.2, 2.4] + ([2.6] if len(t5["columns"]) > 6 else []),
                        font_pt=8, note=t5.get("note"))
+
+        if h.startswith("3.8") and "table6_routes" in tables:
+            t6 = tables["table6_routes"]
+            _add_table(doc, t6["title"], t6["columns"], t6["rows"], widths_cm=[3.6, 2.4, 1.8, 2.2, 1.8, 2.2, 1.6, 2.0],
+                       font_pt=8, note=t6.get("note"))
+            add_fig("routes")
 
     doc.add_heading("4. Discusión", level=1)
     para("Esquema guiado: complete cada apartado con su argumentación.", italic=True)

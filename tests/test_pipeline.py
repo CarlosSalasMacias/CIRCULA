@@ -33,10 +33,10 @@ def test_docx(sess):
     from docx import Document
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
-    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Figure 1.", "Figure 2.", "Figure 3.",
-              "Figure 4.", "Figure 5."):
+    for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Table 6.", "Figure 1.", "Figure 2.",
+              "Figure 3.", "Figure 4.", "Figure 5.", "Figure 6.", "2.12 Ruta alternativa", "3.8 HTC + gasificación"):
         assert k in texto
-    assert len(d.tables) == 5 and len(d.inline_shapes) == 5
+    assert len(d.tables) == 6 and len(d.inline_shapes) == 6
     # los análogos citados en los supuestos del caso de estudio figuran en Referencias
     for cita, ref in (("Lucian y Fiori, 2017", "Lucian, M., & Fiori, L. (2017)"),
                       ("González-Arias et al., 2021", "González-Arias, J., Baena-Moreno"),
@@ -403,7 +403,7 @@ def test_cinco_figuras_y_mc_pareado(sess):
     from circula import plotting
     figs = sess.figures(dpi=60)
     assert list(figs) == ["Figure_1_Hotspots", "Figure_2_Pareto", "Figure_3_Flows", "Figure_4_Uncertainty",
-                          "Figure_5_Tornado"]
+                          "Figure_5_Tornado", "Figure_6_Routes"]
     assert all(b[:4] == b"\x89PNG" for b in figs.values())
     assert list(plotting.FIGURE_NAMES.values()) == list(figs)
     pr = sess.R["mc"]["paired"]
@@ -475,3 +475,46 @@ def test_tabla_s2_ecuaciones(sess):
     assert any(p.text.startswith("Table S2. Model equations") for p in sup.paragraphs)
     main = "\n".join(p.text for p in Document(io.BytesIO(sess.report_docx())).paragraphs)
     assert "Tabla S2 del material suplementario" in main and "Tabla S2, ecuaciones del modelo" in main
+
+
+def test_comparacion_de_rutas(sess):
+    """La corrida compara el compromiso HTC con la gasificación directa (Tabla 6, Figura 6, results.json)."""
+    rt = sess.R["routes"]
+    assert rt and rt["balance"]["closed"]
+    assert set(rt["keys"]) >= {"LCC", "GWP", sess.R["obj2"]}
+    assert all(0.0 <= v <= 1.0 for v in rt["p_htc_better"].values())
+    assert rt["n_paired"] > 0
+    mo = rt["moisture"]
+    assert [r["moisture_pct"] for r in mo["rows"]] == list(pipeline.MOISTURE_GRID)
+    for k, c in mo["crossover_pct"].items():
+        assert c is None or 10.0 <= c <= 90.0
+    assert "table6_routes" in sess.summary["tables"]
+    assert sess.results()["direct_route"]["out"]["LCC"] > 0
+
+
+def test_sin_rutas_en_casos_de_validacion():
+    from circula import cases
+    s = pipeline.Session()
+    s.run({**cases.config_for("benavente2017"), "uncertainty": {"n_mc": 50}})
+    assert s.R["routes"] is None and "table6_routes" not in s.summary["tables"]
+
+
+def test_cruces_de_humedad_y_pares_vacios():
+    """Detección de todos los cambios de signo con su dirección y P = NaN sin pares factibles."""
+    import numpy as np
+    M = np.array([10.0, 20.0, 30.0, 40.0, 50.0])
+    assert pipeline._sign_changes(M, np.array([1.0, -1.0, -2.0, 1.0, 2.0])) == [(10.0, 20.0, True), (30.0, 40.0, False)]
+    assert pipeline._sign_changes(M, np.array([1.0, 0.0, -1.0, -1.0, -1.0])) == [(10.0, 20.0, True)]
+    assert pipeline._sign_changes(M, np.ones(5)) == []
+    pb, md = pipeline._paired_stats({"LCC": np.ones(3)}, {"LCC": np.ones(3)}, np.zeros(3, bool), ("LCC",))
+    assert np.isnan(pb["LCC"]) and np.isnan(md["LCC"])
+
+
+def test_cruce_con_incertidumbre(sess):
+    mo = sess.R["routes"]["moisture"]
+    for k, lst in mo["crossings"].items():
+        assert all(10.0 <= x["moisture_pct"] <= 90.0 for x in lst)
+        mx = mo["mc"][k]
+        assert 0.0 <= mx["frac_with_crossover"] <= 1.0
+        if mx["median"] is not None:
+            assert mx["p2_5"] <= mx["median"] <= mx["p97_5"]
