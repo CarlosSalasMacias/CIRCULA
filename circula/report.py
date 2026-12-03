@@ -133,8 +133,9 @@ EQUATIONS = [
      "Published", "Channiwala and Parikh (2002)"),
     ("HTC", "log R₀ = log₁₀[t · exp((T − 100)/14.75)]", "Severity factor; t in min, T in °C",
      "Published", "Overend and Chornet (1987), applied to HTC as in Jeder et al. (2018)"),
-    ("HTC", "Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)] + b_r · r",
-     "Organic hydrochar yield (dry, ash-free basis) as a function of severity and water recirculation r",
+    ("HTC", "Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)]",
+     "Single-pass organic hydrochar yield (dry, ash-free basis) as a function of severity; water recirculation "
+     "acts only through the re-absorption term r · k_acc (an optional + b_r · r term is off by default)",
      "CIRCULA", "Functional form of CIRCULA; its slope with log R₀ (8–10 points per unit) agrees with the regression "
      "of Vallejo et al. (2020; 9.24), while its level is about 12 points lower. Coefficients are indicative"),
     ("HTC", "g = g₀ + g₁ (log R₀ − 3)", "HTC gas yield (CO₂, kg/kg daf)",
@@ -814,8 +815,10 @@ def _methods(R):
     sec.append(("2.3 Modelo de la carbonización hidrotermal (HTC)", [
         f"La severidad se calcula con el factor de severidad de Overend y Chornet (1987), aplicado a la HTC como en Jeder et al. (2018): log R₀ = log₁₀[t · exp((T − 100)/14.75)], "
         f"con t en min y T en °C. El rendimiento de hidrochar orgánico, en base seca sin cenizas, decrece con la "
-        f"severidad: Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)] + b_r · r, con y₀ = {n(p['y0'])}, "
-        f"y∞ = {n(p['y_inf'])}, k_y = {n(p['k_y'])} y b_r = {n(p['b_r'])}. El gas HTC, que es CO₂ biogénico, se calcula como "
+        f"severidad: Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)]"
+        + (f" + b_r · r, con y₀ = {n(p['y0'])}, y∞ = {n(p['y_inf'])}, k_y = {n(p['k_y'])} y b_r = {n(p['b_r'])}."
+           if p["b_r"] else f", con y₀ = {n(p['y0'])}, y∞ = {n(p['y_inf'])} y k_y = {n(p['k_y'])}.")
+        + f" El gas HTC, que es CO₂ biogénico, se calcula como "
         f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
         f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "
         f"d₂ = {n(p['d2'])}); d₁ se calibró con los datos de densificación energética de Urbanowska et al. (2020) y "
@@ -828,7 +831,10 @@ def _methods(R):
         f"fracción {n(p['a_ret'])} de las cenizas queda en el hidrochar. La energía de los orgánicos disueltos se "
         f"obtiene por diferencia (E_residuo + ΔH_r = E_hidrochar + E_líquido, con ΔH_r = {n(p['dH_r_MJ_kg'])} "
         f"MJ/kg daf). La fracción r·k_acc (k_acc = {n(p['k_acc'])}) "
-        f"de los orgánicos disueltos se reabsorbe en el hidrochar al recircular el agua. La presión es "
+        f"de los orgánicos disueltos se reabsorbe en el hidrochar al recircular el agua"
+        + ("" if p["b_r"] else "; es el único efecto de la recirculación sobre el hidrochar, porque el aumento de "
+           "rendimiento que se observa al recircular procede de esos mismos orgánicos y sumarle un término propio "
+           "lo contaría dos veces") + ". La presión es "
         f"p = {n(p['p_margin'])} · p_sat(T), con p_sat según la formulación IAPWS de Wagner y Pruß (2002)."]))
     sec.append(("2.4 Energía e integración térmica", [
         f"El calor sensible de la suspensión es Q_s = (m_w · cp_w + m_ds · cp_b)(T − T₀), con cp_w = {n(p['cp_w'])} "

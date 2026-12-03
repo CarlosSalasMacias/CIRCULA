@@ -683,3 +683,16 @@ def test_frente_informa_variables_efectivas_y_formato(sess):
     assert "effective" in t3["note"] and all(re.fullmatch(r"\d+\.\d", r[2]) for r in t3["rows"])
     assert not any(re.fullmatch(r"\d+\.\d*0", r[1]) for r in T["table2_key_parameters"]["rows"])
     assert report.nv(0.85) == "0.85" and report.nv(2.0) == "2" and report.nv(1500.0) == "1500"
+
+
+def test_recirculacion_un_solo_mecanismo():
+    """b_r = 0 por defecto: el rendimiento de un paso no depende de r y la recirculación solo actúa por la
+    reabsorción r·k_acc (más energía en el hidrochar, menos orgánicos en la purga)."""
+    import numpy as np
+    from circula import catalog, model, pipeline
+    assert catalog.PARAMS["b_r"]["value"] == 0.0
+    p = model.build_params(pipeline.merge_config({}))
+    X = np.array([[200.0, 60.0, 8.0, 0.5, 0.0, 0.8], [200.0, 60.0, 8.0, 0.5, 0.5, 0.8]])
+    o = model.evaluate(X, p)
+    assert o["Y_daf"][0] == o["Y_daf"][1] and o["EY"][0] == o["EY"][1]
+    assert o["E_char_MJ_h"][1] > o["E_char_MJ_h"][0] and o["DOC_kg_h"][1] < o["DOC_kg_h"][0]

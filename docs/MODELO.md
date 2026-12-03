@@ -47,11 +47,15 @@ misma capacidad de materia seca.
 
 **Severidad** (Overend & Chornet, 1987): `log R0 = log10( t · exp((T − 100)/14.75) )`, con t en min y T en °C.
 
-**Rendimiento de hidrochar orgánico** (base seca sin cenizas), función exponencial decreciente de la severidad,
-aumentada por la recirculación de agua:
+**Rendimiento de hidrochar orgánico** (base seca sin cenizas, un paso por el reactor), función exponencial
+decreciente de la severidad:
 `Y_daf = y_inf + (y_0 − y_inf) · exp(−k_y · (log R0 − 3)) + b_r · r`
-con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y b_r = 0.05 (calibrables). En el rango por defecto,
-Y_daf ≈ 0.43–0.71 (incluye +b_r·r), coherente con el 50–60 % de rendimiento másico del estudio de referencia.
+con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y **b_r = 0** (calibrables). En el rango por defecto,
+Y_daf ≈ 0.43–0.68, coherente con el 50–60 % de rendimiento másico del estudio de referencia.
+La recirculación actúa sobre el hidrochar solo mediante la reabsorción `r · k_acc` de los orgánicos disueltos (§6):
+el aumento de rendimiento que se observa al recircular procede de esos mismos orgánicos, así que un `b_r` distinto
+de 0 los contaría dos veces. El término se conserva para quien quiera calibrarlo como efecto adicional, con datos que
+lo separen de la reabsorción. (Hasta la versión 0.3.0, b_r = 0.05.)
 
 **Cenizas:** una fracción `a_ret` = 0.5 queda en el hidrochar y el resto pasa al agua de proceso.
 
