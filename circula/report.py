@@ -922,11 +922,12 @@ FIXED_AUTHORS = (
         "8370993, Chile.",
         "Laboratorio Funcionamiento de Agroecosistemas y Cambio Climático – FAGROCLIM. Departamento de Ciencias "
         "Agrícolas. Facultad de Ingeniería Agrícola. Universidad Técnica de Manabí. Km 15 vía Portoviejo-Santa Ana. "
-        "Lodana, 131302. Ecuador."),
+        "Lodana, 13132. Ecuador."),
      "orcid": "https://orcid.org/0000-0002-9555-0392", "email": "karime.montes@utm.edu.ec"},
     {"name": "Carlos Salas-Macías", "full_name": "Carlos Alfredo Salas-Macías", "corresponding": True, "aff": (
         "Laboratorio Funcionamiento de Agroecosistemas y Cambio Climático – FAGROCLIM. Departamento de Ciencias "
-        "Agronómicas. Facultad de Ingenierías Agroambientales. Universidad Técnica de Manabí. 13132. Ecuador.",),
+        "Agronómicas. Facultad de Ingenierías Agroambientales. Universidad Técnica de Manabí. Km 15 vía Portoviejo-Santa Ana. "
+        "Lodana, 13132. Ecuador.",),
      "orcid": "https://orcid.org/0000-0002-1641-1571", "email": "carlos.salas@utm.edu.ec"},
 )
 PLACEHOLDER_AUTHORS = ("Autor 1", "Autor 2", "Autor 3", "Autor n")
