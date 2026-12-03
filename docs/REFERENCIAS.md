@@ -29,13 +29,17 @@ siguen pendientes.
 - Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión & Operador Nacional de Electricidad CENACE. (2026). *Factor de emisión de CO2 del Sistema Nacional Interconectado (S.N.I.): Informe 2025* [inventarios de GEI: Ecuador continental 0.1113 tCO2-eq/MWh; Galápagos: Santa Cruz 0.6764, San Cristóbal 0.6623, Isabela 0.9866; margen combinado para proyectos: 0.3484 (otros) y 0.4924 (eólicos y solares)]. Documento proporcionado por el usuario; valores contrastados con la p. 9 del PDF.
 - Perú: NO VERIFICADO (portal del MINAM inaccesible desde la sesión).
 
-Precios locales (circula/catalog.py, LOCATIONS; docs/entrenamiento/23_precios_ecuador.md):
+Precios locales (circula/catalog.py, LOCATIONS; docs/entrenamiento/23_precios_ecuador.md y 24_precios_mexico.md):
 
 - Agencia de Regulación y Control de Electricidad. (2026). *Pliego tarifario del servicio público de energía eléctrica, año 2026, codificado* [Resoluciones ARCONEL-023/25, 029/25 y 009/26; tarifa 4.4.3 industrial en medio voltaje, pp. 14, 25 y 30]. Documento proporcionado por el usuario.
 - Agencia de Regulación y Control de Electricidad. (2025). *Resolución Nro. ARCONEL-029/25* [ratifica el pliego tarifario 2026]. Documento proporcionado por el usuario.
+- Castillo, J. G., & Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de inversión: una aplicación para el Ecuador. *Revista de la CEPAL*, (134), 77-98 [tasa administrativa de 12 % de la SENPLADES, pp. 77 y 79]. Documento proporcionado por el usuario; DOI no verificado.
 - EP Petroecuador. (2026). *Precios de venta en terminal para las comercializadoras calificadas y autorizadas a nivel nacional, periodo del 12 de abril al 11 de mayo de 2026* [gas natural, sector industrial, p. 1]. Documento proporcionado por el usuario.
 - Ministerio del Trabajo. (2025). *Acuerdo Ministerial Nro. MDT-2025-195* [salario básico unificado 2026: 482.00 USD]. Registro Oficial Suplemento 187, 18 de diciembre de 2025. No cargado en el catálogo.
 - Secretaría de Hacienda y Crédito Público, Unidad de Inversiones. (2022). *Estimación de la tasa social de descuento (o el costo de oportunidad económico de capital) para proyectos de inversión pública* [TSD oficial 10 %; estimación 10.9 %]. Documento proporcionado por el usuario.
+- Banco de México. (2026). *Tipo de cambio para solventar obligaciones denominadas en dólares de los EE.UU.A. pagaderas en la República Mexicana (FIX)*, serie diaria del SIE [promedio de octubre de 2026: 18.434 MXN/USD]. Documento proporcionado por el usuario.
+- Comisión Nacional de Energía. (2026). *Acuerdo CT/11.SE/8-2025 por el que se autoriza el cálculo y ajuste de las tarifas finales del suministro básico que debe aplicar la Comisión Federal de Electricidad del 1 de enero al 31 de diciembre de 2026* [periodos horarios, Tabla 5; categoría GDMTH, Tabla 51]. Diario Oficial de la Federación, 23 de enero de 2026. Documento proporcionado por el usuario.
+- Comisión Nacional de Energía. (2026). *Oficio F00.06.UE/2658/2026: tarifas finales del suministro básico aplicables a partir del 1 de octubre de 2026* [Anexo II, tarifa GDMTH por división]. Documento proporcionado por el usuario.
 
 ## Bibliografía de entrenamiento (docs/ENTRENAMIENTO.md)
 
