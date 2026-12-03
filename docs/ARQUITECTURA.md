@@ -104,6 +104,7 @@ CIRCULA/
                            "HHV_MJ_kg": null, "bulk_density_kg_m3": 0}, "source": "Phyllis2 #..."}},
   "grids": {"EC": {"name": "Ecuador", "props": {"GWP_kgCO2eq_kWh": 0}, "source": "..."}},
   "grid_verified_props": {"EC": ["GWP_kgCO2eq_kWh"]},
+  "grid_calculated_props": {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"]},
   "locations": {"EC": {"name": "Ecuador continental", "country": "Ecuador", "grid": "EC",
                        "prices": {"electricity_USD_kWh": {"value": 0, "source": "...", "verified": true}}}},
   "groups": [{"key": "process", "label": "Parámetros de proceso"}, "..."],
@@ -126,8 +127,8 @@ y en la línea de comandos. `catalog.param_origin` devuelve la fuente y el estad
 coincide con él (Tabla 2 del borrador y lista de valores sin verificar).
 
 `kind` decide la etiqueta del campo en la interfaz: `feedstock` (verde si la propiedad está en `verified_props` del
-residuo, naranja si no), `local` (verde si la red o el precio del país tiene fuente verificada, naranja si es un valor
-genérico), `project` (rojo «Complete» hasta que el usuario lo cambia o lo confirma), `model` (gris). Un valor distinto
+residuo, naranja si no), `local` (verde si la red o el precio del país tiene fuente verificada; verde azulado, «Calculado con datos publicados»,
+si la propiedad de la red está en `grid_calculated_props`; naranja si es un valor genérico), `project` (rojo «Complete» hasta que el usuario lo cambia o lo confirma), `model` (gris). Un valor distinto
 del que el programa pondría solo se marca en azul, «Editado por usted».
 
 Resumen devuelto por `run()`:

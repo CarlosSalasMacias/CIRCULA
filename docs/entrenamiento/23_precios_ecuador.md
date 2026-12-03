@@ -392,3 +392,6 @@ ese metano.
 Documentos pedidos al investigador: material suplementario de Ramirez et al. (2019) y apéndice A de Ramirez et al.
 (2020), con el inventario por kWh; generación por tecnología de 2025 (Informe Anual CENACE 2025 o Estadística Anual y
 Multianual del Sector Eléctrico 2025); Briones-Hidrovo et al. (2017); tesis EPN CD-6231.
+
+Resultado de la vía 3: AP, EP, smog y PM de la red EC calculados con datos publicados; método, cifras y limitaciones en
+[26_red_ecuador_traci.md](26_red_ecuador_traci.md).

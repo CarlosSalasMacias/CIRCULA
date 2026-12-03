@@ -8,7 +8,8 @@ Campos obligatorios de cada caso (``REQUIRED_FIELDS``; los comprueba tests/test_
   title, short, citation (APA 7), doi, description (es, 2-3 frases), config, provenance, reported,
   scope_notes, tolerance, verified.
   Opcionales: ``feedstock_def`` y ``grid_def`` (residuo y red eléctrica propios del caso; ``catalog`` los
-  registra para que ``config.feedstock.id`` y ``config.lca.grid`` puedan nombrarlos).
+  registra para que ``config.feedstock.id`` y ``config.lca.grid`` puedan nombrarlos; la red admite
+  ``verified_props`` y ``calculated_props``, propiedades verificadas o calculadas con datos publicados).
 
 ``provenance``: una entrada por parámetro cargado: {key, label, origin, source, note}.
   * key     ruta de la configuración con puntos (p. ej. ``process.feed_kg_h``); para propiedades del residuo y

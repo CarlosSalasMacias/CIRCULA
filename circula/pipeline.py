@@ -117,7 +117,8 @@ def unverified_items(cfg):
             items.append(("residuo", cfg["feedstock"]["id"], fs["name"], fs["source"]))
     gid = cfg["lca"]["grid"]
     gr = catalog.get_grid(gid)
-    verified_props = catalog.GRID_VERIFIED_PROPS.get(gid, [])
+    verified_props = (catalog.GRID_VERIFIED_PROPS.get(gid, []) +
+                      catalog.GRID_CALCULATED_PROPS.get(gid, []))   # las calculadas con datos publicados no son pendientes
     for prop in gr["props"]:
         if prop not in verified_props and not gr.get("verified", False):
             items.append(("red", f"{gid}.{prop}", f"{gr['name']}: {prop}", gr["source"]))

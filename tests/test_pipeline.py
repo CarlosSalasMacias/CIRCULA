@@ -289,11 +289,38 @@ def test_precios_ecuador():
     assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 111.68
     assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(29.15 + 71.48 * 1.20, 2)
     assert catalog.param_origin("ash_disposal_USD_t", 119.70, "EC_GAL_SCZ")[1] == "indicative"
-    # red de Ecuador: AP y ODP con las razones del mix ecuatoriano de 2012 (Ramirez et al., 2015), escaladas al GWP
+    # red de Ecuador: GWP oficial; AP, EP, smog y PM calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md);
+    # ODP indicativo con la razón del mix ecuatoriano de 2012 (Ramirez et al., 2015) escalada al GWP
     g = catalog.GRIDS["EC"]["props"]
-    assert abs(g["AP_kgSO2eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 4.69e-3 / 0.351) < 1e-12
     assert abs(g["ODP_kgCFC11eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 3.95e-8 / 0.351) < 1e-15
-    assert "AP_kgSO2eq_kWh" not in catalog.GRID_VERIFIED_PROPS["EC"]
+    assert g["GWP_kgCO2eq_kWh"] == 0.1113
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("red_ecuador_traci", ROOT / "docs" / "entrenamiento" / "red_ecuador_traci.py")
+    rec = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rec)
+    total = rec.compute()["total"]
+    for prop, cat in rec.EC_CALCULATED.items():
+        assert g[prop] == float(f"{total[cat]:.4g}"), prop
+    assert (g["AP_kgSO2eq_kWh"], g["EP_kgNeq_kWh"], g["SMOG_kgO3eq_kWh"], g["PM_kgPM25eq_kWh"]) == (
+        1.378e-3, 4.402e-5, 2.104e-2, 1.403e-4)
+    calc = catalog.GRID_CALCULATED_PROPS["EC"]
+    assert set(calc) == set(rec.EC_CALCULATED) and len(calc) == 4
+    assert not set(calc) & set(catalog.GRID_VERIFIED_PROPS["EC"])
+    assert catalog.catalog_json("x")["grid_calculated_props"]["EC"] == calc
+    # pendientes del pipeline: las cuatro calculadas no se señalan; ECOTOX y ODP sí
+    pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": "EC"})) if t == "red"}
+    assert pend == {"EC.ECOTOX_CTUe_kWh", "EC.ODP_kgCFC11eq_kWh"}
+    # Tabla S1: estado de cada propiedad de la red
+    from circula import report
+    ses = pipeline.Session()
+    ses.run({**CFG, "location": "EC"})
+    rows = [r for r in report.make_tables(ses.R)["table2_inventory_cost"]["rows"] if r[0].startswith("Grid (")]
+    status = {r[0].split(": ", 1)[1]: r[4] for r in rows}
+    assert len(rows) == 7
+    assert sum(v == "Calculated from published data" for v in status.values()) == 4
+    assert sum(v == "Verified, primary source" for v in status.values()) == 1
+    assert sum(v == "Pending verification" for v in status.values()) == 2
+    assert "Calculated from published data" in report.TABLE2_NOTE
     # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
     # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
     tc = catalog.TRACI

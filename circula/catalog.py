@@ -512,18 +512,22 @@ def _grid_gal(name, gwp):
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
-    # Las demás categorías se escalan con el GWP desde los valores indicativos y quedan sin verificar.
+    # GWP oficial. AP, EP, smog y PM: calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md,
+    # docs/entrenamiento/red_ecuador_traci.py; GRID_CALCULATED_PROPS). ECOTOX y ODP siguen indicativos y pendientes.
     "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
-                0.1113 * 4.69e-3 / 0.351,
-                *[v * 0.1113 / 0.19 for v in (8.0e-5, 1.1e-2, 8.0e-5, 0.50)],
+                1.378e-3, 4.402e-5, 2.104e-2, 1.403e-4,
+                0.50 * 0.1113 / 0.19,
                 0.1113 * 3.95e-8 / 0.351,
-                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP y ODP: indicativos, con las razones AP/GWP y "
-                 "ODP/GWP del mix ecuatoriano de 2012 (1 kWh distribuido: GWP 0.351 kg CO2-eq, AP 4.69e-3 kg SO2-eq, "
-                 "ODP 3.95e-8 kg CFC-11-eq; CML-IA) de Ramirez, Rivela, Boero, Melendres y Espinoza (2015), Life cycle "
-                 "assessment of the electricity network in Ecuador, CILCA 2015, Tabla 2, escaladas al GWP de 2025 "
-                 "(más del 98 % de las tres categorías viene de la generación fósil, p. 5). Demás categorías: "
-                 "indicativas, escaladas con el GWP desde valores genéricos (sin dato ecuatoriano en la misma "
-                 "unidad). " f"{PENDING}")),
+                ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP, smog y PM: calculados con datos "
+                 "publicados (Ramirez et al., 2019, Energy Policy 125, 467-477, Tablas 2 y 4; ARCONEL, Estadística del "
+                 "Sector Eléctrico Ecuatoriano 2025, Tabla 4; CENACE, Informe Anual 2025, Fig. 1.7; Ramirez et al., "
+                 "2020, Renewable and Sustainable Energy Reviews 134, 110373, Tabla 4; factores TRACI del catálogo); "
+                 "método en docs/entrenamiento/26_red_ecuador_traci.md. ODP: indicativo, con la razón ODP/GWP del mix "
+                 "ecuatoriano de 2012 (1 kWh distribuido: GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq; CML-IA) de "
+                 "Ramirez, Rivela, Boero, Melendres y Espinoza (2015), Life cycle assessment of the electricity network "
+                 "in Ecuador, CILCA 2015, Tabla 2, escalada al GWP de 2025. Ecotoxicidad: indicativa, escalada con el "
+                 "GWP desde un valor genérico (el inventario de chimenea solo trae unos pocos metales y omite la cadena "
+                 f"de suministro). {PENDING}")),
     "EC_GAL_SCZ": _grid_gal("Ecuador, Galápagos (Santa Cruz)", 0.6764),
     "EC_GAL_SCR": _grid_gal("Ecuador, Galápagos (San Cristóbal)", 0.6623),
     "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
@@ -554,6 +558,9 @@ GRIDS = {
                  "2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
 }
 GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+# Propiedades «calculadas con datos publicados»: CIRCULA las calcula con un método documentado y reproducible a partir
+# de inventarios y estadísticas oficiales publicados, pero ninguna fuente primaria reporta el valor. No son pendientes.
+GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"]}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -714,6 +721,8 @@ for _case in CASES.values():
             "GWP_kgCO2eq_kWh", "AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
             "ECOTOX_CTUe_kWh", "ODP_kgCFC11eq_kWh")], _d["source"], verified=False)
         GRID_VERIFIED_PROPS[_d["id"]] = list(_d.get("verified_props", []))
+        if _d.get("calculated_props"):
+            GRID_CALCULATED_PROPS[_d["id"]] = list(_d["calculated_props"])
 
 # ---------------------------------------------------------------------------------------------------------
 # TRACI 2.1: factores de caracterización de primer plano (por kg de sustancia emitida)
@@ -1056,6 +1065,7 @@ def catalog_json(version):
         "feedstocks": copy.deepcopy(FEEDSTOCKS),
         "grids": copy.deepcopy(GRIDS),
         "grid_verified_props": copy.deepcopy(GRID_VERIFIED_PROPS),
+        "grid_calculated_props": copy.deepcopy(GRID_CALCULATED_PROPS),
         "locations": copy.deepcopy(LOCATIONS),
         "groups": copy.deepcopy(GROUPS),
         "fields": copy.deepcopy(FIELDS),
