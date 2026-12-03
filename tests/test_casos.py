@@ -162,7 +162,8 @@ def test_case_modified_no_se_presenta_como_validacion():
     assert any("modificada por el usuario" in w for w in out["warnings"])
     assert "n/a (modified)" in json.dumps(out["tables"]["table5_validation"]["rows"])
     assert "informative only" in out["tables"]["table5_validation"]["title"]
-    texto = "\n".join(p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs)
+    # el aviso va en el texto de la Tabla S3 del material suplementario (los avisos de la corrida no van al manuscrito)
+    texto = "\n".join(p.text for p in Document(io.BytesIO(S.supplementary_docx())).paragraphs)
     assert "modificada por el usuario" in texto and "no constituye una validación" in texto
     z = zipfile.ZipFile(io.BytesIO(S.zip_package()))
     assert json.loads(z.read("config.json"))["case_modified"] is True
