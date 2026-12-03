@@ -339,6 +339,18 @@ La tasa de descuento de Ecuador sigue en 12 %, indicativa. Con el anexo completo
 
 El flete a Galápagos sigue con la tarifa de 2011 (SPTMF 009/11) y las cenizas de las islas siguen indicativas.
 
+## Octava entrega: reforma de 2020 del operador de carga a Galápagos (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| SPTMF 009/11 (Registro Oficial 386, 16-feb-2011), PDF | Es la tarifa ya cargada; dice que actualiza por inflación la DIGMER 006/06 (RO 281, 31-may-2006) | Confirma la fuente de las cenizas de Galápagos |
+| Resolución MTOP-SPTM-2016-0060-R, versión LOTAIP con la reforma MTOP-SPTM-2016-0071-R | Mismo texto que en la séptima entrega; sin tarifario | Ninguno |
+| Resolución MTOP-SPTM-2020-0001-R (9-ene-2020; Registro Oficial 153, 3-mar-2020) | Reemplaza el art. 12 de la 2016-0060-R. Transitoria tercera: el CGREG aprueba la **lista de precios máximos** del operador portuario de carga de Galápagos (OPCG), anexa a su permiso. Transitoria cuarta: el OPCG factura también el servicio de gabarra. Reforma el art. 9 de la 2016-0116-R: el precio de la gabarra se pacta en libre competencia y se registra en la SPTMF | Respalda el tratamiento actual: los recargos de la CGREG 010-2023 son esa lista de precios máximos e incluyen la gabarra. No toca el flete naviero |
+| Resolución 002-CTPCCG-CGREG-16-05-2024 (comité de contingencias de la carga a Galápagos) | Pide itinerarios más cortos para las rutas 1, 2 y 3 y revisar permisos de dos navieras | Ninguno: sin precios |
+
+El flete Guayaquil–Galápagos sigue siendo el de 2011; ninguna norma posterior recibida lo reemplaza. Las cenizas de las
+islas siguen indicativas.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
