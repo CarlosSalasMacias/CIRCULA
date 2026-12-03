@@ -115,18 +115,20 @@ def test_cada_caso_corre_y_produce_la_tabla_de_validacion(cid, tmp_path):
             assert r["circula"] == pytest.approx(comp["GWP_h"])
     assert "table5_validation" in out["tables"] and len(out["tables"]["table5_validation"]["rows"]) == len(v["rows"])
     assert out["case_id"] == cid and out["case_modified"] is False
-    # borrador: la validación va en el Anexo A (Tabla A1), con notas de alcance, cita completa y procedencia
+    # borrador: la validación va en la Tabla S2 del material suplementario, no en el texto principal
     d = Document(io.BytesIO(S.report_docx()))
     parrafos = [p.text for p in d.paragraphs]
-    texto = "\n".join(parrafos)
-    assert "Table A1." in texto and "Comparison with published results" in texto
-    assert f"Anexo A. Validación del modelo frente a {case['short']}" in texto
-    assert not any(t.strip().startswith(("3.7", "2.12 Reproducibilidad")) for t in parrafos)
-    assert parrafos.index(f"Anexo A. Validación del modelo frente a {case['short']}") > parrafos.index("Referencias")
+    assert not any(t.strip().startswith(("3.7", "2.12 Reproducibilidad", "Anexo A")) for t in parrafos)
+    assert "Tabla S2" in "\n".join(parrafos)
+    sup = Document(io.BytesIO(S.supplementary_docx()))
+    sp = [p.text for p in sup.paragraphs]
+    assert "Table S2." in "\n".join(sp) and "Comparison with published results" in "\n".join(sp)
+    assert f"S2. Validación del modelo frente a {case['short']}" in sp and len(sup.tables) == 2
+    texto = "\n".join(parrafos + sp)
     assert case["citation"].split("*")[0] in texto.replace("*", "") or case["doi"] in texto
     assert all(note[:40] in texto for note in case["scope_notes"])
     assert "Procedencia de los parámetros" in texto
-    assert len(d.tables) == 5
+    assert len(d.tables) == 4      # la tabla de validación va en el suplementario
     # paquete: results.json y config.json con el caso, y la tabla en CSV
     z = zipfile.ZipFile(io.BytesIO(S.zip_package()))
     res, conf = json.loads(z.read("results.json")), json.loads(z.read("config.json"))
@@ -189,8 +191,8 @@ def test_sin_caso_no_hay_validacion_ni_table5():
     assert out["validation"] is None and out["case_id"] is None and "table5_validation" not in out["tables"]
     parrafos = [p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs]
     texto = "\n".join(parrafos)
-    # sin caso no hay Anexo A ni Tabla A1
-    assert not any(t.startswith("Anexo A") for t in parrafos) and "Table A1." not in texto
+    # sin caso no hay Tabla S2
+    assert "Tabla S2" not in texto and len(Document(io.BytesIO(S.supplementary_docx())).tables) == 1
     assert S.results()["case_id"] is None and S.results()["case_modified"] is False
 
 

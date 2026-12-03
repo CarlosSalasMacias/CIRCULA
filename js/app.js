@@ -427,6 +427,7 @@ function updateButtons() {
   $("f-cfg").disabled = !ready || busy;
   $("b-run").disabled = !ready || busy || !!hasErr;
   $("b-docx").disabled = !ready || busy || !state.hasResults;
+  $("b-supp").disabled = !ready || busy || !state.hasResults;
   $("b-zip").disabled = !ready || busy || !state.hasResults;
   $("b-run").title = hasErr ? "Corrija los errores de validación para ejecutar" : "";
 }
@@ -567,6 +568,7 @@ $("b-run").onclick = () => {
   worker.postMessage({ cmd: "run", cfg: collectCfg() });
 };
 $("b-docx").onclick = () => { setBusy(true); worker.postMessage({ cmd: "docx" }); };
+$("b-supp").onclick = () => { setBusy(true); worker.postMessage({ cmd: "supp" }); };
 $("b-zip").onclick = () => { setBusy(true); worker.postMessage({ cmd: "zip" }); };
 $("b-defaults").onclick = () => {
   state.touched = new Set();

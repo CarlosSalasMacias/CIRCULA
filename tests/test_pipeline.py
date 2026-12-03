@@ -49,8 +49,12 @@ def test_docx(sess):
     assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
     # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
     from docx.enum.section import WD_ORIENT
-    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 3
-    assert d.tables[1].rows[0].cells[4].text == "Source status"
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 2      # Tablas 1 y 3
+    assert d.tables[1].rows[0].cells[4].text == "Source status" and len(d.tables[1].rows) <= 25   # Tabla 2 corta
+    assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto
+    sup = Document(io.BytesIO(sess.supplementary_docx()))
+    st = "\n".join(p.text for p in sup.paragraphs)
+    assert "Table S1." in st and len(sup.tables) == 1 and len(sup.tables[0].rows) > 80
     assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
     # los pendientes se resaltan en amarillo
     from docx.enum.text import WD_COLOR_INDEX

@@ -800,6 +800,11 @@ class Session:
         from . import report
         return report.build_docx(self.R)
 
+    def supplementary_docx(self):
+        self._need()
+        from . import report
+        return report.build_supplementary_docx(self.R)
+
     def zip_package(self):
         self._need()
         from . import export

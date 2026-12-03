@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Tabla 2 corta y material suplementario.** La Tabla 2 del borrador muestra solo los parámetros más influyentes (los seis de mayor |ρ| de Spearman para el LCC y para el segundo objetivo) y los precios locales, con fuente abreviada, estado de la fuente y ρ. La lista completa con las fuentes detalladas pasa a la Tabla S1 de un archivo aparte, `CIRCULA_material_suplementario.docx`, que se descarga con su propio botón y va también en el paquete .zip. Con caso de validación, la comparación con el estudio publicado pasa a ser la Tabla S2 de ese archivo.
+
 - **Ubicación de la planta y etiquetas de los campos (0.3.0).** El primer apartado pasa a «Residuo y ubicación», con un selector de país o región: Ecuador continental, las tres islas de Galápagos con red propia, México, Colombia, Perú, Chile, España, otro país de la UE, Arabia Saudí u otro con valores genéricos. Al elegirlo se cargan su red eléctrica y los precios locales que tengan fuente; por ahora ninguno, a la espera de los documentos oficiales. El país se añade a la localidad en el Resumen y en la Introducción del borrador. Cada campo lleva una etiqueta: catálogo verificado (verde), dato local o del catálogo por revisar (naranja), dato de su proyecto por completar (rojo), editado o completado por usted (azul) y modelo (gris). Un recuadro arriba del formulario lista los datos de proyecto que faltan, con enlaces, y cada grupo cerrado muestra cuántos quedan por completar o revisar. Los casos de validación cargan su país.
 
 ## 0.2.0 - 2026-12-02

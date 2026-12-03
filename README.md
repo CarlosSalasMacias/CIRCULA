@@ -52,7 +52,7 @@ La aplicación permite validar CIRCULA frente a estudios publicados. En el paso 
 (estudio publicado)** carga todos los parámetros del artículo (residuo, escala, precios, rangos, red eléctrica),
 muestra su cita con DOI, las diferencias de alcance y la procedencia de cada parámetro (página del artículo o
 supuesto de CIRCULA). Al ejecutar, los resultados y el borrador incluyen la tabla **CIRCULA frente al estudio
-publicado** (Tabla A1 del Anexo A del borrador), con la razón CIRCULA/publicado y un veredicto ✓/✗ según un factor de tolerancia. Si se edita
+publicado** (Tabla S2 del material suplementario), con la razón CIRCULA/publicado y un veredicto ✓/✗ según un factor de tolerancia. Si se edita
 cualquier campo después de cargar el caso, la configuración queda marcada como **modificada** y la comparación se
 informa sin veredicto, porque ya no es una validación. En la línea de comandos: `python run_cli.py --caso leiva2025` (también `urbanowska2020` y `benavente2017`).
 
@@ -65,7 +65,7 @@ Casos disponibles (exactamente tres; fichas en [docs/CASOS.md](docs/CASOS.md)):
 | `benavente2017` | energía por kg, HHV del hidrochar, líquido y etapas críticas del ACV (calor, electricidad, ecotoxicidad por la descarga líquida, energía como etapa dominante del GWP) | orujo de almazara (TPOMW real del material suplementario, 2 h) |
 
 Cada métrica publicada se compara con uno de tres criterios: razón CIRCULA/publicado dentro de un factor (`ratio`), participación
-de una etapa por encima de un umbral (`min_share`) o etapa de mayor impacto (`top_stage`); la interfaz, la Tabla A1 del borrador y el
+de una etapa por encima de un umbral (`min_share`) o etapa de mayor impacto (`top_stage`); la interfaz, la Tabla S2 del material suplementario y el
 paquete muestran el criterio y el veredicto.
 
 Un caso es **solo datos** en `circula/cases.py`; la interfaz, el pipeline y el borrador lo leen del catálogo.
