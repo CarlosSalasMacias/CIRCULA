@@ -269,18 +269,57 @@ def _src(R, key, default):
 # ---------------------------------------------------------------------------------------------------------
 # Tablas (inglés). Cada tabla: {"title", "columns", "rows"}
 # ---------------------------------------------------------------------------------------------------------
-PENDING = "Pending verification"
+# Estado de un valor indicativo en las tablas del manuscrito y del material suplementario. Es el mismo estado que
+# «PENDIENTE: verificar» del catálogo, redactado para el lector: un supuesto declarado y propagado en el Monte Carlo.
+PENDING = "Indicative (assumption)"
 
 
 USER = "Set by the user in this run"
+# Datos de proyecto y opciones de escenario que no se cambiaron: se declaran como supuestos, no como datos del usuario
+ASSUMED = "Case-study assumption (Methods 2.1)"
+DEFAULT_SETTING = "Base-case setting (Methods 2.5)"
+DEFAULT_RANGE = "Decision-variable range explored by NSGA-II (Methods 2.9)"
+
+
+def _default_at(path):
+    """Valor por defecto de una clave de configuración (catalog.DEFAULTS) o None."""
+    v = catalog.DEFAULTS
+    for k in path.split("."):
+        if not isinstance(v, dict) or k not in v:
+            return None
+        v = v[k]
+    return v
+
+
+def _same(a, b):
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, (bool, str)) or isinstance(b, (bool, str)) or a is None or b is None:
+        return a == b
+    return abs(float(a) - float(b)) <= 1e-9 * max(1.0, abs(float(b)))
+
+
+def _user_or(value, path, label):
+    """«Set by the user» solo si el valor difiere del de por defecto; si no, la etiqueta del supuesto."""
+    d = _default_at(path)
+    return label if d is not None and _same(value, d) else USER
+
+
+def _clean_src(text):
+    """Quita de una fuente las marcas internas de trabajo del catálogo (no van al manuscrito)."""
+    t = str(text)
+    for mark in (" [" + catalog.STATUS_LABELS["indicative"] + "]", " " + catalog.PENDING, catalog.PENDING):
+        t = t.replace(mark, "")
+    return t.strip()
 TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was checked against the cited primary "
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
                "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
                "official statistics with a documented, reproducible method, but no primary source reports the value "
                "itself; "
-               "«Literature, secondary source» means it comes from a review or compilation; «Pending verification» "
-               "means it is an indicative value whose source has not been checked yet and must be treated as an "
-               "assumption.")
+               "«Literature, secondary source» means it comes from a review or compilation; «Indicative (assumption)» "
+               "means an engineering or literature value that has not yet been cross-checked against a primary "
+               "publication; it is treated as an assumption and, when marked as uncertain, propagated in the Monte "
+               "Carlo analysis.")
 
 
 _CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC)"
@@ -337,14 +376,18 @@ def make_tables(R):
                    ("N_pct", "N", "% d.b."), ("S_pct", "S", "% d.b."), ("bulk_density_kg_m3", "Bulk density", "kg/m³")]
     src_fs = fs["source"]
     ovr = (cfg.get("feedstock") or {}).get("overrides") or {}
+    cat_fs = (catalog.FEEDSTOCKS.get(cfg["feedstock"]["id"]) or {}).get("props", {})
+
+    def _overridden(k):       # cambiada por el usuario: distinta del valor del catálogo
+        return k in ovr and ovr[k] is not None and not (cat_fs.get(k) is not None and _same(ovr[k], cat_fs[k]))
     for k, lab, u in prop_labels:
         v = props.get(k)
         rows.append([lab, n(v) if v is not None else "by difference", u,
-                     _src(R, f"feedstock.overrides.{k}", USER if k in ovr else src_fs)])
+                     _src(R, f"feedstock.overrides.{k}", USER if _overridden(k) else src_fs)])
     if not R["feedstock"]["HHV_given"]:
         hhv_src = "Estimated with the Channiwala and Parikh (2002) correlation"
     else:
-        hhv_src = _src(R, "feedstock.overrides.HHV_MJ_kg", USER if "HHV_MJ_kg" in ovr else src_fs)
+        hhv_src = _src(R, "feedstock.overrides.HHV_MJ_kg", USER if _overridden("HHV_MJ_kg") else src_fs)
     rows.append(["HHV (dry basis)", n(R["feedstock"]["HHV_used_MJ_kg"]), "MJ/kg", hhv_src])
     pb = "process.bounds."
     b = cfg["process"]["bounds"]
@@ -354,20 +397,24 @@ def make_tables(R):
                         ("water_recycle", "Process-water recycle fraction r (bounds)", "-"),
                         ("eta_tr", "Effluent-treatment efficiency η_tr (bounds)", "-")]:
         rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u,
-                     _src(R, pb + key, USER + "; decision-variable range")])
+                     _src(R, pb + key, _user_or(b[key], pb + key, DEFAULT_RANGE))])
     rows += [
-        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", USER)],
-        ["Operating time", n(p["operating_h_y"]), "h/year", _src(R, "process.operating_h_y", USER)],
-        ["Feedstock transport distance", n(p["transport_km"]), "km", _src(R, "lca.transport_km", USER)],
+        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", _user_or(cfg["process"]["feed_kg_h"], "process.feed_kg_h", ASSUMED))],
+        ["Operating time", n(p["operating_h_y"]), "h/year", _src(R, "process.operating_h_y", _user_or(cfg["process"]["operating_h_y"], "process.operating_h_y", ASSUMED))],
+        ["Feedstock transport distance", n(p["transport_km"]), "km", _src(R, "lca.transport_km", _user_or(cfg["lca"]["transport_km"], "lca.transport_km", ASSUMED))],
         ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-",
          _src(R, "process.fixed.ER", catalog.PARAMS["ER"]["source"])],
         ["External heat source", {"electricity": "Electricity", "natural_gas": "Natural gas"}[
-            p["external_heat_source"]], "-", _src(R, "process.fixed.external_heat_source", USER)],
+            p["external_heat_source"]], "-", _src(R, "process.fixed.external_heat_source",
+                                           _user_or(p["external_heat_source"], "process.fixed.external_heat_source",
+                                                    DEFAULT_SETTING))],
         ["Heat integration", {"internal": "Internal (own steam covers HTC and drying)",
                               "none": "None (all heat external; all steam exported)"}[p["heat_integration"]], "-",
-         _src(R, "process.fixed.heat_integration", USER)],
+         _src(R, "process.fixed.heat_integration",
+              _user_or(p["heat_integration"], "process.fixed.heat_integration", DEFAULT_SETTING))],
         ["Export-steam credit", "Yes" if p["steam_credit"] else "No", "-",
-         _src(R, "process.fixed.steam_credit", USER)],
+         _src(R, "process.fixed.steam_credit",
+              _user_or(bool(p["steam_credit"]), "process.fixed.steam_credit", DEFAULT_SETTING))],
         ["Functional unit", R["fu"], "-", _src(R, "process.functional_unit", "ISO 14040/14044")],
         ["Electricity grid", R["grid"]["name"], "-", _src(R, "lca.grid", R["grid"]["source"])],
     ]
@@ -506,6 +553,8 @@ def make_tables(R):
                      f"per the basis stated for each metric; hierarchy metrics compare shares or stage order.{mod}",
             "columns": ["Metric", "CIRCULA", "Published", "Unit", "Ratio (CIRCULA/published)", "Comparison",
                         "Verdict", "Like-for-like", "Page"], "rows": rows}
+    for t in T.values():       # las marcas internas de trabajo del catálogo no van al manuscrito
+        t["rows"] = [[_clean_src(c) if isinstance(c, str) else c for c in row] for row in t["rows"]]
     return T
 
 
@@ -594,7 +643,7 @@ def _methods(R):
         f"es una adaptación o si es una forma funcional propia de CIRCULA y, en ese caso, en qué literatura se basa."]
         + ([] if R["cfg"].get("case_id") else [_case_study_text(R)])))
     sec.append(("2.2 Caracterización del residuo", [
-        f"El residuo es «{fs['name']}»; fuente: {fs['source']}. La humedad se expresa en base húmeda y las demás "
+        f"El residuo es «{fs['name']}»; fuente: {_clean_src(fs['source'])}. La humedad se expresa en base húmeda y las demás "
         f"propiedades en base seca. Cuando no hay calorimetría, el poder calorífico superior se estima con la "
         f"correlación de Channiwala y Parikh (2002): HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − "
         f"0.0211 A, con porcentajes en base seca. Aquí el HHV usado es {n(fs['HHV_used_MJ_kg'])} MJ/kg, "
@@ -1198,7 +1247,7 @@ def _table_borders(table):
 
 # Marcas que se resaltan en amarillo en el borrador (supuestos y datos pendientes de verificar)
 _MARK = re.compile(r"\b(PENDIENTE(?:: [^.;()]*[^.;() ])?|[Pp]endientes?\b|SUPUEST[OA]S?\b|[Ss]upuest[oa]s?\b|sin verificar|"
-                   r"NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|CIRCULA assumption)")
+                   r"NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|Indicative \(assumption\)|CIRCULA assumption)")
 
 
 def _runs(par, text, size=None, bold=False, italic=False, markup=True):
@@ -1417,11 +1466,8 @@ def build_docx(R):
     if meta.get("location"):
         para(f"Contexto local: {meta['location']}")
 
-    # Avisos de trazabilidad
-    if R["warnings"]:
-        doc.add_heading("Avisos de la corrida", level=2)
-        for w in R["warnings"]:
-            para("• " + w, size=Pt(9))
+    # Los avisos de la corrida (valores indicativos, balances) se muestran en la interfaz y van en el paquete .zip
+    # (tables/unverified_items.csv); no se escriben en el manuscrito, que es el texto que se envía a la revista.
 
     # Resumen
     doc.add_heading("Resumen", level=1)
@@ -1542,8 +1588,8 @@ def build_docx(R):
     para(f"La configuración de la corrida, la semilla ({cfg['optimization']['seed']}), los resultados numéricos, las "
          f"figuras y el script reproduce_analysis.py, que reevalúa el modelo y repite el Monte Carlo y NSGA-II con la "
          f"misma semilla, forman el paquete de reproducibilidad de este trabajo. CIRCULA v{R['version']} está "
-         f"disponible en https://github.com/CarlosSalasMacias/CIRCULA. PENDIENTE: indicar el repositorio y el DOI "
-         f"del paquete.")
+         f"disponible en https://github.com/CarlosSalasMacias/CIRCULA. El paquete de reproducibilidad está depositado en "
+         f"[repositorio y DOI del paquete, p. ej. Zenodo].")
 
     doc.add_heading("Declaración de uso de herramientas automatizadas", level=1)
     para(f"[Declaración de uso de herramientas automatizadas: las tablas, las figuras y los apartados de Materiales "
@@ -1561,7 +1607,7 @@ def build_docx(R):
         refs = sorted(refs + CASE_REFERENCES + extra, key=lambda t: t.lower())
     if case and case["doi"].lower() not in " ".join(refs).lower():
         refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
-    refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {R['feedstock']['source']}")
+    refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {_clean_src(R['feedstock']['source'])}")
     for ref in refs:
         pr = doc.add_paragraph()
         _runs(pr, ref)

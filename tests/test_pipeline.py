@@ -84,7 +84,31 @@ def test_docx(sess):
     from docx.enum.text import WD_COLOR_INDEX
     marcados = [r.text for t in d.tables for row in t.rows for c in row.cells for par in c.paragraphs for r in par.runs
                 if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
-    assert "Pending verification" in marcados
+    assert "Indicative (assumption)" in marcados
+
+
+def test_etiquetas_de_fuente_del_manuscrito(sess):
+    """Sin datos cambiados no hay «Set by the user»; las marcas internas no llegan al manuscrito."""
+    from docx import Document
+    from circula import report
+    tab = lambda s: {r[0]: r[3] for r in report.make_tables(s.R)["table1_feedstock_process"]["rows"]}
+    t1 = tab(sess)
+    assert not any(v.startswith(report.USER) for v in t1.values())
+    assert t1["Feed rate (wet)"] == t1["Operating time"] == t1["Feedstock transport distance"] == report.ASSUMED
+    assert t1["External heat source"] == t1["Heat integration"] == report.DEFAULT_SETTING
+    assert t1["HTC temperature (bounds)"] == report.DEFAULT_RANGE
+    for name, b in (("main", sess.report_docx()), ("sup", sess.supplementary_docx())):
+        d = Document(io.BytesIO(b))
+        txt = "\n".join(p.text for p in d.paragraphs) + "\n".join(c.text for t in d.tables for r in t.rows for c in r.cells)
+        for mark in ("PENDIENTE", "pendiente de verificar", "Pending verification", "Avisos de la corrida",
+                     report.USER):
+            assert mark not in txt, (name, mark)
+    # un dato cambiado sí se declara como del usuario, y solo ese
+    s2 = pipeline.Session()
+    s2.run({**CFG, "process": {**CFG["process"], "feed_kg_h": 500.0}})
+    t2 = tab(s2)
+    assert t2["Feed rate (wet)"] == report.USER
+    assert t2["Operating time"] == report.ASSUMED
 
 
 def test_zip_y_reproduccion(sess, tmp_path):
@@ -326,7 +350,7 @@ def test_precios_ecuador():
     assert len(rows) == 7
     assert sum(v == "Calculated from published data" for v in status.values()) == 4
     assert sum(v == "Verified, primary source" for v in status.values()) == 1
-    assert sum(v == "Pending verification" for v in status.values()) == 2
+    assert sum(v == report.PENDING for v in status.values()) == 2
     assert "Calculated from published data" in report.TABLE2_NOTE
     # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
     # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
