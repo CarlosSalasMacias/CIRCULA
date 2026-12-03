@@ -35,6 +35,7 @@ Precios locales (circula/catalog.py, LOCATIONS; docs/entrenamiento/23_precios_ec
 - Agencia de Regulación y Control de Electricidad. (2025). *Resolución Nro. ARCONEL-029/25* [ratifica el pliego tarifario 2026]. Documento proporcionado por el usuario.
 - EP Petroecuador. (2026). *Precios de venta en terminal para las comercializadoras calificadas y autorizadas a nivel nacional, periodo del 12 de abril al 11 de mayo de 2026* [gas natural, sector industrial, p. 1]. Documento proporcionado por el usuario.
 - Ministerio del Trabajo. (2025). *Acuerdo Ministerial Nro. MDT-2025-195* [salario básico unificado 2026: 482.00 USD]. Registro Oficial Suplemento 187, 18 de diciembre de 2025. No cargado en el catálogo.
+- Secretaría de Hacienda y Crédito Público, Unidad de Inversiones. (2022). *Estimación de la tasa social de descuento (o el costo de oportunidad económico de capital) para proyectos de inversión pública* [TSD oficial 10 %; estimación 10.9 %]. Documento proporcionado por el usuario.
 
 ## Bibliografía de entrenamiento (docs/ENTRENAMIENTO.md)
 

@@ -550,6 +550,13 @@ _EC_NG = {"value": 0.00493, "verified": True, "source": (
     "5.981393 USD/MMBTU con 15 % de IVA = 5.2012 USD/MMBTU sin IVA = 0.00493 USD/MJ. Precio en terminal: no incluye "
     "transporte ni distribución; el suministro por red solo existe cerca de la planta de Bajo Alto (El Oro)")}
 
+# México (docs/entrenamiento/24_precios_mexico.md). Tasa social de descuento oficial de la SHCP (10 %), reestimada
+# por la Unidad de Inversiones en 2022 (10.9 %, con recomendación de mantener el 10 %).
+_MX_TSD = {"value": 0.10, "verified": True, "source": (
+    "SHCP, Unidad de Inversiones (2022). Estimación de la tasa social de descuento para proyectos de inversión pública, "
+    "resumen ejecutivo y recomendaciones: estimación de 10.9 % (2003-2020) y recomendación de mantener la TSD oficial "
+    "en 10 %. Es la tasa para proyectos del sector público; un inversor privado puede exigir una mayor")}
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG}),
@@ -559,7 +566,7 @@ LOCATIONS = {
                        {"electricity_USD_kWh": _EC_ELEC}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC}),
-    "MX": _loc("México", "México", "MX"),
+    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
     "CL": _loc("Chile", "Chile", "CL"),

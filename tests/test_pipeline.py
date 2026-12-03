@@ -235,6 +235,7 @@ def test_precios_ecuador():
     assert round(e, 4) == 0.1169
     assert round(5.981393 / 1.15 / 1055.05585, 5) == 0.00493
     assert catalog.param_origin("electricity_USD_kWh", 0.1169, "EC")[1] == "verified"
+    assert pipeline.merge_config({"location": "MX"})["lcca"]["discount_rate"] == 0.10   # TSD de la SHCP
 
 
 # ---------------------------------------------------------------------------------------------------------
