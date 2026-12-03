@@ -589,10 +589,23 @@ _EC_LAB = {"value": 7874.72, "verified": True, "source": (
 _EC_LAB_GAL = {**_EC_LAB, "verified": False, "source": _EC_LAB["source"] + (
     ". En Galápagos se usa el valor del continente sin verificar si rige un ajuste regional de las remuneraciones")}
 
+_EC_WATER = {"value": 1.50, "verified": False, "source": (
+    "GAD Municipal de Portoviejo (2022). Ordenanza que regula las condiciones de prestación y tarifas de los "
+    "servicios públicos de agua potable y saneamiento ambiental relacionados con el agua, Registro Oficial Edición "
+    "Especial 1866, 12-ene-2022, art. 57 a): subcategoría industrial, cargo variable 1.50 USD/m³ (bloque único) y "
+    "cargo fijo 1.75 USD/mes. Sin el saneamiento (50 % de la facturación del consumo, que llevaría a 2.25 USD/m³). "
+    "Indicativo: la tarifa es de cada cantón (Santa Lucía, 2016: 1.25 USD/m³ sobre 30 m³/mes)")}
+_EC_ASH = {"value": 29.15, "verified": False, "source": (
+    "Concejo Metropolitano de Quito (2025). Ordenanza Metropolitana 090-2025, art. 1609.7, tarifario de la EMGIRS-EP, "
+    "n.º 3: disposición final de residuos sólidos no peligrosos en el Relleno Sanitario del DMQ, 29.15 USD/t (2025; "
+    "se reajusta cada año desde 2026 y nunca baja). Indicativo: tasa de un cantón; la misma ordenanza clasifica la "
+    "ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
-                "labor_USD_worker_y": _EC_LAB}),
+                "labor_USD_worker_y": _EC_LAB,
+                "water_USD_m3": _EC_WATER, "ash_disposal_USD_t": _EC_ASH}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
                         "labor_USD_worker_y": _EC_LAB_GAL}),

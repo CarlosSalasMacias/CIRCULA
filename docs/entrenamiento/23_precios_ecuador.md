@@ -1,4 +1,4 @@
-# Lote 16: precios locales de Ecuador (documentos del usuario; cuatro valores al catálogo)
+# Lote 16: precios locales de Ecuador (documentos del usuario; seis valores al catálogo)
 
 Documentos recibidos el 2026-12-03 en PDF. Las cifras las extrajo el buscador con número de página; las tablas de
 las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios se contrastaron leyendo la imagen.
@@ -137,6 +137,38 @@ planta que opera 7 920 h/año suele necesitar más personas para cubrir los turn
 usuario. Las configuraciones guardadas con `labor_USD_y` conservan su total (se reparte entre los 3 trabajadores por
 defecto).
 
+## Agua, cenizas, transporte y reactivos (añadido el 2026-12-03)
+
+Nueve documentos más del usuario; las cifras las extrajo el buscador con número de línea y la tabla de agua de
+Portoviejo se contrastó en el texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| GAD Portoviejo, ordenanza de agua potable y saneamiento (RO Ed. Esp. 1866, 12-ene-2022), art. 57 a) | Industrial: cargo fijo 1.75 USD/mes y cargo variable 1.50 USD/m³ (bloque único); saneamiento = 50 % de la facturación del consumo | `water_USD_m3` = 1.50, Ecuador continental, **indicativo** |
+| GAD Santa Lucía (Guayas), ordenanza de agua potable y alcantarillado (oct-2016), art. 34 c) | Industrial: 0.85 / 1.00 / 1.25 USD/m³ por bloques (0-15, 15-30, > 30 m³/mes); alcantarillado 2.00 USD/mes | Contraste: coherente con Portoviejo |
+| EPMAPS Quito, pliego tarifario (15-nov-2024) | Solo las disposiciones: alcantarillado 38.6 % del consumo; bloques residenciales 0.31 y 0.43 USD/m³. El Cuadro 1 con la tarifa industrial no está en el archivo | Ninguno |
+| ARCA, Regulación DIR-ARCA-RG-013-2023 | Metodología de tarifas de **riego**; sin valores | Ninguno |
+| Concejo Metropolitano de Quito, Ordenanza 090-2025, art. 1609.7 (tarifario EMGIRS-EP) | Residuos no peligrosos: 29.15 USD/t en el relleno sanitario, 39.86 y 42.61 USD/t en las estaciones de transferencia; escombros 0.57 USD/m³ (diurno, 2025, +0.13 USD/m³ al año hasta 0.96) | `ash_disposal_USD_t` = 29.15, Ecuador continental, **indicativo** |
+| GAD Santa Cruz (Galápagos), Ordenanza 013-CC-GADMSC-2011 (RO Ed. Esp. 291, 30-may-2012) | Tasa mensual de residuos según el consumo eléctrico (kWh/mes); ninguna tasa por tonelada | Ninguno |
+| Observaciones de la Cámara de Industrias de Guayaquil (oct-2022) al Informe ANT 046-DEP-CC-2022 (pisos tarifarios de carga pesada, RO 103-3S, 12-jul-2022) | Tarifa mínima por km recorrido por categoría de vehículo (3.5-10, 10-15 y > 15 t), viaje de ida o «falso flete»; valores entre 1.08 y 2.54 USD/km, pero la conversión no permite asignarlos a cada celda | Ninguno: es un documento de observaciones, no la resolución, y la tarifa es por vehículo·km, no por t·km |
+| MTOP, STT-C-AM-018-2016, pesos y dimensiones | El archivo convertido está vacío | Ninguno |
+| Contrato EMGIRS-EP-GGE-CJU-2023-55 (químicos para lixiviados del relleno de Quito) | Precios sin IVA: hidroxicloruro de aluminio 0.85 USD/kg, sulfato de aluminio 0.90, polímero catiónico 2.64, polímero aniónico 6.00; total 2.12 M USD | Ninguno: no indica volumen ni DQO tratados, así que no da USD/kg DQO |
+
+Notas:
+
+- **Agua.** Se carga solo el cargo variable industrial (1.50 USD/m³), sin el cargo fijo mensual (despreciable) ni el
+  saneamiento. Si la purga se descarga al alcantarillado municipal, el saneamiento de Portoviejo lleva el agua a
+  2.25 USD/m³. Es indicativo porque cada cantón fija su tarifa; el usuario debe usar la del cantón de la planta. En
+  Galápagos sigue el valor genérico.
+- **Cenizas.** 29.15 USD/t es la tasa del relleno sanitario de Quito en 2025; desde 2026 se reajusta cada año con
+  IPC, índice del constructor y SBU, y nunca baja. La misma ordenanza define como escombro la «ceniza que no contenga
+  características de peligrosidad» (art. 1609.2 d), que se cobra por m³ en las escombreras; por tonelada, el relleno
+  sanitario es la opción comparable. El transporte de las cenizas va aparte en CIRCULA.
+- **Transporte.** Para pasar de USD/km a USD/t·km haría falta la carga útil de cada categoría y la resolución de
+  la ANT con la tabla legible.
+
 ## Pendiente
 
-- Agua industrial: tarifas municipales (cada GAD), no recibidas.
+- Transporte: resolución de la ANT con los pisos tarifarios de carga pesada (tabla legible) y la carga útil por categoría.
+- Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
+- Galápagos: agua y residuos por tonelada en cada isla.

@@ -246,6 +246,11 @@ def test_precios_ecuador():
     assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
     assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
     assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC_GAL_SCZ")[1] == "indicative"
+    # agua (Portoviejo, industrial) y cenizas (relleno sanitario de Quito): indicativos, solo en el continente
+    assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 29.15
+    assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"
+    gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
+    assert gal["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
 
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
     w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
