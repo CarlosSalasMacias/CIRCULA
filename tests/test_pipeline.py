@@ -499,6 +499,15 @@ def test_sin_rutas_en_casos_de_validacion():
     assert s.R["routes"] is None and "table6_routes" not in s.summary["tables"]
 
 
+def test_borrador_sin_rutas_del_repositorio(sess):
+    """El manuscrito y el suplementario no remiten a archivos internos del repositorio (docs/..., circula/...)."""
+    import re
+    from docx import Document
+    for b in (sess.report_docx(), sess.supplementary_docx()):
+        d = Document(io.BytesIO(b))
+        txt = [p.text for p in d.paragraphs] + [c.text for t in d.tables for r in t.rows for c in r.cells]
+        assert not [x for x in txt if re.search(r"docs/|circula/\w+\.py|\b[A-Z_]+\.md\b", x)]
+
 def test_cruces_de_humedad_y_pares_vacios():
     """Detección de todos los cambios de signo con su dirección y P = NaN sin pares factibles."""
     import numpy as np

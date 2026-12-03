@@ -310,7 +310,34 @@ def _clean_src(text):
     t = str(text)
     for mark in (" [" + catalog.STATUS_LABELS["indicative"] + "]", " " + catalog.PENDING, catalog.PENDING):
         t = t.replace(mark, "")
-    return t.strip()
+    return _no_paths(t).strip()
+
+
+_DOC_PATH = re.compile(
+    r"(?:docs/[\w/.\-]+\.(?:md|csv)(?:\s+y\s+[\w.\-]+\.md)?|\b[A-Z_]+\.md|circula/[\w.]+\.py)(?:\s*§\s*\d+(?:\.\d+)*(?:bis)?)?")
+
+
+def _scrub_doc(doc):
+    """Aplica _no_paths a todo el texto del documento (párrafos y celdas), run a run."""
+    def paras(container):
+        for para in container.paragraphs:
+            yield para
+        for t in container.tables:
+            for row in t.rows:
+                for cell in row.cells:
+                    yield from paras(cell)
+    for para in paras(doc):
+        for run in para.runs:
+            if _DOC_PATH.search(run.text):
+                run.text = _no_paths(run.text)
+
+
+def _no_paths(text):
+    """Sustituye las rutas de la documentación interna del repositorio (docs/...) por una referencia legible: el
+    manuscrito no debe remitir a archivos del repositorio, sino a la documentación del software publicada con él."""
+    t = _DOC_PATH.sub(SOFTWARE_DOC, str(text))
+    return re.sub(re.escape(SOFTWARE_DOC) + r"(?:\s*[,;]\s*" + re.escape(SOFTWARE_DOC) + r")+", SOFTWARE_DOC, t)
+SOFTWARE_DOC = "CIRCULA documentation"
 TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was checked against the cited primary "
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
                "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
@@ -690,7 +717,7 @@ def _methods(R):
         f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
         f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "
         f"d₂ = {n(p['d2'])}); d₁ se calibró con los datos de densificación energética de Urbanowska et al. (2020) y "
-        f"Mendecka et al. (2020) mediante validación cruzada, que se documenta en docs/VALIDACION.md; el rendimiento energético es EY = Y_daf · ED y el validador exige EY < 1. Las "
+        f"Mendecka et al. (2020) mediante validación cruzada (descrita en la documentación de CIRCULA); el rendimiento energético es EY = Y_daf · ED y el validador exige EY < 1. Las "
         f"retenciones en el hidrochar son fracciones del elemento alimentado (C_char = min({n(p['C_char_max'])}, "
         f"C_daf·ED); H_char = {n(p['H_char_factor'])}·H_daf; N retenido = {n(p['n_ret'])}; S retenido = "
         f"{n(p['s_ret'])}); el gas HTC es CO₂ y el resto de cada elemento va a los orgánicos disueltos, cuya "
@@ -732,7 +759,10 @@ def _methods(R):
         f"por ultrafiltración y oxidación, es la sexta variable de decisión. La electricidad y los reactivos por kg de "
         f"DQO afluente crecen como f(η) = ln[1/(1 − η)]/ln[1/(1 − {n(p['eta_tr_ref'])})], de modo que a "
         f"η = {n(p['eta_tr_ref'])} equivalen a {n(p['e_tr_kWh_kgCOD'])} kWh y {n(p['reagent_USD_kgCOD'])} USD por kg "
-        f"de DQO eliminada. Un valor η = 0 significa efluente sin tratar: sin electricidad, reactivos ni planta. El CAPEX de la planta escala además con f(η)^{n(p['capex_exp'])}. La electricidad de referencia es una cota "
+        f"de DQO eliminada. Explícitamente: la DQO afluente es DQO_gen = DQO_th · L · m_daf · (1 − r · k_acc), la "
+        f"eliminada es η · DQO_gen y la base de electricidad y reactivos es DQO_eq = η_ref · f(η) · DQO_gen, con "
+        f"W_tr = e_tr · DQO_eq y costo de reactivos = c_r · DQO_eq; en η = η_ref, DQO_eq coincide con la DQO eliminada. "
+        f"Un valor η = 0 significa efluente sin tratar: sin electricidad, reactivos ni planta. El CAPEX de la planta escala además con f(η)^{n(p['capex_exp'])}. La electricidad de referencia es una cota "
         f"de destrucción de DQO; la ósmosis inversa de Lombardi et al. (2023) consume ≈ 0.33 kWh/kg de DQO separada según cálculo propio, "
         f"pero solo concentra la DQO. Esto genera el "
         f"conflicto entre costo y emisiones del efluente, en EP y ecotoxicidad. La ecotoxicidad de agua dulce "
@@ -1091,9 +1121,9 @@ def _validation_text(R, val):
     par.append("Coincidir en una métrica no implica coincidir en sus contribuyentes: la comparación valida el orden "
                "de magnitud y la coherencia de los supuestos cargados, no los coeficientes internos de CIRCULA, que "
                "no se ajustan al artículo del caso. La única calibración es la de d₁ y la especiación del efluente con "
-               "Urbanowska et al. (2020) y Mendecka et al. (2020), descrita en docs/ENTRENAMIENTO.md: las métricas de "
+               "Urbanowska et al. (2020) y Mendecka et al. (2020), descrita en la documentación de CIRCULA: las métricas de "
                "densificación y de DQO del caso urbanowska2020 no son por tanto una validación independiente. "
-               "La validación cruzada está en docs/VALIDACION.md.")
+               "La validación cruzada está en la documentación de CIRCULA.")
     return par
 
 
@@ -1505,6 +1535,7 @@ def build_supplementary_docx(R):
         _add_table(doc, tv["title"], tv["columns"], tv["rows"],
                    widths_cm=[5.0, 2.0, 2.0, 2.2, 2.4, 3.4, 1.7, 1.8, 2.0], font_pt=8)
     buf = io.BytesIO()
+    _scrub_doc(doc)
     doc.save(buf)
     return buf.getvalue()
 
@@ -1733,5 +1764,6 @@ def build_docx(R):
         pr.paragraph_format.first_line_indent = Cm(-1.0)
 
     buf = io.BytesIO()
+    _scrub_doc(doc)
     doc.save(buf)
     return buf.getvalue()
