@@ -112,6 +112,9 @@ REFERENCES = [
     "U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other "
     "Environmental Impacts (TRACI), version 2.2* [Data set]. "
     "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
+    "Vallejo, F., Díaz-Robles, L. A., Vega, R., & Cubillos, F. (2020). A novel approach for prediction of mass yield "
+    "and higher calorific value of hydrothermal carbonization by a robust multilinear model and regression trees. "
+    "*Journal of the Energy Institute, 93*, 1755–1762. https://doi.org/10.1016/j.joei.2020.03.006",
     "Wagner, W., & Pruß, A. (2002). The IAPWS formulation 1995 for the thermodynamic properties of ordinary water "
     "substance for general and scientific use. *Journal of Physical and Chemical Reference Data, 31*(2), 387–535. "
     "https://doi.org/10.1063/1.1461829",
@@ -119,6 +122,90 @@ REFERENCES = [
     "characteristics and microstructure of woody biowaste after hydrothermal carbonization. *Bioresource Technology, "
     "342*, 126009. https://doi.org/10.1016/j.biortech.2021.126009",
 ]
+
+
+# Tabla S2: ecuaciones del modelo y su origen. «Published»: se usa como la publica la fuente; «Adapted»: forma
+# publicada con cambios de CIRCULA; «CIRCULA»: forma funcional propia (se nombra la literatura en que se basa o con
+# la que se contrastó); «Balance»: balance de masa o energía, estequiometría o definición, sin fuente.
+EQUATIONS = [
+    ("Feedstock", "HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − 0.0211 A",
+     "Higher heating value (MJ/kg, dry basis) when no calorimetry is available; elemental and ash contents in % dry basis",
+     "Published", "Channiwala and Parikh (2002)"),
+    ("HTC", "log R₀ = log₁₀[t · exp((T − 100)/14.75)]", "Severity factor; t in min, T in °C",
+     "Published", "Overend and Chornet (1987), applied to HTC as in Jeder et al. (2018)"),
+    ("HTC", "Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)] + b_r · r",
+     "Organic hydrochar yield (dry, ash-free basis) as a function of severity and water recirculation r",
+     "CIRCULA", "Functional form of CIRCULA; its slope with log R₀ (8–10 points per unit) agrees with the regression "
+     "of Vallejo et al. (2020; 9.24), while its level is about 12 points lower. Coefficients are indicative"),
+    ("HTC", "g = g₀ + g₁ (log R₀ − 3)", "HTC gas yield (CO₂, kg/kg daf)",
+     "CIRCULA", "Functional form of CIRCULA; coefficients are indicative"),
+    ("HTC", "L = 1 − Y_daf − g", "Dissolved organics (kg/kg daf)", "Balance", "Mass balance"),
+    ("HTC", "ED = 1 + d₁ (1 − Y_daf)^d₂;  HHV_char = ED · HHV_daf;  EY = Y_daf · ED",
+     "Energy densification, hydrochar heating value and energy yield",
+     "CIRCULA", "Functional form of CIRCULA; d₁ calibrated with the energy densification measured by Urbanowska "
+     "et al. (2020) and Mendecka et al. (2020), with leave-one-study-out cross-validation"),
+    ("HTC", "C_char = min(C_max, C_daf · ED);  H_char = f_H · H_daf;  N and S retained = n_ret, s_ret",
+     "Elemental partition into the hydrochar; the rest of each element goes to the liquid, by difference",
+     "CIRCULA", "Assumption of CIRCULA; retention factors are indicative"),
+    ("HTC", "COD = 32 (x_C/12 + x_H/4 − x_O/32 − 3 x_N/56) + 1.5 x_S",
+     "Theoretical COD of the dissolved organics (kg O₂/kg; N as NH₃, S as SO₄²⁻)", "Balance", "Oxidation stoichiometry"),
+    ("HTC", "E_feed + ΔH_r = E_char + E_liq", "Energy of the dissolved organics, by difference", "Balance",
+     "Energy balance; its implicit HHV is checked against Channiwala and Parikh (2002)"),
+    ("HTC", "p = f_p · p_sat(T)", "Reactor pressure", "Adapted",
+     "p_sat from the IAPWS formulation (Wagner and Pruß, 2002); the 10 % margin f_p is an assumption of CIRCULA"),
+    ("Heat", "Q_s = (m_w cp_w + m_ds cp_b)(T − T₀)", "Sensible heat of the slurry", "Balance", "Energy balance"),
+    ("Heat", "NTU = ε/(1 − ε);  A_HX = NTU · C_min/U;  (1 − ε)(T − T₀) ≥ ΔT_min",
+     "Balanced counter-current feed/product heat exchanger and minimum approach", "Balance",
+     "Effectiveness–NTU relation for balanced counter-flow exchangers"),
+    ("Heat", "Q_loss = f_loss · Q_s · (t/30);  Q_htc = (1 − ε) Q_s + Q_loss",
+     "Reactor heat losses and net HTC heat", "CIRCULA", "Assumption of CIRCULA; f_loss is an indicative engineering value"),
+    ("Heat", "M_f = m_lo + (m_hi − m_lo) · exp[−k_f (log R₀ − 3)]",
+     "Moisture of the filter cake as a function of severity", "CIRCULA",
+     "Functional form of CIRCULA, based qualitatively on the better dewaterability of hydrochar at higher severity "
+     "(Funke and Ziegler, 2010); coefficients are indicative"),
+    ("Heat", "Q_dry = m_evap · h_fg/η_dry;  W_p = (m_slurry/ρ)(p − p₀)/η_p", "Drying heat and high-pressure pump work",
+     "Balance", "Energy balance"),
+    ("Gasification", "A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S",
+     "Stoichiometric air (kg/kg hydrochar; mass fractions); gasifier air = ER · A_st", "Balance",
+     "Combustion stoichiometry"),
+    ("Gasification", "CGE = CGE₀ + c_ED (ED − 1), bounded to [CGE_min, CGE_max];  E_syn = CGE · E_char",
+     "Cold-gas efficiency as a function of hydrochar quality", "CIRCULA",
+     "Functional form of CIRCULA, based qualitatively on Gunarathne et al. (2014); CGE₀ and the ceiling from air "
+     "gasification in autothermal gasifiers (Cerone et al., 2016; Cerone and Zimbardi, 2018; Carmo-Calado et al., "
+     "2023); c_ED between 0 (Kulkarni et al., 2016) and 0.5 (Zeng et al., 2021)"),
+    ("Gasification", "Q_steam = η_b · E_syn", "Steam raised in the boiler", "Balance", "Energy balance; η_b is indicative"),
+    ("Gasification", "SO₂ = 2 S (1 − s_capt);  NOx = (46/14) N · f_NOx",
+     "Combustion emissions of SO₂ and NOx (as NO₂)", "Balance", "Stoichiometry; f_NOx is an indicative engineering value"),
+    ("Gasification", "CH₄, N₂O = EF · E_syn;  PM2.5, CO = EF · E_char", "Other combustion emissions", "Published",
+     "Emission factors from IPCC (2006) for CH₄ and N₂O and from U.S. EPA (2003, AP-42 §1.6) for PM2.5 and CO"),
+    ("Effluent", "DOC = L · m_daf · (1 − r · k_acc)", "Organic load of the purge with water recirculation", "CIRCULA",
+     "Assumption of CIRCULA; k_acc is indicative"),
+    ("Effluent", "f(η) = ln[1/(1 − η)] / ln[1/(1 − η_ref)]",
+     "Electricity, reagents and plant size of effluent treatment relative to the reference efficiency η_ref",
+     "CIRCULA", "Functional form of CIRCULA; reference electricity contrasted with the reverse osmosis of Lombardi et al. "
+     "(2023) as a lower bound"),
+    ("LCA", "I_k = Σ_j m_j · CF_j,k", "Impact in category k from emissions m_j", "Published",
+     "TRACI 2.1/2.2 characterization factors (Bare, 2012; U.S. Environmental Protection Agency, 2022)"),
+    ("LCA", "CF_mix = Σ f_i · CF_i (acids, furans, phenolics)", "Freshwater ecotoxicity of the residual organics",
+     "Adapted", "USEtox factors of TRACI 2.2 (U.S. Environmental Protection Agency, 2022); speciation informed by "
+     "Urbanowska et al. (2020) and Corvalán et al. (2021)"),
+    ("LCA", "t·km = m · τ · d", "Transport activity (one way, with tortuosity τ)", "Adapted",
+     "τ from Golecha and Gan (2016, Table 2), kept constant"),
+    ("LCCA", "c_tr = FC + β · τ · d · k_rt", "Feedstock transport cost (USD/t)", "Adapted",
+     "Golecha and Gan (2016, Table 2 and Eq. 23); CIRCULA adds the fixed cost FC, a constant τ and the round-trip "
+     "factor k_rt"),
+    ("LCCA", "C = C_ref (S/S_ref)ⁿ", "Equipment capital cost by scaling", "Published", "Peters et al. (2003)"),
+    ("LCCA", "CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1]", "Capital recovery factor", "Published", "Peters et al. (2003)"),
+    ("LCCA", "O&M = f_m · CAPEX;  labor = N_w · c_w / production", "Maintenance and labor", "Published",
+     "f_m from Medina-Martos et al. (2020); labor is a definition"),
+    ("Decision", "C*_i = d⁻_i / (d⁺_i + d⁻_i), vector normalization", "TOPSIS closeness to the ideal solution",
+     "Published", "Hwang and Yoon (1981)"),
+]
+
+EQUATIONS_NOTE = ("Origin: Published, used as given in the source; Adapted, published form with the changes stated; "
+                  "CIRCULA, functional form proposed by the authors in the CIRCULA software, with the literature it is "
+                  "based on or contrasted with; Balance, mass or energy balance, stoichiometry or definition. "
+                  "Parameter values and their sources are in Table S1.")
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -310,6 +397,9 @@ def make_tables(R):
                                            "detailed sources",
                                   "columns": ["Parameter", "Value", "Unit", "Source", "Source status"], "rows": rows,
                                   "note": TABLE2_NOTE}
+    T["table_s2_equations"] = {"title": "Table S2. Model equations and their origin",
+                               "columns": ["Block", "Equation", "Meaning", "Origin", "Source"],
+                               "rows": [list(e) for e in EQUATIONS], "note": EQUATIONS_NOTE}
     # ---------------- Table 2 (texto principal): parámetros influyentes y precios locales
     sens, o2 = R["sens"], R["obj2"]
     top = set()
@@ -402,7 +492,7 @@ def make_tables(R):
         mod = " Configuration modified by the user: comparison is informative only, not a validation." \
             if val["modified"] else ""
         T["table5_validation"] = {
-            "title": f"Table S2. Comparison with published results ({val['short']}); magnitudes per hour of operation or "
+            "title": f"Table S3. Comparison with published results ({val['short']}); magnitudes per hour of operation or "
                      f"per the basis stated for each metric; hierarchy metrics compare shares or stage order.{mod}",
             "columns": ["Metric", "CIRCULA", "Published", "Unit", "Ratio (CIRCULA/published)", "Comparison",
                         "Verdict", "Like-for-like", "Page"], "rows": rows}
@@ -453,12 +543,12 @@ def _hhv_origin_es(R):
 
 
 def _validation_pointer(R):
-    """Frase de 2.11 que remite a la Tabla S2 cuando la corrida parte de un caso de validación."""
+    """Frase de 2.11 que remite a la Tabla S3 cuando la corrida parte de un caso de validación."""
     val = R.get("validation")
     if not val:
         return ""
     txt = (f" Los resultados de CIRCULA con los datos de {val['short']} se comparan con los publicados en ese "
-           f"estudio en la Tabla S2 del material suplementario.")
+           f"estudio en la Tabla S3 del material suplementario.")
     if R["cfg"].get("case_id") == "leiva2025":
         txt += (" Ese estudio obtiene sus balances con Aspen HYSYS, p. 4, no publica las ecuaciones y no incluye "
                 "CAPEX ni incertidumbre; CIRCULA emplea correlaciones abiertas y no lineales con cada coeficiente "
@@ -489,7 +579,9 @@ def _methods(R):
         f"cenizas, con transporte de {n(p['ash_km'])} km. La planta procesa {n(p['feed_kg_h'])} kg/h de residuo "
         f"húmedo durante {n(p['operating_h_y'])} h/año. El CO₂ biogénico se informa, pero no se suma al "
         f"calentamiento global. Quedan fuera la construcción de la planta y los "
-        f"reactivos del tratamiento de efluentes, de los que solo se considera el costo."]
+        f"reactivos del tratamiento de efluentes, de los que solo se considera el costo. Las ecuaciones del modelo se "
+        f"resumen en la Tabla S2 del material suplementario, que indica para cada una si procede de la literatura, si "
+        f"es una adaptación o si es una forma funcional propia de CIRCULA y, en ese caso, en qué literatura se basa."]
         + ([] if R["cfg"].get("case_id") else [_case_study_text(R)])))
     sec.append(("2.2 Caracterización del residuo", [
         f"El residuo es «{fs['name']}»; fuente: {fs['source']}. La humedad se expresa en base húmeda y las demás "
@@ -795,17 +887,17 @@ def _results(R):
 
 
 def _validation_text(R, val):
-    """Párrafos de la Tabla S2 del material suplementario (validación frente al estudio publicado del caso)."""
+    """Párrafos de la Tabla S3 del material suplementario (validación frente al estudio publicado del caso)."""
     case = _case(R)
     rows = val["rows"]
     tol = f"{val['tolerance']:g}"
     ver = ("Las cifras publicadas se contrastaron con el PDF del artículo." if val["verified"]
            else "Las cifras publicadas NO se han contrastado aún con el PDF del artículo (verified = false).")
-    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} en la Tabla S2, con la base "
+    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} en la Tabla S3, con la base "
            f"indicada en cada métrica, que puede ser por hora de operación, intensiva o por kg de residuo, y con los parámetros del "
            f"caso cargados en la configuración. {ver}"]
     if val["modified"]:
-        par.append(val["message"] + " Las razones CIRCULA/publicado de la Tabla S2 se informan como referencia y no "
+        par.append(val["message"] + " Las razones CIRCULA/publicado de la Tabla S3 se informan como referencia y no "
                    "llevan veredicto.")
     else:
         par.append(f"El criterio es que la razón CIRCULA/publicado esté entre 1/{tol} y {tol} en las métricas de magnitud y que, en "
@@ -907,16 +999,34 @@ def _intro_guide(R):
             f"resultados."])]
 
 
+_RES_EN = {"banana_rachis": "banana rachis", "cocoa_pod_husk": "cocoa pod husk", "coffee_husk": "coffee husk",
+           "rice_husk": "rice husk", "cattle_manure": "cattle manure", "poultry_manure": "poultry manure",
+           "corn_stover": "corn stover", "wheat_straw": "wheat straw", "sugarcane_bagasse": "sugarcane bagasse",
+           "benchmark_mix": "a reference residue mixture", "urbanowska_digestate": "agricultural digestate",
+           "tpomw_benavente": "two-phase olive mill waste"}
+_COUNTRY_EN = {"México": "Mexico", "Perú": "Peru", "España": "Spain", "Arabia Saudí": "Saudi Arabia"}
+
+
+def _place_en(R):
+    """« in Manabí, Ecuador» para el título en inglés (el lugar que escribe el usuario no se traduce)."""
+    town = (R["cfg"].get("meta") or {}).get("location") or ""
+    country = (catalog.LOCATIONS.get(R["cfg"].get("location") or "") or {}).get("country") or ""
+    if country and country.split(",")[0].lower() not in town.lower():
+        country = _COUNTRY_EN.get(country, country)
+        town = f"{town}, {country}" if town else country
+    return f" in {town}" if town else ""
+
+
 def proposed_title(R):
-    """Título propuesto por CIRCULA (los autores lo editan). Si la configuración trae meta.title, se usa ese."""
+    """Título propuesto por CIRCULA, en inglés (los autores lo editan). Si la configuración trae meta.title, se usa ese."""
     given = ((R["cfg"].get("meta") or {}).get("title") or "").strip()
     if given:
         return given
     fid = (R["cfg"].get("feedstock") or {}).get("id")
-    res = _RES_ES.get(fid) or ("el residuo " + R["feedstock"]["name"][:1].lower() + R["feedstock"]["name"][1:])
-    pl = _place(R)
-    return (f"Valorización de {res}{pl + ',' if pl else ''} mediante carbonización hidrotermal y gasificación: análisis de ciclo "
-            f"de vida, costo del ciclo de vida y optimización multiobjetivo")
+    res = _RES_EN.get(fid) or f"the residue “{R['feedstock']['name']}”"
+    pl = _place_en(R)
+    return (f"Valorization of {res}{pl + ',' if pl else ''} through hydrothermal carbonization and gasification: life "
+            f"cycle assessment, life cycle costing and multi-objective optimization")
 
 
 def assumption_rows(R):
@@ -943,7 +1053,10 @@ FIXED_AUTHORS = (
     {"name": "Carlos Salas-Macías", "full_name": "Carlos Alfredo Salas-Macías", "corresponding": True, "aff": (
         "Laboratorio Funcionamiento de Agroecosistemas y Cambio Climático – FAGROCLIM. Departamento de Ciencias "
         "Agronómicas. Facultad de Ingenierías Agroambientales. Universidad Técnica de Manabí. Km 15 vía Portoviejo-Santa Ana. "
-        "Lodana, 13132. Ecuador.",),
+        "Lodana, 13132. Ecuador.",
+        "Centro de Investigación y Desarrollo en Ciencias de la Ingeniería-CIDCI, Escuela de Ciencias Digitales y "
+        "Tecnologías Avanzadas, Facultad de Ingeniería Ciencia y Tecnología, Universidad Bernardo O’Higgins, Santiago "
+        "8370993, Chile."),
      "orcid": "https://orcid.org/0000-0002-1641-1571", "email": "carlos.salas@utm.edu.ec"},
 )
 PLACEHOLDER_AUTHORS = ("Autor 1", "Autor 2", "Autor 3", "Autor n")
@@ -1197,7 +1310,8 @@ def _new_document():
 
 
 def build_supplementary_docx(R):
-    """Material suplementario: Tabla S1 (inventario completo con fuentes) y, con caso, Tabla S2 (validación)."""
+    """Material suplementario: Tabla S1 (inventario completo con fuentes), Tabla S2 (ecuaciones y su origen) y, con
+    caso, Tabla S3 (validación)."""
     tables = R.get("tables") or make_tables(R)
     doc = _new_document()
     from docx.enum.section import WD_ORIENT
@@ -1212,9 +1326,12 @@ def build_supplementary_docx(R):
     t1 = tables["table2_inventory_cost"]
     _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[5.5, 4.2, 2.2, 9.3, 3.5], font_pt=7.5,
                note=t1.get("note"))
+    te = tables["table_s2_equations"]
+    _add_table(doc, te["title"], te["columns"], te["rows"], widths_cm=[2.2, 7.6, 6.0, 1.8, 7.1], font_pt=7.5,
+               note=te.get("note"))
     val = R.get("validation")
     if val and "table5_validation" in tables:
-        doc.add_heading(f"S2. Validación del modelo frente a {val['short']}", level=1)
+        doc.add_heading(f"S3. Validación del modelo frente a {val['short']}", level=1)
         for t in _validation_text(R, val):
             _runs(doc.add_paragraph(), t)
         tv = tables["table5_validation"]
@@ -1407,8 +1524,8 @@ def build_docx(R):
             para("[" + t + "]", italic=True)
 
     doc.add_heading("Material suplementario", level=1)
-    para("Tabla S1, lista completa de parámetros con sus fuentes detalladas"
-         + ("; Tabla S2, validación del modelo frente al estudio publicado." if R.get("validation") else ".")
+    para("Tabla S1, lista completa de parámetros con sus fuentes detalladas; Tabla S2, ecuaciones del modelo y su origen"
+         + ("; Tabla S3, validación del modelo frente al estudio publicado." if R.get("validation") else ".")
          + " Se genera como archivo aparte, CIRCULA_material_suplementario.docx.", italic=True)
 
     doc.add_heading("Disponibilidad de datos y código", level=1)

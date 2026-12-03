@@ -116,8 +116,8 @@ CASES = {
                      "water_USD_m3": 1.45},
             "optimization": {"objective2": "GWP", "pop": 40, "gens": 40, "seed": 42, "topsis_w_lcc": 0.5},
             "uncertainty": {"n_mc": 500, "default_pm": 0.15, "pm": {}},
-            "meta": {"title": "CIRCULA: caso equivalente a Leiva-González et al. (2025); sin recuperación de calor "
-                              "(ε = 0) ni recirculación", "authors": "", "affiliation": "", "location": "",
+            "meta": {"title": "CIRCULA: case equivalent to Leiva-González et al. (2025); no heat recovery "
+                              "(ε = 0) and no water recirculation", "authors": "", "affiliation": "", "location": "",
                      "dpi": 300}},
         "provenance": [
             # --- residuo ---
@@ -342,8 +342,8 @@ CASES = {
             "optimization": {"objective2": "ECOTOX", "pop": 8, "gens": 2, "seed": 42, "topsis_w_lcc": 0.5,
                             "convergence_seeds": 1},
             "uncertainty": {"n_mc": 500, "default_pm": 0.15, "pm": {}},
-            "meta": {"title": "CIRCULA: caso equivalente a Urbanowska et al. (2020); HTC a 200 °C y 270 min, sin "
-                              "tratamiento del efluente", "authors": "", "affiliation": "", "location": "Polonia", "dpi": 300}},
+            "meta": {"title": "CIRCULA: case equivalent to Urbanowska et al. (2020); HTC at 200 °C and 270 min, without "
+                              "effluent treatment", "authors": "", "affiliation": "", "location": "Polonia", "dpi": 300}},
         "provenance": [
             {"key": "feedstock.id", "label": "Residuo", "origin": _A, "source": "Tabla 1, p. 5",
              "note": "Digestato agrícola crudo."},
@@ -485,7 +485,7 @@ CASES = {
             "optimization": {"objective2": "GWP", "pop": 8, "gens": 2, "seed": 42, "topsis_w_lcc": 0.5,
                             "convergence_seeds": 1},
             "uncertainty": {"n_mc": 500, "default_pm": 0.15, "pm": {}},
-            "meta": {"title": "CIRCULA: caso equivalente a Benavente et al. (2017), escenario T.3.225",
+            "meta": {"title": "CIRCULA: case equivalent to Benavente et al. (2017), scenario T.3.225",
                      "authors": "", "affiliation": "", "location": "España", "dpi": 300}},
         "provenance": [
             {"key": "feedstock.id", "label": "Residuo", "origin": _A, "source": "SI-1 (material suplementario)",

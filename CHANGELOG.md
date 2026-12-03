@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Portada en inglés, segunda afiliación y tabla de ecuaciones.**
+  - **Título propuesto en inglés** («Valorization of … through hydrothermal carbonization and gasification: life cycle assessment, life cycle costing and multi-objective optimization»). Los títulos de los casos de validación y del ejemplo también pasan al inglés.
+  - **Segunda afiliación de Carlos Salas-Macías:** CIDCI, Universidad Bernardo O’Higgins (Santiago, Chile), detrás de la de la Universidad Técnica de Manabí. Comparte el número 2 con la de Karime Montes-Escobar.
+  - **Tabla S2 del material suplementario: ecuaciones del modelo y su origen.** Treinta ecuaciones con su bloque, significado, origen («Published», «Adapted», «CIRCULA» o «Balance») y fuente. Las formas funcionales propias de CIRCULA nombran la literatura en que se basan o con la que se contrastaron. La sección 2.1 remite a ella. Se añade Vallejo et al. (2020) a las referencias. **La validación frente al estudio publicado pasa de Tabla S2 a Tabla S3.**
 - **Caso de estudio, título propuesto y portada del manuscrito.**
   - **Datos de planta como supuestos.** Caudal, horas de operación, distancia de acopio, precio del residuo y número de trabajadores ya no salen en rojo («Complete»). Llevan la etiqueta morada «Supuesto del caso de estudio» y el estado `assumption` en el catálogo, con su justificación (`catalog.CASE_ASSUMPTIONS`). Antes, caudal, horas y distancia figuraban como «verificados». Si el usuario no los cambia, el borrador los declara en la sección 2.1 como supuestos de una planta hipotética de referencia.
   - **Escenarios de escala.** Una sección 3.7 nueva y la Table 5 dan el LCC, el GWP y el segundo objetivo en el diseño de compromiso con la mitad y el doble del caudal y con operación estacional de 4 000 h/año (`pipeline.scale_scenarios`, `scale` en los resultados). No se generan en los casos de validación.
