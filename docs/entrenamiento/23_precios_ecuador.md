@@ -329,6 +329,16 @@ vida, guarderías, riesgo de trabajo), el 5 % del INFONAVIT y las prestaciones d
 La tasa de descuento de Ecuador sigue en 12 %, indicativa. Con el anexo completo ya se puede descartar que el Acuerdo
 002-2010 sea el acto que la fija.
 
+## Séptima entrega: transporte marítimo y servicios portuarios (añadido el 2026-12-03)
+
+| Documento | Qué da | Uso en CIRCULA |
+|---|---|---|
+| Resolución MTOP-SPTM-2018-0082-R (13-ago-2018) | Normativa del transporte de **pasajeros** entre puertos poblados de Galápagos; prohíbe a esas naves llevar carga (art. 5). Las tarifas van en un anexo 2 que no llegó | Ninguno: no es flete de carga |
+| Resolución MTOP-SPTM-2016-0060-R, normas de los servicios portuarios (RO 732, 13-abr-2016) | Requisitos del operador portuario de carga en Galápagos (art. 12: centro de acopio en Guayaquil, descarga en San Cristóbal y Santa Cruz, facturación «en base a tarifarios autorizados por la SPTMF») | Ninguno: no trae el tarifario |
+| SPTM, Boletín estadístico 2021 | Movimiento de carga y naves del sistema portuario; ficha del terminal de cabotaje Storeocean (Guayaquil), punto de salida de la carga a Galápagos | Ninguno: volúmenes, sin precios |
+
+El flete a Galápagos sigue con la tarifa de 2011 (SPTMF 009/11) y las cenizas de las islas siguen indicativas.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
