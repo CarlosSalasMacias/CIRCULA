@@ -426,7 +426,7 @@ def make_tables(R):
         rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u,
                      _src(R, pb + key, _user_or(b[key], pb + key, DEFAULT_RANGE))])
     rows += [
-        ["Feed rate (wet)", n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", _user_or(cfg["process"]["feed_kg_h"], "process.feed_kg_h", ASSUMED))],
+        [_FEED_LABEL_EN[p.get("feed_basis", "wet")], n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", _user_or(cfg["process"]["feed_kg_h"], "process.feed_kg_h", ASSUMED))],
         ["Operating time", n(p["operating_h_y"]), "h/year", _src(R, "process.operating_h_y", _user_or(cfg["process"]["operating_h_y"], "process.operating_h_y", ASSUMED))],
         ["Feedstock transport distance", n(p["transport_km"]), "km", _src(R, "lca.transport_km", _user_or(cfg["lca"]["transport_km"], "lca.transport_km", ASSUMED))],
         ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-",
@@ -544,7 +544,8 @@ def make_tables(R):
         "rows": rows}
     # ---------------- Table 5: escenarios de escala del caso de estudio
     o2k = R["obj2"]
-    cols = ["Scenario", "Feed (kg/h)", "Operating hours (h/y)", "Throughput (t/y)", f"LCC (USD/{fu})",
+    cols = ["Scenario", "Feed, dry solids (kg/h)", "Feed, as received (kg/h)", "Operating hours (h/y)",
+            "Throughput, as received (t/y)", f"LCC (USD/{fu})",
             f"GWP (kg CO2-eq/{fu})"] + ([f"{o2k} ({catalog.CATEGORY_INFO[o2k]['unit']}/{fu})"] if o2k != "GWP" else [])
     en = {"Mitad del caudal": "Half feed", "Caso base": "Base case", "Doble del caudal": "Double feed",
           "Estacional (4 000 h/año)": "Seasonal (4,000 h/y)"}
@@ -552,10 +553,12 @@ def make_tables(R):
         T["table5_scale"] = {
             "title": "Table 5. Scale and operating-regime scenarios at the TOPSIS compromise (decision variables fixed)",
             "columns": cols,
-            "rows": [[en.get(r["label"], r["label"]), n(r["feed_kg_h"]), n(r["operating_h_y"]), n(r["t_y"]), n(r["LCC"]),
+            "rows": [[en.get(r["label"], r["label"]), n(r["feed_dry_kg_h"]), n(r["feed_wet_kg_h"]), n(r["operating_h_y"]),
+                      n(r["t_y"]), n(r["LCC"]),
                       n(r["GWP"])] + ([n(r[o2k])] if o2k != "GWP" else []) for r in (R.get("scale") or [])],
             "note": "Plant data not supplied by the user are case-study assumptions (hypothetical reference plant): "
-                    + "; ".join(f"{catalog.PARAMS[k]['label_en']} = {_nv(v)} {u}" for k, _, v, u, a, _ in assumption_rows(R) if a)
+                    + "; ".join(f"{_FEED_LABEL_EN['dry'] if k == 'feed_kg_h' else catalog.PARAMS[k]['label_en']} = {_nv(v)} {u}"
+                              for k, _, v, u, a, _ in assumption_rows(R) if a)
                     + "."
                     if any(r[4] for r in assumption_rows(R)) else None}
     # ---------------- Table 6: HTC + gasificación frente a gasificación directa
@@ -695,8 +698,7 @@ def _methods(R):
         f"τ = {n(p['tortuosity'])}{' e ida y vuelta para el costo' if p['transport_roundtrip'] else ', solo de ida'}; la carbonización "
         f"hidrotermal (HTC) con integración térmica; la separación sólido-líquido y el secado del hidrochar; su "
         f"gasificación con quemador y caldera de vapor; el tratamiento de la purga acuosa; y la disposición de las "
-        f"cenizas, con transporte de {n(p['ash_km'])} km. La planta procesa {n(p['feed_kg_h'])} kg/h de residuo "
-        f"húmedo durante {n(p['operating_h_y'])} h/año. El CO₂ biogénico se informa, pero no se suma al "
+        f"cenizas, con transporte de {n(p['ash_km'])} km. Durante {_nv(p['operating_h_y'])} h/año, la planta procesa " + _feed_text(p) + f". El CO₂ biogénico se informa, pero no se suma al "
         f"calentamiento global. Quedan fuera la construcción de la planta y los "
         f"reactivos del tratamiento de efluentes, de los que solo se considera el costo. Las ecuaciones del modelo se "
         f"resumen en la Tabla S2 del material suplementario, que indica para cada una si procede de la literatura, si "
@@ -905,6 +907,14 @@ def _nv(v):
     return f"{int(round(v)):,}".replace(",", " ") if abs(v - round(v)) < 1e-9 else n(v)
 
 
+def _feed_text(p):
+    dry, wet = model.feed_rates(p)
+    if p.get("feed_basis", "wet") == "dry":
+        return (f"{_nv(round(dry))} kg/h de sólidos secos, es decir {_nv(round(wet))} kg/h de residuo tal como se "
+                f"recibe, con {n(p['moisture_pct'])} % de humedad")
+    return f"{_nv(round(wet))} kg/h de residuo tal como se recibe ({_nv(round(dry))} kg/h de sólidos secos)"
+
+
 def _case_study_text(R):
     rows = assumption_rows(R)
     asum = [r for r in rows if r[4]]
@@ -1022,10 +1032,11 @@ def _results(R):
         others = [r for r in sc if r is not b]
         intens = all(abs(r[k] / b[k] - 1) < 0.005 for r in others for k in dict.fromkeys(("GWP", o2)) if b[k])
         sec.append(("3.7 Sensibilidad a la escala y al régimen de operación", [
-            f"Con las variables de decisión del compromiso fijas, el LCC del caso base ({_nv(b['feed_kg_h'])} kg/h durante "
-            f"{_nv(b['operating_h_y'])} h/año, es decir {_nv(b['t_y'])} t/año) es {n(b['LCC'])} USD/{fu}. "
-            + " ".join(f"En el escenario «{r['label'][:1].lower() + r['label'][1:]}» ({_nv(r['t_y'])} t/año"
-                       + (f", {_nv(round(r['feed_kg_h']))} kg/h" if r.get("regional") else "")
+            f"Con las variables de decisión del compromiso fijas, el LCC del caso base ({_nv(round(b['feed_dry_kg_h']))} kg/h de "
+            f"sólidos secos durante {_nv(b['operating_h_y'])} h/año, es decir {_nv(round(b['t_y']))} t/año tal como se "
+            f"recibe) es {n(b['LCC'])} USD/{fu}. "
+            + " ".join(f"En el escenario «{r['label'][:1].lower() + r['label'][1:]}» ({_nv(round(r['t_y']))} t/año"
+                       + (f", {_nv(round(r['feed_dry_kg_h']))} kg/h de sólidos secos" if r.get("regional") else "")
                        + f") es {n(r['LCC'])} USD/{fu}, "
                        f"{'+' if r['LCC'] >= b['LCC'] else ''}{pct(r, 'LCC')} %." for r in others)
             + (f" El GWP y el {o2} por {fu} no cambian, porque son magnitudes intensivas: la escala solo mueve los "
@@ -1226,6 +1237,10 @@ def proposed_title(R):
             f"cycle assessment, life cycle costing and multi-objective optimization")
 
 
+_FEED_LABEL_EN = {"dry": "Feed rate (dry solids)", "wet": "Feed rate (as received)"}
+_FEED_LABEL_ES = {"dry": "Alimentación de residuo (sólidos secos)", "wet": "Alimentación de residuo (tal como se recibe)"}
+
+
 def assumption_rows(R):
     """Datos de planta (catalog.CASE_ASSUMPTIONS): (nombre, etiqueta, valor, unidad, supuesto?, justificación).
     Es supuesto si el valor de la corrida coincide con el del catálogo; si el usuario lo cambió, es dato del proyecto."""
@@ -1233,7 +1248,12 @@ def assumption_rows(R):
     for k, just in catalog.CASE_ASSUMPTIONS.items():
         pr, v = catalog.PARAMS[k], float(R["p"][k])
         assumed = abs(v - float(pr["value"])) <= 1e-9 * max(1.0, abs(float(pr["value"])))
-        rows.append((k, pr["label"], v, pr["unit"], assumed, just))
+        lab = pr["label"]
+        if k == "feed_kg_h":            # el valor del catálogo es un supuesto solo en la base por defecto
+            basis = R["p"].get("feed_basis", "wet")
+            assumed = assumed and basis == catalog.DEFAULTS["process"]["feed_basis"]
+            lab = _FEED_LABEL_ES[basis]
+        rows.append((k, lab, v, pr["unit"], assumed, just))
     return rows
 
 

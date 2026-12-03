@@ -94,7 +94,7 @@ def test_etiquetas_de_fuente_del_manuscrito(sess):
     tab = lambda s: {r[0]: r[3] for r in report.make_tables(s.R)["table1_feedstock_process"]["rows"]}
     t1 = tab(sess)
     assert not any(v.startswith(report.USER) for v in t1.values())
-    assert t1["Feed rate (wet)"] == t1["Operating time"] == t1["Feedstock transport distance"] == report.ASSUMED
+    assert t1["Feed rate (dry solids)"] == t1["Operating time"] == t1["Feedstock transport distance"] == report.ASSUMED
     assert t1["External heat source"] == t1["Heat integration"] == report.DEFAULT_SETTING
     assert t1["HTC temperature (bounds)"] == report.DEFAULT_RANGE
     for name, b in (("main", sess.report_docx()), ("sup", sess.supplementary_docx())):
@@ -107,7 +107,7 @@ def test_etiquetas_de_fuente_del_manuscrito(sess):
     s2 = pipeline.Session()
     s2.run({**CFG, "process": {**CFG["process"], "feed_kg_h": 500.0}})
     t2 = tab(s2)
-    assert t2["Feed rate (wet)"] == report.USER
+    assert t2["Feed rate (dry solids)"] == report.USER
     assert t2["Operating time"] == report.ASSUMED
 
 
@@ -445,10 +445,10 @@ def test_escenario_regional_cascarilla_manabi():
     esc = {r["label"]: r for r in s.R["scale"]}
     reg = esc["Oferta de Manabí"]
     h = esc["Caso base"]["operating_h_y"]
-    assert reg["t_y"] == 1150.0 and reg["feed_kg_h"] == pytest.approx(1150.0 * 1000 / h)
+    assert reg["t_y"] == pytest.approx(1150.0) and reg["feed_wet_kg_h"] == pytest.approx(1150.0 * 1000 / h)
     assert reg["LCC"] > esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"]
     texto = "\n".join(p.text for p in Document(io.BytesIO(s.report_docx())).paragraphs)
-    assert "«oferta de Manabí» (1 150 t/año, 145 kg/h)" in texto and "Tsigkou et al., 2025" in texto
+    assert "«oferta de Manabí» (1 150 t/año, 132 kg/h de sólidos secos)" in texto and "Tsigkou et al., 2025" in texto
     assert "Tsigkou, K., Demissie" in texto and "Encuesta de Superficie y Producción" in texto
     # sin ubicación, o con otro residuo, no hay escenario regional
     assert catalog.regional_supply({"feedstock": {"id": "coffee_husk"}}) is None

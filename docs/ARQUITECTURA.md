@@ -49,11 +49,12 @@ CIRCULA/
 
 ```json
 {
-  "config_version": 1,
+  "config_version": 2,             // 1: el caudal era siempre tal como se recibe (se migra a feed_basis "wet")
   "case_id": "leiva2025",          // opcional: caso de validación (circula/cases.py)
   "case_modified": false,          // true si el usuario cambió algo después de cargar el caso
   "feedstock": {"id": "benchmark_mix", "overrides": {}},
-  "process":   {"functional_unit": "1 t dry", "feed_kg_h": 1000, "operating_h_y": 7920,
+  "process":   {"functional_unit": "1 t dry", "feed_kg_h": 1000, "feed_basis": "dry",   // "dry" | "wet"
+                "operating_h_y": 7920,
                 "bounds": {"T_htc_C": [180, 250], "t_htc_min": [30, 60], "water_ratio": [...],
                            "heat_recovery": [...], "water_recycle": [...]},
                 "fixed": {...}},

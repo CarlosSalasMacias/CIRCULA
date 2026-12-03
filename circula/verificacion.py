@@ -127,7 +127,7 @@ def _evaluate(props, x, *, grid="EU", ext="natural_gas", fu="1 t dry", feed=1000
     over = {k: v for k, v in props.items() if v is not None}
     cfg = pipeline.merge_config({
         "feedstock": {"id": "benchmark_mix", "overrides": over},
-        "process": {"functional_unit": fu, "feed_kg_h": feed,
+        "process": {"functional_unit": fu, "feed_kg_h": feed, "feed_basis": "wet",
                     "bounds": {n_: [v, v] for n_, v in zip(model.DECISION_NAMES, x)},
                     "fixed": {"ER": 0.3, "external_heat_source": ext, "steam_credit": False,
                               "heat_integration": "none"}},
