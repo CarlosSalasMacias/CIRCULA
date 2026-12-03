@@ -1,4 +1,4 @@
-# Lote 16: precios locales de Ecuador (documentos del usuario; tres valores al catálogo)
+# Lote 16: precios locales de Ecuador (documentos del usuario; cuatro valores al catálogo)
 
 Documentos recibidos el 2026-12-03 en PDF. Las cifras las extrajo el buscador con número de página; las tablas de
 las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios se contrastaron leyendo la imagen.
@@ -8,7 +8,7 @@ las pp. 14, 25 y 30 del pliego tarifario y la p. 1 de la estructura de precios s
 | ARCONEL, *Pliego tarifario del SPEE 2026 codificado* (Res. ARCONEL-023/25, 029/25 y 009/26; periodo octubre-diciembre 2026) | Tarifas por grupo de distribuidoras | `electricity_USD_kWh` de Ecuador continental y Galápagos |
 | ARCONEL, Resolución ARCONEL-029/25 (31-dic-2025) y anexos | Ratifica el pliego 2026 (023/25); mismas tarifas industriales en medio voltaje para enero-diciembre | Confirma que el valor de media tensión rige todo 2026 |
 | EP Petroecuador, *Precios de venta en terminal*, 12-abr a 11-may-2026 | Precios de combustibles por sector, con 15 % de IVA | `natural_gas_USD_MJ` de Ecuador continental |
-| Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | No se carga: `labor_USD_y` es el costo laboral total de la planta y depende del número de trabajadores |
+| Ministerio del Trabajo, Acuerdo MDT-2025-195 (RO Supl. 187, 18-dic-2025) | Salario básico unificado 2026: 482.00 USD/mes (art. único, p. 3) | Base de `labor_USD_worker_y` (véase «Costo anual por trabajador») |
 | Decreto Ejecutivo 531 (11-nov-2026) | Ajuste del mecanismo de precios del diésel premium y las gasolinas del segmento automotriz (α = 0.017; umbral de 40 %) | Ninguno: no fija precios industriales |
 | SIPP, *Guía general de procesos para proyectos APP* | Remite la tasa social de descuento a la SIPP o al ente rector de la planificación (p. 37), sin valor | Ninguno (véase «Tasa de descuento») |
 
@@ -128,8 +128,15 @@ para la Justicia Laboral (RO 483-3S, 20-abr-2015, que reformó los arts. 111 y 1
 - El SBU es el mínimo legal. Un operador de planta suele ganar más, así que 7 874.72 USD es una cota inferior por
   trabajador, no un valor típico.
 
+**En el catálogo (2026-12-03).** La mano de obra pasa a ser `labor_workers` × `labor_USD_worker_y`. El número de
+trabajadores es un dato del proyecto (rojo; por defecto 3, que con 20 000 USD/año reproduce los 60 000 USD/año genéricos
+anteriores). El costo por trabajador es un precio local: en Ecuador continental, 7 874.72 USD/año, verificado como
+mínimo legal (W = SBU); en Galápagos el mismo valor, indicativo, porque no se verificó si rige un ajuste regional de las
+remuneraciones. Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
+planta que opera 7 920 h/año suele necesitar más personas para cubrir los turnos, y ese número debe completarlo el
+usuario. Las configuraciones guardadas con `labor_USD_y` conservan su total (se reparte entre los 3 trabajadores por
+defecto).
+
 ## Pendiente
 
-- Costo laboral: falta la decisión de modelado (número de trabajadores × costo anual por trabajador, o un total) y
-  la remuneración W que se asume (el SBU es solo el mínimo).
 - Agua industrial: tarifas municipales (cada GAD), no recibidas.

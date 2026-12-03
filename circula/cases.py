@@ -213,7 +213,9 @@ CASES = {
             {"key": "lcca.biomass_USD_t", "label": "Precio del residuo", "origin": _S,
              "note": "El costo del artículo solo incluye OPEX (transporte, agua, aire, energía y bombeo); "
                      "valor por defecto de CIRCULA."},
-            {"key": "lcca.labor_USD_y", "label": "Mano de obra", "origin": _S,
+            {"key": "lcca.labor_workers", "label": "Mano de obra: trabajadores", "origin": _S,
+             "note": "No incluida en el costo del artículo; valor por defecto de CIRCULA."},
+            {"key": "lcca.labor_USD_worker_y", "label": "Mano de obra: costo por trabajador", "origin": _S,
              "note": "No incluida en el costo del artículo; valor por defecto de CIRCULA."},
             {"key": "lcca.ash_disposal_USD_t", "label": "Disposición de cenizas", "origin": _S,
              "note": "No incluida en el costo del artículo; valor por defecto de CIRCULA."},

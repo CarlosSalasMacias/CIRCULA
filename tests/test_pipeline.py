@@ -239,6 +239,14 @@ def test_precios_ecuador():
     # Ecuador: tasa administrativa de 12 % documentada por la Revista de la CEPAL; dato indicativo (sin norma oficial)
     assert pipeline.merge_config({"location": "EC"})["lcca"]["discount_rate"] == 0.12
     assert catalog.param_origin("discount_rate", 0.12, "EC")[1] == "indicative"
+    # mano de obra de Ecuador: costo mínimo legal por trabajador (SBU 2026)
+    W = 12 * 482
+    assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72
+    lc = pipeline.merge_config({"location": "EC"})["lcca"]
+    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
+    assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
+    assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC_GAL_SCZ")[1] == "indicative"
+
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
     w = [(203 * a + 162 * b) / 365 / 168 for a, b in ((56, 56), (102, 90), (10, 22))]
     e = 0.1801 + 0.0076 + 0.0069 + w[0] * 0.8870 + w[1] * 1.5841 + w[2] * 1.8842
@@ -298,3 +306,12 @@ def test_punto_fijo_sin_comparacion_pareada():
     assert s.R["plot"]["mc_samples"]["ref"] is None
     figs = s.figures(dpi=60)
     assert len(figs) == 5
+
+
+def test_mano_de_obra_migracion():
+    """Una configuración antigua con el total (`labor_USD_y`) conserva ese total."""
+    lc = pipeline.merge_config({"lcca": {"labor_USD_y": 90000.0}})["lcca"]
+    assert "labor_USD_y" not in lc
+    assert lc["labor_workers"] * lc["labor_USD_worker_y"] == 90000.0
+    d = pipeline.merge_config({})["lcca"]
+    assert d["labor_workers"] * d["labor_USD_worker_y"] == 60000.0

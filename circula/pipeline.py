@@ -32,9 +32,26 @@ def _deep_merge(base, over):
     return out
 
 
+def _migrate_labor(user_cfg):
+    """Configuraciones anteriores a la 0.4: `lcca.labor_USD_y` (total) pasa a trabajadores × costo por trabajador,
+    con el número de trabajadores por defecto, de modo que el total no cambia."""
+    lc = user_cfg.get("lcca") or {}
+    if "labor_USD_y" not in lc:
+        return user_cfg
+    user_cfg = copy.deepcopy(user_cfg)
+    lc = user_cfg["lcca"]
+    total = lc.pop("labor_USD_y")
+    if total is not None and "labor_USD_worker_y" not in lc:
+        n = float(lc.get("labor_workers") or catalog.PARAMS["labor_workers"]["value"])
+        lc.setdefault("labor_workers", n)
+        lc["labor_USD_worker_y"] = float(total) / n
+    return user_cfg
+
+
 def merge_config(user_cfg=None):
     """Completa la configuración del usuario con `catalog.DEFAULTS` y deriva los pesos de TOPSIS."""
     user_cfg = user_cfg or {}
+    user_cfg = _migrate_labor(user_cfg)
     cfg = _deep_merge(catalog.DEFAULTS, user_cfg)
     opt = cfg["optimization"]
     w = opt.get("topsis_w_lcc")

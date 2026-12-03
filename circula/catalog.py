@@ -285,7 +285,14 @@ PARAMS = {
                                "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
-    "labor_USD_y": _p(60000.0, "USD/año", "Mano de obra", "Labor cost", _S_PRICE, 0.20),
+    "labor_workers": _p(3.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
+                        "Labor: number of workers (full-time equivalents)",
+                        "Dato del proyecto: incluya los turnos necesarios para las horas de operación. Por defecto, "
+                        "3 × 20 000 USD/año reproducen los 60 000 USD/año genéricos anteriores "
+                        "(docs/entrenamiento/12_costos_htc.md)"),
+    "labor_USD_worker_y": _p(20000.0, "USD/año", "Mano de obra: costo anual por trabajador (empleador)",
+                             "Labor: annual cost per worker (employer)",
+                             "Remuneración, beneficios de ley y aportes del empleador. " + _S_PRICE, 0.20),
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
@@ -295,7 +302,7 @@ PARAMS = {
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
                            "Biomass Bioenergy 209:108904, doi:10.1016/j.biombioe.2025.108904, Tabla 5 (p. 6): O&M 5 % del TPC, "
-                           "que incluye operación (la mano de obra va aparte en labor_USD_y). "
+                           "que incluye operación (la mano de obra va aparte en labor_workers × labor_USD_worker_y). "
                            "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
@@ -572,15 +579,29 @@ _EC_TSD = {"value": 0.12, "verified": False, "source": (
     "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "
     "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20")}
 
+_EC_LAB = {"value": 7874.72, "verified": True, "source": (
+    "Costo mínimo legal por trabajador privado en 2026 (salario básico unificado, SBU = 482 USD/mes; Acuerdo "
+    "MDT-2025-195): remuneración 12 × 482 = 5 784.00; décima tercera, 1/12 de lo percibido (Código del Trabajo, "
+    "art. 111) = 482.00; décima cuarta, 1 SBU (art. 113) = 482.00; fondo de reserva 8.33 % (art. 196; Resolución "
+    "IESS C.D. 316, art. 1) = 481.81; aporte patronal 11.15 % (Resolución IESS C.D. 515, Anexo Único, p. 6) = 644.92. "
+    "Es una cota inferior: un operador de planta suele ganar más que el SBU. Excluye utilidades (15 %), SECAP e IECE "
+    "y desahucio")}
+_EC_LAB_GAL = {**_EC_LAB, "verified": False, "source": _EC_LAB["source"] + (
+    ". En Galápagos se usa el valor del continente sin verificar si rige un ajuste regional de las remuneraciones")}
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
-               {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD}),
+               {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
+                "labor_USD_worker_y": _EC_LAB}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL}),
     "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
-                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD}),
+                       {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB_GAL}),
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
@@ -697,7 +718,8 @@ CONFIG_PATHS = {
     "transport_roundtrip": "lca.transport_roundtrip",
     "electricity_USD_kWh": "lcca.electricity_USD_kWh", "biomass_USD_t": "lcca.biomass_USD_t",
     "transport_USD_tkm": "lcca.transport_USD_tkm", "transport_fixed_USD_t": "lcca.transport_fixed_USD_t", "water_USD_m3": "lcca.water_USD_m3",
-    "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_USD_y": "lcca.labor_USD_y",
+    "natural_gas_USD_MJ": "lcca.natural_gas_USD_MJ", "labor_workers": "lcca.labor_workers",
+    "labor_USD_worker_y": "lcca.labor_USD_worker_y",
     "ash_disposal_USD_t": "lcca.ash_disposal_USD_t", "reagent_USD_kgCOD": "lcca.reagent_USD_kgCOD",
     "discount_rate": "lcca.discount_rate", "lifetime_y": "lcca.lifetime_y",
 }
@@ -749,9 +771,9 @@ GROUPS = [
 #   local:     depende del país o región (red eléctrica, precios); se rellena con la ubicación si hay fuente
 #   project:   solo lo sabe el usuario (ubicación, caudal, horas, distancia, precio del residuo, datos del manuscrito)
 #   model:     coeficiente o ajuste del modelo; normalmente no se toca
-LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_y", "discount_rate",
+LOCAL_PARAMS = ("electricity_USD_kWh", "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_worker_y", "discount_rate",
                 "transport_USD_tkm", "transport_fixed_USD_t", "ash_disposal_USD_t", "reagent_USD_kgCOD")
-PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t")
+PROJECT_PARAMS = ("feed_kg_h", "operating_h_y", "transport_km", "biomass_USD_t", "labor_workers")
 PROJECT_KEYS = ("feedstock.id", "location", "meta.title", "meta.authors", "meta.affiliation", "meta.location")
 
 
@@ -856,7 +878,7 @@ def _build_fields():
                     "number", None, "Se rellena con la red elegida.", "Catálogo de redes", 0, None, "any"))
     # --- LCCA ---
     for name, lo, hi in [("electricity_USD_kWh", 0, 5), ("biomass_USD_t", 0, 1e4), ("transport_USD_tkm", 0, 10), ("transport_fixed_USD_t", 0, 1000),
-                         ("water_USD_m3", 0, 100), ("natural_gas_USD_MJ", 0, 1), ("labor_USD_y", 0, 1e8),
+                         ("water_USD_m3", 0, 100), ("natural_gas_USD_MJ", 0, 1), ("labor_workers", 0, 1000), ("labor_USD_worker_y", 0, 1e6),
                          ("ash_disposal_USD_t", 0, 1e4), ("reagent_USD_kgCOD", 0, 100),
                          ("discount_rate", 0, 0.5), ("lifetime_y", 1, 60)]:
         F.append(_param_field(name, "lcca", min_=lo, max_=hi, step="any"))

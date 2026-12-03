@@ -168,7 +168,7 @@ GWP); las demás categorías de segundo plano siguen siendo indicativas.
 
 - OPEX: compra y acopio de biomasa (USD/t b.h.), transporte (ver abajo), agua de reposición (USD/m³),
   electricidad (USD/kWh), calor externo, tratamiento de efluentes, disposición de cenizas y mano de obra
-  (USD/año ÷ producción anual).
+  (número de trabajadores × costo anual por trabajador ÷ producción anual).
 - CAPEX por regla de escala (`C = C_ref · (S / S_ref)^n`, n = 0.6) para: reactor HTC (volumen = caudal
   volumétrico de suspensión × t / 0.8 de llenado), intercambiador (área), gasificador + caldera (potencia térmica
   del char), filtro + secador (agua evaporada) y planta de efluentes (caudal de purga). El CAPEX se anualiza con
