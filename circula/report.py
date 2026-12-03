@@ -338,6 +338,29 @@ def _no_paths(text):
     t = _DOC_PATH.sub(SOFTWARE_DOC, str(text))
     return re.sub(re.escape(SOFTWARE_DOC) + r"(?:\s*[,;]\s*" + re.escape(SOFTWARE_DOC) + r")+", SOFTWARE_DOC, t)
 SOFTWARE_DOC = "CIRCULA documentation"
+TABLE_S1_MC_NOTE = ("Monte Carlo range: minimum – maximum of the triangular distribution sampled for the parameter "
+                    "(mode = tabulated value; half-width = ± fraction of the value given in brackets); «fixed»: the "
+                    "parameter is not varied. ρ: Spearman rank correlation between the sampled parameter and each "
+                    "objective at the TOPSIS compromise; the larger |ρ|, the more the parameter drives the result. "
+                    "– : not applicable.")
+_NO_MC = ["–", "–", "–"]
+
+
+def _mc_cols(R, k):
+    """Rango triangular del Monte Carlo y ρ de Spearman (LCC, objetivo 2) de un parámetro para la Tabla S1."""
+    mc = R.get("mc")
+    if not mc:
+        return list(_NO_MC)
+    pm, sens = mc.get("pm") or {}, R.get("sens")
+    if k not in pm:
+        return ["fixed", "–", "–"]
+    v, f = float(R["p"][k]), float(pm[k])
+    lo, hi = sorted((v - abs(v) * f, v + abs(v) * f))
+    rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:g} %)"
+    rho = (lambda c: f"{float(sens.loc[k, c]):.2f}".replace("-0.00", "0.00") if sens is not None and k in sens.index and c in sens.columns else "–")
+    return [rng, rho("LCC"), rho(R["obj2"])]
+
+
 TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was checked against the cited primary "
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
                "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
@@ -453,11 +476,11 @@ def make_tables(R):
     rows = []
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
     for k, pr in catalog.PARAMS.items():
-        if k not in skip:
+        if k not in skip - {"ER"}:          # ER se repite en la S1 porque varía en el Monte Carlo
             src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
                                            cfg.get("location"))
             rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])), pr["unit"],
-                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)])
+                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)] + _mc_cols(R, k))
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
@@ -466,23 +489,25 @@ def make_tables(R):
         ci = catalog.CATEGORY_INFO[cat]
         rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
                      _src(R, f"lca.grid_overrides.{prop}", g["source"]),
-                     _gmark(prop in gv or g.get("verified", False), prop in gc)])
+                     _gmark(prop in gv or g.get("verified", False), prop in gc)] + _NO_MC)
     for cat in catalog.CATEGORIES:
         info = catalog.TRACI[cat]
         if info["cf"]:
             vals = "; ".join(f"{s} {n(v, 3)}" for s, v in info["cf"].items())
             rows.append([f"TRACI 2.1 foreground CFs: {catalog.CATEGORY_INFO[cat]['label_en']}", vals, info["unit"],
-                         info["source"], _vmark(all(info["verified"].values()))])
+                         info["source"], _vmark(all(info["verified"].values()))] + _NO_MC)
     for key, bgd in catalog.BACKGROUND.items():
         vals = "; ".join(f"{c} {n(v, 3)}" for c, v in bgd["factors"].items())
         lit = bgd.get("literature_cats") or []
         rows.append([f"Background: {bgd['label']}", vals, f"per {bgd['unit']}", bgd["source"],
                      _vmark(bgd["verified"]) if not lit else
-                     f"Literature, secondary source, for {', '.join(lit)}; {PENDING.lower()} for the others"])
+                     f"Literature, secondary source, for {', '.join(lit)}; {PENDING.lower()} for the others"] + _NO_MC)
+    o2s = R["obj2"]
     T["table2_inventory_cost"] = {"title": "Table S1. Life-cycle inventory and cost parameters: complete list with "
-                                           "detailed sources",
-                                  "columns": ["Parameter", "Value", "Unit", "Source", "Source status"], "rows": rows,
-                                  "note": TABLE2_NOTE}
+                                           "detailed sources, Monte Carlo ranges and rank correlations",
+                                  "columns": ["Parameter", "Value", "Unit", "Source", "Source status",
+                                              "Monte Carlo range", "ρ LCC", f"ρ {o2s}"], "rows": rows,
+                                  "note": TABLE_S1_MC_NOTE + " " + TABLE2_NOTE}
     T["table_s2_equations"] = {"title": "Table S2. Model equations and their origin",
                                "columns": ["Block", "Equation", "Meaning", "Origin", "Source"],
                                "rows": [list(e) for e in EQUATIONS], "note": EQUATIONS_NOTE}
@@ -836,7 +861,7 @@ def _methods(R):
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos: precios ±20 %, factores de la red ±15 %, coeficientes de rendimiento ±10 %, costos de "
-        f"referencia ±30 % y fracciones de especiación f_furans y f_phenolics ±50 %, con f_acids = 1 − el resto. El detalle por parámetro está en la Tabla S1 del material suplementario y en el "
+        f"referencia ±30 % y fracciones de especiación f_furans y f_phenolics ±50 %, con f_acids = 1 − el resto. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
         f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías; los factores de emisión de primer plano varían "
@@ -1596,7 +1621,8 @@ def build_supplementary_docx(R):
     _runs(p, f"{proposed_title(R)}. Generado con CIRCULA v{R['version']} "
              f"(semilla {R['cfg']['optimization']['seed']}).", italic=True)
     t1 = tables["table2_inventory_cost"]
-    _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[5.5, 4.2, 2.2, 9.3, 3.5], font_pt=7.5,
+    _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[4.6, 3.2, 1.9, 7.0, 3.0, 3.2, 1.4, 1.5],
+               font_pt=7,
                note=t1.get("note"))
     te = tables["table_s2_equations"]
     _add_table(doc, te["title"], te["columns"], te["rows"], widths_cm=[2.2, 7.6, 6.0, 1.8, 7.1], font_pt=7.5,
@@ -1807,7 +1833,7 @@ def build_docx(R):
             para("[" + t + "]", italic=True)
 
     doc.add_heading("Material suplementario", level=1)
-    para("Tabla S1, lista completa de parámetros con sus fuentes detalladas; Tabla S2, ecuaciones del modelo y su origen"
+    para("Tabla S1, lista completa de parámetros con sus fuentes detalladas, su rango en el Monte Carlo y su ρ de Spearman; Tabla S2, ecuaciones del modelo y su origen"
          + ("; Tabla S3, validación del modelo frente al estudio publicado." if R.get("validation") else ".")
          + " Se genera como archivo aparte, CIRCULA_material_suplementario.docx.", italic=True)
 

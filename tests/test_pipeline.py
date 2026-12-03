@@ -546,3 +546,26 @@ def test_escenario_credito_de_vapor(sess):
             assert b["LCC"] == pytest.approx(a["LCC"]) and b["GWP"] == pytest.approx(a["GWP"])
     assert "table7_steam" in __import__("circula.report", fromlist=["x"]).make_tables(sess.R)
     assert sess.results()["steam_credit_scenario"]["rows"]
+
+
+def test_tabla_s1_con_rango_monte_carlo_y_rho(sess):
+    from circula import catalog, report
+    """La Tabla S1 lista el rango triangular del Monte Carlo y la ρ de Spearman de cada parámetro."""
+    R = sess.R
+    T = report.make_tables(R)["table2_inventory_cost"]
+    assert T["columns"][5:] == ["Monte Carlo range", "ρ LCC", f"ρ {R['obj2']}"]
+    assert all(len(r) == len(T["columns"]) for r in T["rows"])
+    by = {r[0]: r for r in T["rows"]}
+    pm = R["mc"]["pm"]
+    for k, pr in catalog.PARAMS.items():
+        if pr["label_en"] not in by or k in ("feed_kg_h", "operating_h_y", "transport_km"):
+            continue
+        rng, rl = by[pr["label_en"]][5], by[pr["label_en"]][6]
+        if k in pm and pm[k] > 0 and float(R["p"][k]) != 0:
+            v = float(R["p"][k])
+            lo, hi = sorted((v * (1 - pm[k]), v * (1 + pm[k])))
+            assert rng.startswith(f"{report.n(lo)} – {report.n(hi)}"), (k, rng)
+            assert rl == f"{float(R['sens'].loc[k, 'LCC']):.2f}".replace("-0.00", "0.00")
+        elif k not in pm:
+            assert rng == "fixed" and rl == "–"
+    assert any(r[0].startswith("Gasifier equivalence ratio") for r in T["rows"])   # ER varía: está en la S1
