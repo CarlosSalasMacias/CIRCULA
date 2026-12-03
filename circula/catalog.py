@@ -594,7 +594,9 @@ _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "servicios públicos de agua potable y saneamiento ambiental relacionados con el agua, Registro Oficial Edición "
     "Especial 1866, 12-ene-2022, art. 57 a): subcategoría industrial, cargo variable 1.50 USD/m³ (bloque único) y "
     "cargo fijo 1.75 USD/mes. Sin el saneamiento (50 % de la facturación del consumo, que llevaría a 2.25 USD/m³). "
-    "Indicativo: la tarifa es de cada cantón (Santa Lucía, 2016: 1.25 USD/m³ sobre 30 m³/mes)")}
+    "Indicativo: la tarifa es de cada cantón (Santa Lucía, 2016: 1.25 USD/m³ sobre 30 m³/mes; EPMAPS Quito, pliego "
+    "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
+    "38.6 % del consumo, 1.00 USD/m³)")}
 _EC_ASH = {"value": 29.15, "verified": False, "source": (
     "Concejo Metropolitano de Quito (2025). Ordenanza Metropolitana 090-2025, art. 1609.7, tarifario de la EMGIRS-EP, "
     "n.º 3: disposición final de residuos sólidos no peligrosos en el Relleno Sanitario del DMQ, 29.15 USD/t (2025; "

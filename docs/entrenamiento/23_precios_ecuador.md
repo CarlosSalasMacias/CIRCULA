@@ -139,19 +139,19 @@ defecto).
 
 ## Agua, cenizas, transporte y reactivos (añadido el 2026-12-03)
 
-Nueve documentos más del usuario; las cifras las extrajo el buscador con número de línea y la tabla de agua de
+Nueve documentos más del usuario (tres de ellos se recibieron otra vez en PDF y se leyeron como imagen); las cifras las extrajo el buscador con número de línea y la tabla de agua de
 Portoviejo se contrastó en el texto.
 
 | Documento | Qué aporta | Uso en CIRCULA |
 |---|---|---|
 | GAD Portoviejo, ordenanza de agua potable y saneamiento (RO Ed. Esp. 1866, 12-ene-2022), art. 57 a) | Industrial: cargo fijo 1.75 USD/mes y cargo variable 1.50 USD/m³ (bloque único); saneamiento = 50 % de la facturación del consumo | `water_USD_m3` = 1.50, Ecuador continental, **indicativo** |
 | GAD Santa Lucía (Guayas), ordenanza de agua potable y alcantarillado (oct-2016), art. 34 c) | Industrial: 0.85 / 1.00 / 1.25 USD/m³ por bloques (0-15, 15-30, > 30 m³/mes); alcantarillado 2.00 USD/mes | Contraste: coherente con Portoviejo |
-| EPMAPS Quito, pliego tarifario (15-nov-2024) | Solo las disposiciones: alcantarillado 38.6 % del consumo; bloques residenciales 0.31 y 0.43 USD/m³. El Cuadro 1 con la tarifa industrial no está en el archivo | Ninguno |
+| EPMAPS Quito, pliego tarifario (15-nov-2024; PDF firmado, segunda entrega) | Cuadro 2, consumo no residencial: cargo fijo 2.10 USD/mes y 0.72 USD/m³ (bloque único); alcantarillado 38.6 % del consumo (disposición 1), es decir 1.00 USD/m³ con alcantarillado | Contraste: el límite inferior del intervalo cantonal; queda en la fuente de `water_USD_m3` |
 | ARCA, Regulación DIR-ARCA-RG-013-2023 | Metodología de tarifas de **riego**; sin valores | Ninguno |
 | Concejo Metropolitano de Quito, Ordenanza 090-2025, art. 1609.7 (tarifario EMGIRS-EP) | Residuos no peligrosos: 29.15 USD/t en el relleno sanitario, 39.86 y 42.61 USD/t en las estaciones de transferencia; escombros 0.57 USD/m³ (diurno, 2025, +0.13 USD/m³ al año hasta 0.96) | `ash_disposal_USD_t` = 29.15, Ecuador continental, **indicativo** |
 | GAD Santa Cruz (Galápagos), Ordenanza 013-CC-GADMSC-2011 (RO Ed. Esp. 291, 30-may-2012) | Tasa mensual de residuos según el consumo eléctrico (kWh/mes); ninguna tasa por tonelada | Ninguno |
-| Observaciones de la Cámara de Industrias de Guayaquil (oct-2022) al Informe ANT 046-DEP-CC-2022 (pisos tarifarios de carga pesada, RO 103-3S, 12-jul-2022) | Tarifa mínima por km recorrido por categoría de vehículo (3.5-10, 10-15 y > 15 t), viaje de ida o «falso flete»; valores entre 1.08 y 2.54 USD/km, pero la conversión no permite asignarlos a cada celda | Ninguno: es un documento de observaciones, no la resolución, y la tarifa es por vehículo·km, no por t·km |
-| MTOP, STT-C-AM-018-2016, pesos y dimensiones | El archivo convertido está vacío | Ninguno |
+| Observaciones de la Cámara de Industrias de Guayaquil (oct-2022) al Informe técnico de pisos tarifarios de carga pesada V 2.0 de la ANT (RO Tercer Suplemento 103, 12-jul-2022) | Tabla b (p. 5, leída del PDF): tarifa mínima por km recorrido, «one way» 1.08 / 1.29 / 1.59 USD/km y «falso flete» 1.74 / 2.02 / 2.54 USD/km para las categorías 1 (3.5-10 t), 2 (10-15 t) y 3 (> 15 t). Anexo 2: 6640 km/mes y 16 días/mes de promedio; cabezal nuevo 47 868 / 104 457 / 136 320 USD | Contraste (ver la nota de transporte): es una fuente secundaria que reproduce la tabla del informe, y la tarifa es por vehículo·km, no por t·km |
+| MTOP, Acuerdo Ministerial 018-2016, normas de control de pesos y dimensiones (PDF escaneado, leído como imagen) | Art. 4, Tabla Nacional de Pesos y Dimensiones: peso bruto vehicular máximo, p. ej. camión 2DB 18 t, 3-A 27 t, volqueta V3A 27 t; 48 t es el máximo en la red vial. Da el peso bruto, no la carga útil (falta la tara) | Contraste: cota del peso por vehículo |
 | Contrato EMGIRS-EP-GGE-CJU-2023-55 (químicos para lixiviados del relleno de Quito) | Precios sin IVA: hidroxicloruro de aluminio 0.85 USD/kg, sulfato de aluminio 0.90, polímero catiónico 2.64, polímero aniónico 6.00; total 2.12 M USD | Ninguno: no indica volumen ni DQO tratados, así que no da USD/kg DQO |
 
 Notas:
@@ -164,11 +164,17 @@ Notas:
   IPC, índice del constructor y SBU, y nunca baja. La misma ordenanza define como escombro la «ceniza que no contenga
   características de peligrosidad» (art. 1609.2 d), que se cobra por m³ en las escombreras; por tonelada, el relleno
   sanitario es la opción comparable. El transporte de las cenizas va aparte en CIRCULA.
-- **Transporte.** Para pasar de USD/km a USD/t·km haría falta la carga útil de cada categoría y la resolución de
-  la ANT con la tabla legible.
+- **Transporte.** La carga útil es menor que el peso bruto, así que dividir la tarifa por el peso bruto da una cota
+  inferior del costo por t·km. Para la categoría 3 con viaje de ida (1.59 USD/km): más de 1.59/48 = 0.033 USD/t·km
+  con el tractocamión de 48 t y más de 1.59/27 = 0.059 USD/t·km con el camión o la volqueta de 27 t. Con «falso
+  flete» (2.54 USD/km) las cotas son 0.053 y 0.094. El valor de la literatura que usa CIRCULA, 0.20 USD/t·km por km
+  recorrido, más 4.29 USD/t fijos, está por encima de todas, así que los pisos no lo contradicen. No se carga un
+  valor de Ecuador: la tabla llega por una fuente secundaria, es una tarifa mínima (la Cámara la discute) y sin la
+  tara de cada vehículo no hay un USD/t·km, solo una cota.
 
 ## Pendiente
 
-- Transporte: resolución de la ANT con los pisos tarifarios de carga pesada (tabla legible) y la carga útil por categoría.
+- Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
+  un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
 - Galápagos: agua y residuos por tonelada en cada isla.
