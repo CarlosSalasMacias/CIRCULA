@@ -590,6 +590,25 @@ def test_limites_activos_explicados_con_el_modelo(sess):
         assert "llevar la temperatura del HTC de" in txt
 
 
+def test_segundo_objetivo_justificado_por_conflicto(sess):
+    """El conflicto de GWP y ECOTOX con el LCC se mide en la muestra factible y se informa en Métodos 2.9."""
+    from circula import report, uncertainty
+    R = sess.R
+    oc = R["objective_conflict"]
+    assert set(oc) == {"GWP", "ECOTOX"}
+    for d in oc.values():
+        assert d["n_samples"] == R["degeneracy"]["n_space_samples"]
+        assert -1 <= d["spearman_lcc"] <= 1 and d["n_nondominated"] >= 1
+    # el ρ del objetivo elegido coincide con el que usa el diagnóstico de degeneración
+    assert abs(oc[R["obj2"]]["spearman_lcc"] - R["degeneracy"]["spearman_f1_f2"]) < 1e-12
+    # con el ejemplo por defecto el GWP va con el costo y la ecotoxicidad no
+    if R["obj2"] == "ECOTOX":
+        assert oc["GWP"]["spearman_lcc"] > 0.8 and oc["ECOTOX"]["spearman_lcc"] < 0
+        txt = " ".join(report._obj2_text(R))
+        assert "El GWP está alineado con el LCC" in txt
+        assert f"ρ = {oc['GWP']['spearman_lcc']:.2f}" in txt
+
+
 def test_energia_hidrochar_figura3_desglosa_ey_y_reabsorcion(sess):
     """La fracción de energía en el hidrochar (Figure 3) = EY de un paso + orgánicos reabsorbidos al recircular."""
     from circula import report
