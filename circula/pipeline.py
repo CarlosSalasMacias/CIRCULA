@@ -625,6 +625,33 @@ def scale_scenarios(cfg, xc, obj2):
 ROUTE_KEYS = ("LCC", "GWP")
 
 
+def bound_effects(p, xc, obj2, abnd, lo, hi):
+    """Explicación de los límites activos: para cada variable en un límite, evalúa el compromiso con esa variable en
+    el límite opuesto y el resto fijo (un factor a la vez). Devuelve una fila por variable con los valores en el
+    compromiso («at») y en el límite opuesto («other»): LCC, segundo objetivo, rendimientos de hidrochar, calor del
+    reactor y del secado por unidad funcional, y si el diseño desplazado es factible."""
+    rows = []
+    names = list(model.DECISION_NAMES)
+    keys = tuple(dict.fromkeys(("LCC", obj2, "Y_daf", "EY")))
+
+    def point(x):
+        Rv = model.evaluate(np.asarray(x, float)[None, :], dict(p))
+        fu = float(np.asarray(Rv["fu_per_h"])[0])
+        d = {k: float(np.asarray(Rv[k])[0]) for k in keys}
+        d["Q_htc_MJ_FU"] = float(np.asarray(Rv["Q_htc_MJ_h"])[0]) / fu
+        d["Q_dry_MJ_FU"] = float(np.asarray(Rv["Q_dry_MJ_h"])[0]) / fu
+        d["feasible"] = all(float(np.asarray(v).reshape(-1)[0]) <= 1e-9 for v in Rv["cons"].values())
+        return d
+    at = point(xc)
+    for b in abnd:
+        j = names.index(b["variable"])
+        x2 = np.array(xc, float)
+        x2[j] = float(hi[j] if b["side"] == "lower" else lo[j])
+        rows.append({"variable": b["variable"], "side": b["side"], "bound": float(b["bound"]),
+                     "other_bound": float(x2[j]), "at": at, "other": point(x2)})
+    return rows
+
+
 def steam_credit_scenario(p, xc, obj2, with_direct):
     """Escenario de expansión del sistema: LCC, GWP, segundo objetivo y vapor exportado de cada ruta en el diseño de
     compromiso, sin crédito y con crédito por el vapor exportado (sustituye vapor de una caldera de gas natural,
@@ -990,7 +1017,8 @@ class Session:
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
                    "n_used": mcr["n_used"], "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
-            "active_bounds": abnd, "validation": validation,
+            "active_bounds": abnd, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
+            "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2), "routes": routes,
             "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
         }
@@ -1131,7 +1159,7 @@ class Session:
             "compromise": {"x": R["comp"]["x"], "out": R["comp"]["out"], "stage_FU": R["comp"]["stage_FU"],
                            "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"],
                            "flows": R["comp"]["flows"]},
-            "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"],
+            "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"], "bound_effects": R.get("bound_effects"),
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
                             "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},

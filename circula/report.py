@@ -1024,6 +1024,7 @@ def _results(R):
             f"{d['variable']}, {'mínimo' if d['side'] == 'lower' else 'máximo'} = {n(d['bound'])}, con "
             f"{n(100 * d['fraction'], 3)} % del frente" for d in ab) + ". El óptimo reportado depende del rango "
          "elegido para esas variables.") if ab else "Ninguna variable de decisión está en un límite activo.")
+    sec[-1][1].extend(_bound_text(R))
     if R["sens_unverified"]:
         sec[-1][1].append("El resultado depende de parámetros no verificados con alta sensibilidad: " + "; ".join(
             f"{catalog.PARAMS[d['parameter']]['label']}, {d['parameter']}, ρ = {n(d['rho'], 3)} con "
@@ -1147,6 +1148,59 @@ def _results(R):
 def _y(items):
     items = list(items)
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+
+
+_DEC_ES = {"T_htc_C": ("la temperatura del HTC", " °C"), "t_htc_min": ("el tiempo de residencia", " min"),
+           "water_ratio": ("la razón agua/biomasa", ""), "heat_recovery": ("la eficacia de recuperación de calor ε", ""),
+           "water_recycle": ("la fracción de agua recirculada r", ""),
+           "eta_tr": ("la eficiencia del tratamiento de efluentes η_tr", "")}
+
+
+def _pct(a, b):
+    return f"{'+' if b >= a else '−'}{n(abs(100 * (b - a) / a), 2)} %" if a else "n.d."
+
+
+def _bound_text(R):
+    """Frases de 3.3 que explican cada límite activo con el propio modelo: el compromiso con esa variable llevada al
+    límite opuesto y el resto fijo (pipeline.bound_effects)."""
+    be = R.get("bound_effects") or []
+    if not be:
+        return []
+    fu, o2, ob = _fu(R), R["obj2"], _obj2(R)
+    out = []
+    for e in be:
+        lab, u = _DEC_ES[e["variable"]]
+        a, b = e["at"], e["other"]
+        txt = (f"Con el resto del compromiso fijo, llevar {lab} de {e['bound']:g}{u} a {e['other_bound']:g}{u} "
+               f"{'sube' if b['LCC'] >= a['LCC'] else 'baja'} el LCC de {n(a['LCC'])} a {n(b['LCC'])} USD/{fu} "
+               f"({_pct(a['LCC'], b['LCC'])}) y {'sube' if b[o2] >= a[o2] else 'baja'} el {o2} de {n(a[o2])} a "
+               f"{n(b[o2])} {ob['unit']}/{fu} ({_pct(a[o2], b[o2])})")
+        det = []
+        if abs(b["EY"] - a["EY"]) > 1e-3:
+            why = (": pierde más masa de la que gana en poder calorífico"
+                   if e["variable"] in ("T_htc_C", "t_htc_min") and b["EY"] < a["EY"] else "")
+            det.append(f"el rendimiento energético del hidrochar {'baja' if b['EY'] < a['EY'] else 'sube'} de "
+                       f"{n(a['EY'], 3)} a {n(b['EY'], 3)} (el de masa, de {n(a['Y_daf'], 3)} a "
+                       f"{n(b['Y_daf'], 3)} kg/kg daf{why})")
+        for k, nom in (("Q_htc_MJ_FU", "el calor del HTC"), ("Q_dry_MJ_FU", "el calor de secado")):
+            if a[k] and abs(b[k] - a[k]) > 0.01 * abs(a[k]):
+                det.append(f"{nom} {'sube' if b[k] > a[k] else 'baja'} de {n(a[k])} a {n(b[k])} MJ/{fu}")
+        if det:
+            txt += "; " + _y(det)
+        if not b["feasible"]:
+            txt += "; además, ese diseño incumple una restricción física"
+        out.append(txt + ".")
+    sev = [e for e in be if e["variable"] in ("T_htc_C", "t_htc_min") and e["side"] == "lower"]
+    worse = [e for e in sev if e["other"]["LCC"] > e["at"]["LCC"] and e["other"][o2] > e["at"][o2]]
+    if sev and len(worse) == len(sev):
+        dry = any(e["other"]["Q_dry_MJ_FU"] < e["at"]["Q_dry_MJ_FU"] for e in sev)
+        out.append("Así, la menor severidad del rango explorado da menos LCC y menos " + o2 + " a la vez"
+                   + (", aunque una severidad mayor mejora la deshidratación del hidrochar y reduce el secado: ese "
+                      "ahorro no compensa la pérdida de hidrochar ni el mayor calor del HTC" if dry else "")
+                   + ". Como el óptimo queda en el borde del dominio, el resultado indica la dirección (menor "
+                   "severidad) y no un óptimo interior; condiciones más suaves que el límite inferior quedan fuera "
+                   "del dominio explorado y no se evalúan.")
+    return out
 
 
 def _steam_text(R, stm):
