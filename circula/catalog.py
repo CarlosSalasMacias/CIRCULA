@@ -287,11 +287,11 @@ PARAMS = {
                                "las bases de datos ya incluyen el retorno vacío."), status="literature"),
     "water_USD_m3": _p(1.0, "USD/m³", "Precio del agua de reposición", "Make-up water price", _S_PRICE, 0.20),
     "natural_gas_USD_MJ": _p(0.012, "USD/MJ", "Precio del gas natural", "Natural-gas price", _S_PRICE, 0.20),
-    "labor_workers": _p(3.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
+    "labor_workers": _p(4.0, "trabajadores", "Mano de obra: número de trabajadores (equivalentes a tiempo completo)",
                         "Labor: number of workers (full-time equivalents)",
                         "Dato del proyecto: incluya los turnos necesarios para las horas de operación. Por defecto, "
-                        "3 × 20 000 USD/año reproducen los 60 000 USD/año genéricos anteriores "
-                        "(docs/entrenamiento/12_costos_htc.md)"),
+                        "4 operadores, uno por turno, como en Lucian y Fiori (2017) para una planta continua "
+                        "(docs/entrenamiento/25_caso_estudio_cascarilla.md)"),
     "labor_USD_worker_y": _p(20000.0, "USD/año", "Mano de obra: costo anual por trabajador (empleador)",
                              "Labor: annual cost per worker (employer)",
                              "Remuneración, beneficios de ley y aportes del empleador. " + _S_PRICE, 0.20),
@@ -858,9 +858,9 @@ CASE_ASSUMPTIONS = {
     "transport_km": "radio de acopio genérico de CIRCULA, convertido en distancia por carretera con la tortuosidad",
     "biomass_USD_t": ("costo de acopio genérico de CIRCULA para un residuo sin mercado establecido, propagado con ±20 % "
                       "en el Monte Carlo"),
-    "labor_workers": ("dotación genérica de CIRCULA en equivalentes a tiempo completo; los análogos emplean cuatro "
-                      "operadores, uno por turno, a 2 500 kg/h (Lucian y Fiori, 2017) y ocho a 1 250 kg/h "
-                      "(González-Arias et al., 2021), de modo que el costo de personal puede estar subestimado"),
+    "labor_workers": ("cuatro operadores en equivalentes a tiempo completo, uno por turno para la operación continua, "
+                      "como en Lucian y Fiori (2017) a 2 500 kg/h; González-Arias et al. (2021) emplean ocho a "
+                      "1 250 kg/h, de modo que el costo de personal es un límite inferior"),
 }
 # Escenarios de escala del caso de estudio: (etiqueta, factor sobre el caudal, horas de operación o None = las del caso).
 SCALE_SCENARIOS = (("Mitad del caudal", 0.5, None), ("Caso base", 1.0, None), ("Doble del caudal", 2.0, None),

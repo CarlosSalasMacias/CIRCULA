@@ -267,7 +267,7 @@ def test_precios_ecuador():
     W = 12 * 482
     assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72
     lc = pipeline.merge_config({"location": "EC"})["lcca"]
-    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 3.0
+    assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 4.0
     assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
     # Galápagos: remuneración × IPCEG 2025-2026 (1.8777; LOREG, Disposición General Cuarta), décima cuarta sin ajuste
     Wg = 12 * 482 * 1.8777
@@ -369,4 +369,4 @@ def test_mano_de_obra_migracion():
     assert "labor_USD_y" not in lc
     assert lc["labor_workers"] * lc["labor_USD_worker_y"] == 90000.0
     d = pipeline.merge_config({})["lcca"]
-    assert d["labor_workers"] * d["labor_USD_worker_y"] == 60000.0
+    assert d["labor_workers"] * d["labor_USD_worker_y"] == 80000.0
