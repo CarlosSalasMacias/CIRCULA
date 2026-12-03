@@ -37,6 +37,11 @@ def test_docx(sess):
               "Figure 4.", "Figure 5."):
         assert k in texto
     assert len(d.tables) == 5 and len(d.inline_shapes) == 5
+    # los análogos citados en los supuestos del caso de estudio figuran en Referencias
+    for cita, ref in (("Lucian y Fiori, 2017", "Lucian, M., & Fiori, L. (2017)"),
+                      ("González-Arias et al., 2021", "González-Arias, J., Baena-Moreno"),
+                      ("Kamaruzaman et al., 2024", "Kamaruzaman, N., Kansha")):
+        assert cita in texto and ref in texto
     # portada: título propuesto, autores marcadores y fijos (penúltima y último), afiliaciones y correspondencia
     from circula import report
     assert d.paragraphs[0].text == report.proposed_title(sess.R) == sess.R["text"]["title"]

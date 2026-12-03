@@ -16,6 +16,18 @@ import numpy as np
 
 from . import cases, catalog, model, optimizer, plotting
 
+# Análogos citados en los supuestos del caso de estudio (catalog.CASE_ASSUMPTIONS); solo fuera de los casos de validación.
+CASE_REFERENCES = [
+    "González-Arias, J., Baena-Moreno, F. M., Sánchez, M. E., & Cara-Jiménez, J. (2021). Optimizing hydrothermal "
+    "carbonization of olive tree pruning: A techno-economic analysis based on experimental results. *Science of the "
+    "Total Environment, 784*, 147169. https://doi.org/10.1016/j.scitotenv.2021.147169",
+    "Kamaruzaman, N., Kansha, Y., Abbas, A., & Abdul Manaf, N. (2024). Unlocking the techno-economic potential of "
+    "biomass gasification for power generation: Comparative analysis across diverse plant capacities. *Waste "
+    "Management, 189*, 219–229. https://doi.org/10.1016/j.wasman.2024.08.020",
+    "Lucian, M., & Fiori, L. (2017). Hydrothermal carbonization of waste biomass: Process design, modeling, energy "
+    "efficiency and cost analysis. *Energies, 10*(2), 211. https://doi.org/10.3390/en10020211",
+]
+
 REFERENCES = [
     "Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental "
     "impacts 2.0. *Clean Technologies and Environmental Policy, 13*(5), 687–696. "
@@ -1412,6 +1424,8 @@ def build_docx(R):
     doc.add_heading("Referencias", level=1)
     refs = list(REFERENCES)
     case = _case(R)
+    if not case:
+        refs = sorted(refs + CASE_REFERENCES, key=lambda t: t.lower())
     if case and case["doi"].lower() not in " ".join(refs).lower():
         refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
     refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {R['feedstock']['source']}")

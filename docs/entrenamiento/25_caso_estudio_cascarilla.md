@@ -57,25 +57,32 @@ que no es comparable.
 - Anecafé da cifras mayores: unos 150 000 sacos de 60 kg.
 - Todo NO VERIFICADO. Hay que descargar la tabla ESPAC y fijar el año y la base.
 
-### Escalas en análisis tecnoeconómicos (análogos)
+### Escalas en análisis tecnoeconómicos (análogos; contrastado con el texto completo, 2026-12-03)
 
-No se encontró un análisis tecnoeconómico ni un ACV de gasificación de cascarilla de café.
+Extracción del buscador y contraste propio: se cotejaron con el texto 8 cifras (las de capacidad y horas de los seis
+artículos, el umbral de 63/93/146 €/t y la fracción de pergamino). Todas coincidieron.
+No se encontró un análisis tecnoeconómico ni un ACV de gasificación o HTC de cascarilla de café.
 
-**HTC:**
-- **Mendoza-Martinez et al. (2021), *Biomass and Bioenergy* 148, 106004** (doi:10.1016/j.biombioe.2021.106004):
-  HTC de pergamino y madera de café, con simulación industrial; escala por extraer.
-- **González-Arias et al. (2021), *Science of the Total Environment* 784, 147169**
-  (doi:10.1016/j.scitotenv.2021.147169): capacidades de 1 250, 625 y 312.5 kg/h.
-- **Islam et al. (2023), *Biofuels, Bioproducts and Biorefining* 17, 1668-1680** (doi:10.1002/bbb.2533):
-  544 320 kg/día.
-- **Lucian y Fiori (2017), *Energies* 10, 211** (doi:10.3390/en10020211).
+| Artículo | Tecnología y residuo | Capacidad | h/año | Vida y tasa | Residuo | Personal | Humedad de entrada |
+|---|---|---|---|---|---|---|---|
+| Lucian y Fiori 2017, *Energies* 10: 211 | HTC; compost fuera de especificación y orujo de uva | 20 000 t/año «as received» (2 500 kg/h) | 8 000 | repago 10 años, préstamo 5 % | no indicado | 4 operadores, uno por turno | 30 % y 65 % |
+| González-Arias et al. 2021, *Sci. Total Environ.* 784: 147169 | HTC; poda de olivo | 1 250, 625 y 312.5 kg/h | 8 000 | 15 años, descuento 5 %, interés 6 % | 20 €/t (costo de gestión) | 8 | no indicada |
+| Mendoza-Martinez et al. 2021, *Biomass Bioenergy* **147**: 106004 | HTC; bambú, madera y pergamino de café, eucalipto | 2 t/h de pellets (4-6 t/h de materia prima al 40 % b.h.) | continua, sin cifra | no indicada | no indicado | no indicado | 40 % b.h. |
+| Islam et al. 2023, *Biofuels Bioprod. Bioref.* 17: 1668-1680 | HTC por lotes y continua; rastrojo de maíz | 544 320 kg/día «as-received» | no indicadas | 20 años, interés 10 % | 0.0441 USD/kg | 18 y 13 (tabla mal maquetada) | 6.7 % |
+| Carmo-Calado et al. 2023, *Agronomy* 13: 2278 | gasificación downdraft; cáscara de almendra | 100 kg/h (unos 100 kWe; 720 t/año) | 7 200 | 10 años | transporte «negligible» | 1 | 9.8 % y 11.3 % |
+| Kamaruzaman et al. 2024, *Waste Manag.* 189: 219-229 | gasificación; residuos de palma, astilla, coco | 20 kW a 20 MW (24 kg/h a 20 kW) | 8 760 | 20 años, descuento 10 % | 0 (gratuito) | 4 a 2 MW | en material suplementario |
 
-**Gasificación:**
-- **Carmo-Calado et al. (2023), *Agronomy* 13, 2278** (doi:10.3390/agronomy13092278): 100 kg/h.
-- **Kamaruzaman et al. (2024), *Waste Management* 189, 219-229** (doi:10.1016/j.wasman.2024.08.020): de 20 kW a
-  20 MW.
-
-Las horas de operación anuales de estos estudios están por extraer de sus métodos.
+- **Horas de operación:** el supuesto de 7 920 h/año está entre 7 200 y 8 760 h/año; dos análisis de HTC usan
+  8 000 h/año.
+- **Caudal:** 1 000 kg/h está dentro del intervalo de los análogos de HTC (312.5 a 2 500 kg/h).
+- **Personal:** 3 trabajadores es menos que los 4 de Lucian y Fiori, uno por turno, para una operación continua similar.
+  El texto del supuesto lo advierte. Cambiar el supuesto a 4 es decisión de los autores.
+- **Precio del residuo:** González-Arias et al. muestran que la rentabilidad exige cobrar por gestionar el residuo:
+  63, 93 y 146 €/t para 1 250, 625 y 312.5 kg/h, respectivamente.
+- **Pergamino de café:** Mendoza-Martinez et al. dicen que el pergamino «constitutes 12% (dry basis) of the coffee
+  cherry», la misma cifra que otros autores dan para toda la cascarilla. Confirma que hay que fijar la definición.
+- Lucian y Fiori, González-Arias et al. y Kamaruzaman et al. se citan ahora en los supuestos (`catalog.CASE_ASSUMPTIONS`)
+  y se añaden a Referencias en los borradores que no son casos de validación (`report.CASE_REFERENCES`).
 
 ### Precio y acopio
 
@@ -87,6 +94,6 @@ Las horas de operación anuales de estos estudios están por extraer de sus mét
 
 1. ~~Contrastar la fracción de cascarilla~~ (hecho; falta Roussos et al. 1995 y la relación cereza/café oro).
 2. Tomar la producción de café de la tabla ESPAC (INEC) del año más reciente y anotar la base.
-3. Extraer la escala y las horas de operación de los métodos de los análogos.
+3. ~~Extraer la escala y las horas de operación de los análogos~~ (hecho).
 4. Con 1 y 2, el caudal disponible en la región de estudio. Si no alcanza para 1 t/h todo el año, el escenario
    estacional o el de la mitad del caudal pasa a ser el caso base.

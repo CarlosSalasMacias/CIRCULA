@@ -848,16 +848,19 @@ PROJECT_KEYS = ("feedstock.id", "location")
 # como SUPUESTOS de un caso de estudio (planta hipotética de referencia) con esta justificación y con escenarios de
 # escala y de horas de operación (report.py, sección 2.1 y Tabla de supuestos; pipeline.scale_scenarios).
 CASE_ASSUMPTIONS = {
-    "feed_kg_h": ("planta hipotética de referencia de escala de demostración o comercial pequeña, elegida para expresar "
-                  "los resultados por tonelada; se analizan la mitad y el doble"),
-    "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, que supone "
-                      "un acopio que desacopla la planta de la estacionalidad de la cosecha; se analiza un escenario "
-                      "estacional de 4 000 h/año"),
+    "feed_kg_h": ("planta hipotética de referencia de escala comercial pequeña, dentro del intervalo de 312.5 a 2 500 kg/h "
+                  "de análisis tecnoeconómicos de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021); se analizan "
+                  "la mitad y el doble"),
+    "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, entre las "
+                      "8 000 h/año de los análisis de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021) y las "
+                      "8 760 h/año de uno de gasificación (Kamaruzaman et al., 2024); supone un acopio que desacopla la "
+                      "planta de la estacionalidad de la cosecha, y se analiza un escenario estacional de 4 000 h/año"),
     "transport_km": "radio de acopio genérico de CIRCULA, convertido en distancia por carretera con la tortuosidad",
     "biomass_USD_t": ("costo de acopio genérico de CIRCULA para un residuo sin mercado establecido, propagado con ±20 % "
                       "en el Monte Carlo"),
-    "labor_workers": ("dotación genérica de CIRCULA en equivalentes a tiempo completo; una operación continua con turnos "
-                      "puede requerir más personal"),
+    "labor_workers": ("dotación genérica de CIRCULA en equivalentes a tiempo completo; los análogos emplean cuatro "
+                      "operadores, uno por turno, a 2 500 kg/h (Lucian y Fiori, 2017) y ocho a 1 250 kg/h "
+                      "(González-Arias et al., 2021), de modo que el costo de personal puede estar subestimado"),
 }
 # Escenarios de escala del caso de estudio: (etiqueta, factor sobre el caudal, horas de operación o None = las del caso).
 SCALE_SCENARIOS = (("Mitad del caudal", 0.5, None), ("Caso base", 1.0, None), ("Doble del caudal", 2.0, None),
