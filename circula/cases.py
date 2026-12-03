@@ -106,7 +106,7 @@ CASES = {
             "location": "CL",
             "feedstock": {"id": "benchmark_mix", "overrides": {}},
             "process": {
-                "functional_unit": "1 h", "feed_kg_h": 300, "operating_h_y": 7920,
+                "functional_unit": "1 h", "feed_kg_h": 300, "feed_basis": "wet", "operating_h_y": 7920,
                 "bounds": {"T_htc_C": [180, 250], "t_htc_min": [30, 60], "water_ratio": [5, 10],
                            "heat_recovery": [0, 0], "water_recycle": [0, 0], "eta_tr": [0.8, 0.8]},
                 "fixed": {"ER": 0.3, "external_heat_source": "electricity", "steam_credit": False,
@@ -333,7 +333,7 @@ CASES = {
             "location": "EU",
             "feedstock": {"id": "urbanowska_digestate", "overrides": {}},
             "process": {
-                "functional_unit": "1 t dry", "feed_kg_h": 1000, "operating_h_y": 7920,
+                "functional_unit": "1 t dry", "feed_kg_h": 1000, "feed_basis": "wet", "operating_h_y": 7920,
                 "bounds": {"T_htc_C": [200, 200], "t_htc_min": [270, 270], "water_ratio": [12, 12],
                            "heat_recovery": [0, 0], "water_recycle": [0, 0], "eta_tr": [0, 0]},
                 "fixed": {"ER": 0.3, "external_heat_source": "electricity", "steam_credit": False,
@@ -476,7 +476,7 @@ CASES = {
             "location": "ES",
             "feedstock": {"id": "tpomw_benavente", "overrides": {}},
             "process": {
-                "functional_unit": "1 t wet", "feed_kg_h": 1000, "operating_h_y": 7920,
+                "functional_unit": "1 t wet", "feed_kg_h": 1000, "feed_basis": "wet", "operating_h_y": 7920,
                 "bounds": {"T_htc_C": [225, 225], "t_htc_min": [120, 120], "water_ratio": [3, 3],
                            "heat_recovery": [0, 0], "water_recycle": [0, 0], "eta_tr": [0, 0]},
                 "fixed": {"ER": 0.3, "external_heat_source": "natural_gas", "steam_credit": False,

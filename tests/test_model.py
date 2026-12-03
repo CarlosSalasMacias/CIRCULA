@@ -1,5 +1,6 @@
 """Pruebas del modelo físico (docs/MODELO.md)."""
 import numpy as np
+import pytest
 from pathlib import Path
 
 from circula import catalog, model, pipeline
@@ -394,3 +395,31 @@ def test_ruta_directa_sin_htc():
         dry = p["dried_moisture"]
         expect = max(R["m_moist_kg_h"][0] - m_char * dry / (1 - dry), 0.0)
         assert abs(R["m_evap_kg_h"][0] - expect) < 1e-9
+
+
+def test_caudal_en_base_seca():
+    """Con feed_basis «dry», feed_kg_h son sólidos secos: la materia seca no cambia con la humedad y el caudal tal como
+    se recibe sí; «wet» conserva el comportamiento anterior. Las configuraciones de la versión 1 se leen en base húmeda."""
+    import numpy as np
+    from circula import pipeline
+    x = np.asarray([[200.0, 45.0, 7.0, 0.5, 0.3, 0.8]])
+    for M in (20.0, 80.0):
+        cfg = pipeline.merge_config({"feedstock": {"id": "benchmark_mix", "overrides": {"moisture_pct": M}},
+                                     "process": {"feed_kg_h": 500.0, "feed_basis": "dry"}})
+        p = model.build_params(cfg)
+        R = model.evaluate(x, p)
+        assert R["m_ds_kg_h"][0] == pytest.approx(500.0)
+        assert R["F_wet_kg_h"][0] == pytest.approx(500.0 / (1 - M / 100))
+        assert model.feed_rates(p) == pytest.approx((500.0, 500.0 / (1 - M / 100)))
+    assert pipeline.merge_config({})["process"]["feed_basis"] == "dry"
+    v1 = pipeline.merge_config({"config_version": 1, "process": {"feed_kg_h": 300.0}})
+    assert v1["process"]["feed_basis"] == "wet"
+    from circula import cases
+    assert all(c["config"]["process"]["feed_basis"] == "wet" for c in cases.CASES.values())
+    assert pipeline.validate_config(pipeline.merge_config({"process": {"feed_basis": "x"}}))[0]
+
+
+def test_migracion_v1_sin_caudal():
+    """Una configuración v1 sin caudal explícito usaba 1 000 kg/h tal como se recibe."""
+    assert pipeline.merge_config({"config_version": 1})["process"]["feed_basis"] == "wet"
+    assert pipeline.merge_config({"config_version": 2})["process"]["feed_basis"] == "dry"

@@ -48,10 +48,22 @@ def _migrate_labor(user_cfg):
     return user_cfg
 
 
+def _migrate_feed_basis(user_cfg):
+    """Configuraciones guardadas con config_version 1: su caudal era siempre tal como se recibe (base húmeda). Sin
+    config_version (uso directo desde Python) rige el valor por defecto de catalog.DEFAULTS."""
+    pr = user_cfg.get("process") or {}
+    v = user_cfg.get("config_version")
+    if v is not None and int(v) < 2 and "feed_basis" not in pr:
+        user_cfg = copy.deepcopy(user_cfg)
+        user_cfg.setdefault("process", {})["feed_basis"] = "wet"
+    return user_cfg
+
+
 def merge_config(user_cfg=None):
     """Completa la configuración del usuario con `catalog.DEFAULTS` y deriva los pesos de TOPSIS."""
     user_cfg = user_cfg or {}
     user_cfg = _migrate_labor(user_cfg)
+    user_cfg = _migrate_feed_basis(user_cfg)
     cfg = _deep_merge(catalog.DEFAULTS, user_cfg)
     opt = cfg["optimization"]
     w = opt.get("topsis_w_lcc")
@@ -161,6 +173,8 @@ def validate_config(cfg):
         errs.append("La integración del calor debe ser «internal» o «none».")
     if not float(pr.get("feed_kg_h", 0)) > 0:
         errs.append("La alimentación debe ser positiva.")
+    if pr.get("feed_basis", "wet") not in ("dry", "wet"):
+        errs.append("La base del caudal debe ser «dry» (sólidos secos) o «wet» (tal como se recibe).")
     if not 0 < float(pr.get("operating_h_y", 0)) <= 8760:
         errs.append("Las horas de operación deben estar entre 0 y 8760 h/año.")
     try:
@@ -581,25 +595,30 @@ def scale_scenarios(cfg, xc, obj2):
     mano de obra (número de trabajadores) no cambia."""
     rows = []
     f0, h0 = float(cfg["process"]["feed_kg_h"]), float(cfg["process"]["operating_h_y"])
+
+    def _row(label, c2, **extra):
+        p2 = model.build_params(c2)
+        Rv = model.evaluate(np.asarray(xc, float)[None, :], p2)
+        dry, wet = model.feed_rates(p2)
+        h = float(c2["process"]["operating_h_y"])
+        row = {"label": label, "feed_kg_h": float(c2["process"]["feed_kg_h"]), "feed_dry_kg_h": dry,
+               "feed_wet_kg_h": wet, "operating_h_y": h, "t_y": wet * h / 1000.0, "t_y_dry": dry * h / 1000.0,
+               **extra}
+        for k in dict.fromkeys(("LCC", "GWP", obj2)):
+            row[k] = float(np.asarray(Rv[k])[0])
+        return row
+
     for label, ff, hh in catalog.SCALE_SCENARIOS:
         c2 = copy.deepcopy(cfg)
         c2["process"]["feed_kg_h"], c2["process"]["operating_h_y"] = f0 * ff, (hh if hh is not None else h0)
-        Rv = model.evaluate(np.asarray(xc, float)[None, :], model.build_params(c2))
-        row = {"label": label, "feed_kg_h": f0 * ff, "operating_h_y": c2["process"]["operating_h_y"],
-               "t_y": f0 * ff * c2["process"]["operating_h_y"] / 1000.0}
-        for k in dict.fromkeys(("LCC", "GWP", obj2)):
-            row[k] = float(np.asarray(Rv[k])[0])
-        rows.append(row)
+        rows.append(_row(label, c2))
     reg = catalog.regional_supply(cfg)
-    if reg:                                            # caudal acotado por el residuo disponible en la región
+    if reg:                                 # caudal acotado por el residuo disponible (oferta tal como se recibe)
         c2 = copy.deepcopy(cfg)
-        c2["process"]["feed_kg_h"] = reg["t_y"] * 1000.0 / h0
-        Rv = model.evaluate(np.asarray(xc, float)[None, :], model.build_params(c2))
-        row = {"label": reg["label"], "feed_kg_h": c2["process"]["feed_kg_h"], "operating_h_y": h0, "t_y": reg["t_y"],
-               "regional": True}
-        for k in dict.fromkeys(("LCC", "GWP", obj2)):
-            row[k] = float(np.asarray(Rv[k])[0])
-        rows.append(row)
+        wet = reg["t_y"] * 1000.0 / h0
+        dry_frac = 1.0 - float(model.build_params(cfg)["moisture_pct"]) / 100.0
+        c2["process"]["feed_kg_h"] = wet * dry_frac if cfg["process"].get("feed_basis", "wet") == "dry" else wet
+        rows.append(_row(reg["label"], c2, regional=True))
     return rows
 
 
@@ -641,7 +660,7 @@ _M_FINE = np.arange(10.0, 90.001, 1.0)      # malla fina para localizar los cruc
 
 
 def _at_moisture(base, M, m_ds, extra=None):
-    q = dict(base, moisture_pct=M, feed_kg_h=m_ds / (1.0 - np.asarray(M, float) / 100.0))
+    q = dict(base, moisture_pct=M, feed_kg_h=m_ds, feed_basis="dry")
     q.update(extra or {})
     return q
 
@@ -679,7 +698,7 @@ def moisture_curve(cfg, xc, obj2, samples=None):
     95 % y la fracción de simulaciones con cruce. También se da la humedad desde la que la ruta directa necesita
     calor externo (el gas de síntesis deja de cubrir el secado)."""
     base = model.build_params(cfg)
-    m_ds = float(base["feed_kg_h"]) * (1.0 - float(base["moisture_pct"]) / 100.0)
+    m_ds = model.feed_rates(base)[0]
     keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
     X = np.asarray(xc, float)[None, :]
 

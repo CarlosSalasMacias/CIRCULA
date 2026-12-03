@@ -104,7 +104,7 @@ _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et
 
 PARAMS = {
     # --- entradas de planta (mapeadas a la configuración) ---
-    "feed_kg_h": _p(1000.0, "kg/h", "Alimentación de residuo húmedo", "Wet feedstock feed rate",
+    "feed_kg_h": _p(1000.0, "kg/h", "Alimentación de residuo", "Feedstock feed rate",
                     "Entrada del usuario", verified=True),
     "operating_h_y": _p(7920.0, "h/año", "Horas de operación anuales", "Operating hours per year",
                         "Entrada del usuario (330 d)", verified=True),
@@ -806,11 +806,11 @@ CONFIG_PATHS = {
 HIDDEN_PARAMS = {"p0_bar", "T0_C"}
 
 DEFAULTS = {
-    "config_version": 1,
+    "config_version": 2,
     "location": "",
     "feedstock": {"id": "benchmark_mix", "overrides": {}},
     "process": {
-        "functional_unit": "1 t dry", "feed_kg_h": 1000.0, "operating_h_y": 7920.0,
+        "functional_unit": "1 t dry", "feed_kg_h": 1000.0, "feed_basis": "dry", "operating_h_y": 7920.0,
         "bounds": {"T_htc_C": [180.0, 250.0], "t_htc_min": [30.0, 60.0], "water_ratio": [5.0, 10.0],
                    "heat_recovery": [0.0, 0.85], "water_recycle": [0.0, 0.7],
                    "eta_tr": [0.50, 0.95]},
@@ -857,9 +857,11 @@ PROJECT_KEYS = ("feedstock.id", "location")
 # como SUPUESTOS de un caso de estudio (planta hipotética de referencia) con esta justificación y con escenarios de
 # escala y de horas de operación (report.py, sección 2.1 y Tabla de supuestos; pipeline.scale_scenarios).
 CASE_ASSUMPTIONS = {
-    "feed_kg_h": ("planta hipotética de referencia de escala comercial pequeña, dentro del intervalo de 312.5 a 2 500 kg/h "
-                  "de análisis tecnoeconómicos de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021); se analizan "
-                  "la mitad y el doble"),
+    "feed_kg_h": ("planta hipotética de referencia de escala comercial pequeña; el caudal se fija en sólidos secos para "
+                  "que residuos de distinta humedad se comparen con la misma capacidad de materia seca, del orden de los "
+                  "312.5 a 2 500 kg/h de los análisis tecnoeconómicos de HTC (González-Arias et al., 2021; Lucian y "
+                  "Fiori, 2017); un residuo muy húmedo multiplica el caudal tal como se recibe "
+                  "(Table 5); se analizan la mitad y el doble"),
     "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, entre las "
                       "8 000 h/año de los análisis de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021) y las "
                       "8 760 h/año de uno de gasificación (Kamaruzaman et al., 2024); supone un acopio que desacopla la "
@@ -964,7 +966,11 @@ def _build_fields():
                 "Base de los resultados (LCC, impactos y objetivos).", "ISO 14040/14044",
                 options=FUNCTIONAL_UNITS))
     F.append(_param_field("feed_kg_h", "process", min_=1, max_=1e6, step="any",
-                          help_="Caudal de residuo tal cual (base húmeda)."))
+                          help_="Caudal de residuo en la base elegida abajo (sólidos secos o tal como se recibe)."))
+    F.append(_f("process.feed_basis", "process", "Base del caudal", "", "select", "dry",
+                "Sólidos secos: la planta procesa la misma materia seca aunque cambie la humedad del residuo, y "
+                "residuos distintos se comparan a igual capacidad. Tal como se recibe: el caudal incluye la humedad.",
+                "Entrada del usuario", options={"dry": "Sólidos secos (b.s.)", "wet": "Tal como se recibe (b.h.)"}))
     F.append(_param_field("operating_h_y", "process", min_=1, max_=8760, step=1,
                           help_="Horas de operación al año (anualización del CAPEX y mano de obra)."))
     F.append(_param_field("ER", "process", min_=0.1, max_=0.6, step=0.01,

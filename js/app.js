@@ -389,7 +389,20 @@ function clearCase() {
 }
 
 // aplica una configuración completa (importada, guardada o por defecto), restaurando el caso si lo trae
+// configuraciones guardadas antes de config_version 2: el caudal era siempre tal como se recibe (base húmeda);
+// misma regla que pipeline._migrate_feed_basis
+function migrateCfg(cfg) {
+  if (!cfg || cfg.config_version == null || Number(cfg.config_version) >= 2) return cfg;
+  cfg = clone(cfg);
+  cfg.process = cfg.process || {};
+  if (cfg.process.feed_basis === undefined) cfg.process.feed_basis = "wet";
+  const dv = state.catalog.defaults && state.catalog.defaults.config_version;
+  if (dv != null) cfg.config_version = dv;
+  return cfg;
+}
+
 function restoreCfg(cfg) {
+  cfg = migrateCfg(cfg);
   const id = cfg && cfg.case_id, c = id && state.catalog.cases[id];
   if (c) {
     applyCfg(clone(c.config));

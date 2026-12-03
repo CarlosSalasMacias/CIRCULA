@@ -136,9 +136,16 @@ def build_params(cfg):
     p["external_heat_source"] = fixed.get("external_heat_source", "electricity")
     p["steam_credit"] = bool(fixed.get("steam_credit", False))
     p["heat_integration"] = fixed.get("heat_integration", "internal")
+    p["feed_basis"] = cfg["process"].get("feed_basis", "wet")   # "dry": feed_kg_h son sólidos secos
     p["route"] = "htc"            # ruta de valorización; "direct" la fija pipeline.direct_route (sin HTC)
     p["functional_unit"] = cfg["process"].get("functional_unit", "1 t dry")
     return p
+
+
+def feed_rates(p):
+    """(sólidos secos, tal como se recibe) en kg/h con la humedad nominal del residuo."""
+    F, M = float(p["feed_kg_h"]), float(p["moisture_pct"]) / 100.0
+    return (F, F / (1.0 - M)) if p.get("feed_basis", "wet") == "dry" else (F * (1.0 - M), F)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -160,10 +167,14 @@ def evaluate(X, p, with_lca_lcca=True):
 
     # ---------------- alimentación -----------------------------------------------------------------------
     ch = characterize(p)
-    F = g("feed_kg_h")
     M = g("moisture_pct") / 100.0
     A = ch["ash"] / 100.0
-    m_ds = F * (1 - M)                      # sólidos secos (kg/h)
+    if p.get("feed_basis", "wet") == "dry":  # caudal en sólidos secos: no cambia con la humedad del residuo
+        m_ds = g("feed_kg_h") * np.ones_like(M)
+        F = m_ds / (1 - M)                  # residuo tal como se recibe (kg/h)
+    else:
+        F = g("feed_kg_h")
+        m_ds = F * (1 - M)                  # sólidos secos (kg/h)
     m_moist = F * M                         # humedad del residuo (kg/h)
     # Residuo húmedo: la suspensión no puede ser más seca que el propio residuo (sin desaguado previo) ni recircular
     # agua que no hace falta. Razón y recirculación efectivas: Rw ≥ M/(1 − M) y r ≤ 1 − M/((1 − M)·Rw). Los puntos en
