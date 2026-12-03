@@ -37,6 +37,12 @@ seca:
 El validador exige: VM + FC + A = 100 ± 1; C + H + O + N + S + A = 100 ± 2 (si O falta, se calcula por
 diferencia); 0 ≤ M < 95.
 
+Alimentación: `feed_kg_h` se interpreta según `process.feed_basis`. Con `"dry"` (por defecto, desde
+`config_version` 2) es el caudal de sólidos secos: `m_ds = feed_kg_h` y el residuo tal como se recibe es
+`F = m_ds / (1 − M/100)`. Con `"wet"` es el caudal tal como se recibe: `F = feed_kg_h` y `m_ds = F · (1 − M/100)`.
+Las configuraciones con `config_version` 1 se leen con `"wet"`. La base seca compara residuos de distinta humedad con la
+misma capacidad de materia seca.
+
 ## 3. HTC
 
 **Severidad** (Overend & Chornet, 1987): `log R0 = log10( t · exp((T − 100)/14.75) )`, con t en min y T en °C.

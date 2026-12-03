@@ -426,7 +426,9 @@ def make_tables(R):
         rows.append([lab, f"{n(b[key][0])} – {n(b[key][1])}", u,
                      _src(R, pb + key, _user_or(b[key], pb + key, DEFAULT_RANGE))])
     rows += [
-        [_FEED_LABEL_EN[p.get("feed_basis", "wet")], n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h", _user_or(cfg["process"]["feed_kg_h"], "process.feed_kg_h", ASSUMED))],
+        [_FEED_LABEL_EN[p.get("feed_basis", "wet")], n(p["feed_kg_h"]), "kg/h", _src(R, "process.feed_kg_h",
+              _user_or(cfg["process"]["feed_kg_h"], "process.feed_kg_h", ASSUMED)
+              if _same(p.get("feed_basis", "wet"), catalog.DEFAULTS["process"]["feed_basis"]) else USER)],
         ["Operating time", n(p["operating_h_y"]), "h/year", _src(R, "process.operating_h_y", _user_or(cfg["process"]["operating_h_y"], "process.operating_h_y", ASSUMED))],
         ["Feedstock transport distance", n(p["transport_km"]), "km", _src(R, "lca.transport_km", _user_or(cfg["lca"]["transport_km"], "lca.transport_km", ASSUMED))],
         ["Gasifier equivalence ratio (ER)", n(p["ER"]), "-",
@@ -1728,7 +1730,7 @@ def build_docx(R):
         if h.startswith("3.7") and "table5_scale" in tables:
             t5 = tables["table5_scale"]
             _add_table(doc, t5["title"], t5["columns"], t5["rows"],
-                       widths_cm=[3.6, 1.8, 2.2, 2.0, 2.2, 2.4] + ([2.6] if len(t5["columns"]) > 6 else []),
+                       widths_cm=[3.0, 1.7, 1.8, 1.7, 2.0, 1.9, 2.1] + ([2.3] if len(t5["columns"]) > 7 else []),
                        font_pt=8, note=t5.get("note"))
 
         if h.startswith("3.8") and "table6_routes" in tables:

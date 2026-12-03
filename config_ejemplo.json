@@ -1,5 +1,5 @@
 {
-  "config_version": 1,
+  "config_version": 2,
   "feedstock": {
     "id": "benchmark_mix",
     "overrides": {}
@@ -7,6 +7,7 @@
   "process": {
     "functional_unit": "1 h",
     "feed_kg_h": 300,
+    "feed_basis": "wet",
     "operating_h_y": 7920,
     "bounds": {
       "T_htc_C": [
