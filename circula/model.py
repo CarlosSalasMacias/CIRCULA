@@ -136,6 +136,7 @@ def build_params(cfg):
     p["external_heat_source"] = fixed.get("external_heat_source", "electricity")
     p["steam_credit"] = bool(fixed.get("steam_credit", False))
     p["heat_integration"] = fixed.get("heat_integration", "internal")
+    p["route"] = "htc"            # ruta de valorización; "direct" la fija pipeline.direct_route (sin HTC)
     p["functional_unit"] = cfg["process"].get("functional_unit", "1 t dry")
     return p
 
@@ -213,6 +214,25 @@ def evaluate(X, p, with_lca_lcca=True):
     HHV_liq_comp = channiwala(100 * x_l["C"], 100 * x_l["H"], 100 * x_l["S"], 100 * x_l["O"], 100 * x_l["N"], 0.0)
     HHV_coh_err = np.abs(HHV_liq_comp - HHV_liq) / np.maximum(np.abs(HHV_liq), 1e-9)
 
+    # ---- ruta de gasificación directa (sin HTC): el residuo seco pasa entero al gasificador (Y = 1, ED = 1), sin
+    # gas HTC, sin orgánicos disueltos, sin suspensión, sin reactor ni efluente. Se seca térmicamente toda su humedad
+    # hasta la misma humedad final que el hidrochar (dried_moisture) y se gasifica con el mismo modelo (CGE = CGE₀).
+    # Las variables de decisión no intervienen: es un punto fijo.
+    direct = p.get("route", "htc") == "direct"
+    if direct:
+        zero, one = np.zeros(n), np.ones(n)
+        Y, gas_f, L, ED, EY = one, zero, zero, one, one
+        dH = zero
+        E_char_p, E_liq_tot, m_liq_tot, HHV_liq = E_feed * one, zero, zero, zero
+        C_c, H_c, N_c, S_c, O_c = (feed_frac[e] * one for e in "CHNSO")
+        char_p = {e: m_daf * feed_frac[e] * one for e in "CHONS"}
+        gas_el = {}
+        liq_tot = {e: zero for e in "CHONS"}
+        elem_liq_min = zero
+        x_l = {e: zero for e in "CHONS"}
+        COD_th, HHV_liq_comp, HHV_coh_err = zero, zero, zero
+        r, Rw, eps = zero, Mr * one, zero
+
     # recirculación: la fracción r·k_acc de los orgánicos disueltos se reabsorbe en el hidrochar
     phi = r * g("k_acc")
     m_reabs = phi * m_liq_tot
@@ -222,7 +242,7 @@ def evaluate(X, p, with_lca_lcca=True):
     m_org = Y * m_daf + m_reabs             # hidrochar orgánico al gasificador (kg/h)
     E_char = E_char_p + E_reabs
     char_el = {e: char_p[e] + phi * liq_tot[e] for e in "CHONS"}        # hidrochar total (incl. reabsorbido)
-    a_ret = g("a_ret")
+    a_ret = 1.0 if direct else g("a_ret")      # sin HTC no hay cenizas disueltas: todas van al gasificador
     ash_ret = a_ret * m_ash
     ash_dis = (1 - a_ret) * m_ash
     m_char_dry = m_org + ash_ret
@@ -239,6 +259,9 @@ def evaluate(X, p, with_lca_lcca=True):
     W_eff = W_filt - W_rec                  # agua del efluente descargado
     W_mu = W - W_rec - m_moist              # agua de reposición
     W_char = m_char_dry * dry_m / (1 - dry_m)
+    if direct:                              # toda la humedad va al secador; si el residuo ya es más seco, no se seca
+        W_cake, W_filt, W_eff, W_mu = m_moist * np.ones(n), np.zeros(n), np.zeros(n), np.zeros(n)
+        W_char = np.minimum(W_char, m_moist)
     m_evap = W_cake - W_char                # vapor del secado
 
     # ---------------- presión, calor y electricidad del HTC ------------------------------------------------
@@ -255,7 +278,11 @@ def evaluate(X, p, with_lca_lcca=True):
     A_HX = NTU * C_min_kW / g("U_HX")
     V_reactor = (m_slurry / g("rho_slurry")) * (t / 60.0) / g("fill_factor")
     W_pump = (m_slurry / g("rho_slurry")) * (P_bar - g("p0_bar")) * 1e5 / g("eta_pump") / 3.6e6
-    W_aux = g("e_aux_kWh_t") * m_ds / 1000.0
+    W_aux = g("e_aux_kWh_t") * m_ds / 1000.0          # en la ruta directa: manejo, molienda y alimentación
+    if direct:
+        zero = np.zeros(n)
+        P_bar, Q_s, Q_loss, Q_htc, A_HX, V_reactor, W_pump = zero, zero, zero, zero, zero, zero, zero
+        D = Q_htc + Q_dry
 
     # ---------------- gasificación, quemador y vapor -------------------------------------------------------
     mo = np.maximum(m_org, 1e-12)
@@ -358,7 +385,12 @@ def evaluate(X, p, with_lca_lcca=True):
         "EY": EY - 1.0,
     }
 
+    if direct:                              # restricciones propias del HTC: no aplican
+        for k in ("approach", "solids", "HHV_liq_low", "HHV_liq_high", "pressure", "HHV_coherence"):
+            cons[k] = -np.ones(n)
+
     R.update(dict(
+        route="direct" if direct else "htc",
         water_ratio_eff=Rw, water_recycle_eff=r, wet_feed_adjusted=(Rw > Rw_nom) | (r < r_nom),
         F_wet_kg_h=F, m_ds_kg_h=m_ds, m_moist_kg_h=m_moist, m_ash_kg_h=m_ash, m_daf_kg_h=m_daf,
         HHV_db_MJ_kg=ch["HHV_db"], HHV_daf_MJ_kg=HHV_daf, E_feed_MJ_h=E_feed,
@@ -465,7 +497,8 @@ def check_balances(res):
         if bad.any():
             msgs.append(f"{_CONS_MSG[k]} ({int(bad.sum())} de {bad.size} puntos)")
     Y = res["Y_daf"]
-    if np.any((Y <= 0) | (Y >= 1)) or np.any(res["gas_frac"] < 0):
+    y_hi = Y > 1 if res.get("route") == "direct" else Y >= 1         # sin HTC, Y = 1 por definición
+    if np.any((Y <= 0) | y_hi) or np.any(res["gas_frac"] < 0):
         msgs.append("Hay rendimientos fuera de (0, 1): revise los coeficientes del modelo HTC.")
     neg = [k for k in ("W_mu_kg_h", "W_eff_kg_h", "m_evap_kg_h", "DOC_kg_h", "Q_ext_MJ_h")
            if np.any(res[k] < -1e-9)]

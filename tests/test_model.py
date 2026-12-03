@@ -365,3 +365,32 @@ def test_densidad_aparente_no_interviene_en_los_calculos():
     for k in ("GWP", "LCC", "W_mu_kg_h"):
         if k in R[0]:
             assert np.allclose(R[0][k], R[1][k])
+
+
+def test_ruta_directa_sin_htc():
+    """Gasificación directa: Y = ED = 1, sin efluente ni reactor, balances cerrados en residuos secos y húmedos."""
+    import numpy as np
+    from circula import model, pipeline
+
+    for fid in ("coffee_husk", "cocoa_pod_husk", "banana_rachis", "cattle_manure", "benchmark_mix"):
+        cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": fid}})
+        p = model.build_params(cfg)
+        lo, hi = pipeline.decision_bounds(cfg)
+        x = 0.5 * (np.asarray(lo, float) + np.asarray(hi, float))
+        R = model.evaluate(x[None, :], dict(p, route="direct"))
+        b = model.check_balances(R)
+        assert b["closed"], (fid, b)
+        assert R["Y_daf"][0] == 1.0 and R["ED"][0] == 1.0 and R["CGE"][0] == p["CGE_0"]
+        for k in ("W_eff_kg_h", "DOC_kg_h", "COD_gen_kg_h", "W_tr_kWh_h", "V_reactor_m3", "W_mu_kg_h", "Q_htc_MJ_h"):
+            assert R[k][0] == 0.0, (fid, k)
+        assert R["capex_USD"]["reactor"][0] == 0.0 and R["capex_USD"]["effluent_plant"][0] == 0.0
+        assert R["E_char_MJ_h"][0] == R["E_feed_MJ_h"][0]
+        assert R["impact_FU"]["ECOTOX"]["effluent_emissions"][0] == 0.0
+        # las variables de decisión no cambian la ruta directa
+        R2 = model.evaluate(np.asarray(hi, float)[None, :], dict(p, route="direct"))
+        assert abs(R2["LCC"][0] - R["LCC"][0]) < 1e-9 * max(1.0, abs(R["LCC"][0]))
+        # el secado evapora la humedad hasta la del hidrochar seco
+        m_char = R["m_char_dry_kg_h"][0]
+        dry = p["dried_moisture"]
+        expect = max(R["m_moist_kg_h"][0] - m_char * dry / (1 - dry), 0.0)
+        assert abs(R["m_evap_kg_h"][0] - expect) < 1e-9

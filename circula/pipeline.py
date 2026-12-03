@@ -596,6 +596,69 @@ def scale_scenarios(cfg, xc, obj2):
     return rows
 
 
+ROUTE_KEYS = ("LCC", "GWP")
+
+
+def direct_route(cfg, p, xc, obj2, comp_out, comp_ok):
+    """Ruta de gasificación directa (sin HTC) frente al compromiso HTC + gasificación.
+
+    Mismo residuo, ubicación, precios, gasificador, caldera, red y supuestos de planta; el residuo se seca
+    térmicamente hasta la humedad de alimentación del gasificador. La ruta directa no tiene variables de decisión
+    (punto fijo). La incertidumbre se compara con las MISMAS muestras de Monte Carlo (números aleatorios comunes):
+    p_htc_better[k] es la fracción de simulaciones (factibles en ambas rutas) en que el HTC da menos que la directa.
+    """
+    pd_ = dict(p, route="direct")
+    Rd = model.evaluate(np.asarray(xc, float)[None, :], pd_)
+    bal = model.check_balances(Rd)
+    mc = monte_carlo_at(cfg, pd_, xc, obj2)
+    both = mc["feasible"] & comp_ok
+    if not both.any():
+        both = np.ones_like(both)
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
+    pb, md = {}, {}
+    for k in keys:
+        h, d = np.asarray(comp_out[k], float)[both], np.asarray(mc["outputs"][k], float)[both]
+        pb[k] = float(np.mean(h < d))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            md[k] = float(100.0 * np.nanmedian((h - d) / d))
+    return {"out": _pt(Rd, 0), "stage_FU": _stage(Rd, 0), "cost_FU": _cost(Rd, 0),
+            "capex_USD": {k: float(v[0]) for k, v in Rd["capex_USD"].items()},
+            "streams": {k: float(Rd[k][0]) for k in ("m_evap_kg_h", "Q_dry_MJ_h", "Q_steam_MJ_h", "Q_ext_MJ_h",
+                                                      "Q_exp_MJ_h", "E_char_MJ_h", "W_el_kWh_h")},
+            "balance": bal, "mc_stats": {k: mc["stats"][k] for k in keys}, "keys": list(keys),
+            "p_htc_better": pb, "median_diff_pct": md, "n_paired": int(both.sum())}
+
+
+MOISTURE_GRID = tuple(range(10, 91, 5))     # % (base húmeda)
+
+
+def moisture_curve(cfg, xc, obj2):
+    """LCC, GWP y segundo objetivo de ambas rutas según la humedad del residuo (misma composición seca y mismo caudal
+    de sólidos secos que el caso). El HTC se evalúa en las variables de decisión del compromiso, sin reoptimizar.
+    Devuelve las filas y la humedad de cruce de cada indicador (interpolación lineal; None si no hay cruce)."""
+    base = model.build_params(cfg)
+    m_ds = float(base["feed_kg_h"]) * (1.0 - float(base["moisture_pct"]) / 100.0)
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
+    X = np.asarray(xc, float)[None, :]
+    rows = []
+    for M in MOISTURE_GRID:
+        pm_ = dict(base, moisture_pct=float(M), feed_kg_h=m_ds / (1.0 - M / 100.0))
+        Rh, Rd = model.evaluate(X, pm_), model.evaluate(X, dict(pm_, route="direct"))
+        rows.append({"moisture_pct": float(M), **{f"htc_{k}": float(Rh[k][0]) for k in keys},
+                     **{f"direct_{k}": float(Rd[k][0]) for k in keys}})
+    cross, above = {}, {}
+    for k in keys:
+        d = [r[f"htc_{k}"] - r[f"direct_{k}"] for r in rows]
+        above[k] = bool(d[-1] < 0)          # True: el HTC da menos por encima del cruce (residuos húmedos)
+        cross[k] = None
+        for i in range(1, len(d)):
+            if d[i - 1] == 0 or d[i - 1] * d[i] < 0:
+                m0, m1 = rows[i - 1]["moisture_pct"], rows[i]["moisture_pct"]
+                cross[k] = float(m0 if d[i - 1] == 0 else m0 + (m1 - m0) * d[i - 1] / (d[i - 1] - d[i]))
+                break
+    return {"rows": rows, "crossover_pct": cross, "htc_better_above": above, "keys": list(keys), "m_ds_kg_h": m_ds}
+
+
 def _pt(Rv, i):
     """Escalares de un punto i de un resultado de evaluate."""
     out = {k: float(Rv[k][i]) for k in OUT_KEYS if k in Rv}
@@ -753,6 +816,18 @@ class Session:
         # mismas muestras (números aleatorios comunes). Con un punto fijo (hi == lo) no hay diseño distinto.
         paired, mc_ref = _paired_mc(cfg, p, x_base, obj2, mc_out, deg["fixed_point"], mc_stats, mcr["feasible"])
 
+        # 5a'. ruta de gasificación directa (sin HTC) y curva por humedad; no en los casos de validación, que
+        # reproducen un artículo con HTC
+        routes = None
+        if not cfg.get("case_id"):
+            prog(0.89, "Ruta de gasificación directa…")
+            routes = direct_route(cfg, p, xc, obj2, mc_out, mcr["feasible"])
+            routes["moisture"] = moisture_curve(cfg, xc, obj2)
+            routes["case_moisture_pct"] = float(p["moisture_pct"])
+            if not routes["balance"]["closed"]:
+                warnings.append("La ruta de gasificación directa incumple el validador físico: "
+                                + " ".join(routes["balance"]["messages"]))
+
         # 5b. caso de validación: métricas por hora en los puntos que cita el estudio publicado
         validation = None
         if cfg.get("case_id"):
@@ -795,7 +870,7 @@ class Session:
                    "n_used": mcr["n_used"], "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "validation": validation,
-            "scale": scale_scenarios(cfg, xc, obj2),
+            "scale": scale_scenarios(cfg, xc, obj2), "routes": routes,
         }
         sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
         for out_ in ("LCC", obj2):
@@ -817,7 +892,7 @@ class Session:
                             "el frente aproximado puede no haber convergido; aumente población o generaciones.")
         R["plot"] = {"F": Ff, "idx": int(idx), "mc": mc_stats, "obj2": obj2, "fu": fu,
                      "stage_FU": R["comp"]["stage_FU"], "sens": sens, "flows": R["comp"]["flows"],
-                     "paired": paired,
+                     "paired": paired, "routes": routes,
                      "mc_samples": {"comp": {k: mc_out[k][mcr["feasible"]] for k in ("LCC", obj2)},
                                     "ref": ({k: mc_ref[k] for k in ("LCC", obj2)} if mc_ref else None)}}
         R["warnings"] = warnings
@@ -852,6 +927,17 @@ class Session:
             kpi("Costo horario del compromiso", c["LCC_h"], "USD/h"),
             kpi("GWP horario del compromiso", c["GWP_h"], "kg CO2-eq/h"),
         ]
+        rt = R.get("routes")
+        if rt:                                     # ruta de gasificación directa (sin HTC), mismas muestras MC
+            for k in rt["keys"]:
+                unit = f"USD/{fu_s}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu_s}"
+                lab = "LCC" if k == "LCC" else catalog.CATEGORY_INFO[k]["label"]
+                d = {"label": f"{lab} con gasificación directa (sin HTC)", "value": rt["out"][k], "unit": unit,
+                     "ci95": [rt["mc_stats"][k]["p2_5"], rt["mc_stats"][k]["p97_5"]]}
+                kpis.append(d)
+            cr = rt["moisture"]["crossover_pct"].get("LCC")
+            kpis.append({"label": "Humedad desde la que el HTC abarata (LCC)",
+                         "value": cr if cr is not None else "sin cruce (10–90 %)", "unit": "%" if cr is not None else ""})
         bal = R["balance"]["front"]
         return _jsonable({
             "kpis": kpis,
@@ -905,6 +991,7 @@ class Session:
             "case_id": R["cfg"].get("case_id"),
             "case_modified": bool(R["validation"]["modified"]) if R["validation"] else False,
             "validation": R["validation"],
+            "direct_route": R.get("routes"),
             "functional_unit": R["fu"], "objective2": R["obj2"],
             "base_case": {"x": R["base"]["x"], "out": R["base"]["out"], "stage_FU": R["base"]["stage_FU"],
                           "cost_FU": R["base"]["cost_FU"]},

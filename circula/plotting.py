@@ -6,6 +6,7 @@ Figure 2: frente de Pareto (LCC vs objetivo 2) con el compromiso TOPSIS y las ba
 Figure 3: diagramas de Sankey de energía (a) y carbono (b) del compromiso, con el bucle de vapor recuperado.
 Figure 4: Monte Carlo pareado (números aleatorios comunes): compromiso frente al diseño de referencia (centro de los rangos).
 Figure 5: tornado de Spearman (rho) de los 10 parámetros principales para f1 y f2.
+Figure 6: HTC + gasificación frente a gasificación directa según la humedad del residuo (si hay comparación de rutas).
 """
 from __future__ import annotations
 
@@ -23,7 +24,8 @@ from . import catalog  # noqa: E402
 MM = 1.0 / 25.4
 W85, W175 = 85 * MM, 175 * MM
 FIGURE_NAMES = {"hotspots": "Figure_1_Hotspots", "pareto": "Figure_2_Pareto", "sankey": "Figure_3_Flows",
-                "mc": "Figure_4_Uncertainty", "tornado": "Figure_5_Tornado"}
+                "mc": "Figure_4_Uncertainty", "tornado": "Figure_5_Tornado",
+                "routes": "Figure_6_Routes"}
 
 _RC = {
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"], "font.size": 8,
@@ -603,6 +605,37 @@ def fig_mc_paired(samples, paired, obj2, fu):
     return fig
 
 
+def fig_routes(routes, fu):
+    """Indicadores de ambas rutas según la humedad del residuo (misma composición seca y mismos sólidos secos por
+    hora), con la humedad del caso (línea punteada) y la humedad de cruce (rombo) de cada indicador."""
+    mo = routes["moisture"]
+    keys = mo["keys"]
+    M = np.array([r["moisture_pct"] for r in mo["rows"]])
+    with plt.rc_context(_RC):
+        fig, axes = plt.subplots(1, len(keys), figsize=(W175, 58 * MM), layout="constrained")
+        axes = np.atleast_1d(axes)
+        c_htc, c_dir = _VIR(0.25), _VIR(0.75)
+        for i, (ax, k) in enumerate(zip(axes, keys)):
+            h = np.array([r[f"htc_{k}"] for r in mo["rows"]])
+            d = np.array([r[f"direct_{k}"] for r in mo["rows"]])
+            ax.plot(M, h, color=c_htc, lw=1.3, marker="o", ms=2.5, label="HTC + gasification")
+            ax.plot(M, d, color=c_dir, lw=1.3, marker="s", ms=2.5, ls="--", label="Direct gasification")
+            if routes.get("case_moisture_pct") is not None:
+                ax.axvline(routes["case_moisture_pct"], color="0.45", lw=0.7, ls=":")
+            mc = mo["crossover_pct"].get(k)
+            if mc is not None:
+                ax.plot([mc], [np.interp(mc, M, h)], marker="D", ms=4.5, color="0.15", zorder=5)
+            ax.set_xlabel("Moisture (% w.b.)")
+            ax.set_ylabel(textwrap.fill(obj_label(k, fu), 24))
+            _panel(ax, "abcd"[i])
+        handles = [plt.Line2D([0], [0], color=c_htc, lw=1.3, marker="o", ms=2.5, label="HTC + gasification"),
+                   plt.Line2D([0], [0], color=c_dir, lw=1.3, marker="s", ms=2.5, ls="--", label="Direct gasification"),
+                   plt.Line2D([0], [0], color="0.45", lw=0.7, ls=":", label="Case moisture"),
+                   plt.Line2D([0], [0], color="0.15", marker="D", ms=4.5, lw=0, label="Crossover")]
+        fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False, fontsize=7)
+    return fig
+
+
 def to_bytes(fig, fmt="png", dpi=300):
     buf = io.BytesIO()
     fig.savefig(buf, format=fmt, dpi=dpi, bbox_inches="tight" if fmt == "svg" else None)
@@ -611,7 +644,7 @@ def to_bytes(fig, fmt="png", dpi=300):
 
 def render_all(data, dpi=300, fmt="png"):
     """data: dict con F, idx, mc, obj2, fu, stage_FU, sens, flows, paired, mc_samples. Devuelve {nombre: bytes}
-    en el orden de aparición en el informe (Figure 1 a Figure 5)."""
+    en el orden de aparición en el informe (Figure 1 a Figure 6; la 6 solo con comparación de rutas)."""
     figs = {
         FIGURE_NAMES["hotspots"]: fig_hotspots(data["stage_FU"]),
         FIGURE_NAMES["pareto"]: fig_pareto(data["F"], data["idx"], data["mc"], data["obj2"], data["fu"]),
@@ -619,6 +652,8 @@ def render_all(data, dpi=300, fmt="png"):
         FIGURE_NAMES["mc"]: fig_mc_paired(data["mc_samples"], data["paired"], data["obj2"], data["fu"]),
         FIGURE_NAMES["tornado"]: fig_tornado(data["sens"], ["LCC", data["obj2"]], data["fu"]),
     }
+    if data.get("routes"):
+        figs[FIGURE_NAMES["routes"]] = fig_routes(data["routes"], data["fu"])
     out = {}
     for name, fig in figs.items():
         out[name] = to_bytes(fig, fmt, dpi)
