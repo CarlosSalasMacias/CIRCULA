@@ -417,3 +417,9 @@ def test_caudal_en_base_seca():
     from circula import cases
     assert all(c["config"]["process"]["feed_basis"] == "wet" for c in cases.CASES.values())
     assert pipeline.validate_config(pipeline.merge_config({"process": {"feed_basis": "x"}}))[0]
+
+
+def test_migracion_v1_sin_caudal():
+    """Una configuración v1 sin caudal explícito usaba 1 000 kg/h tal como se recibe."""
+    assert pipeline.merge_config({"config_version": 1})["process"]["feed_basis"] == "wet"
+    assert pipeline.merge_config({"config_version": 2})["process"]["feed_basis"] == "dry"

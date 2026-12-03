@@ -562,12 +562,12 @@ def golecha():
 
 
 def cost_split(summary_session=None, fast=False):
-    """Reparto del LCC del ejemplo (configuración por defecto) en el compromiso: CAPEX anualizado, electricidad,
+    """Reparto del LCC del ejemplo (configuración por defecto, con el caudal tal como se recibe) en el compromiso: CAPEX anualizado, electricidad,
     acopio + transporte y O&M; frente a Wang et al. (2013)."""
     S = summary_session or pipeline.Session()
-    cfg = {}
+    cfg = {"process": {"feed_basis": "wet"}}      # 1 000 kg/h tal como se recibe, como en docs/VALIDACION.md §3.2
     if fast:
-        cfg = {"optimization": {"pop": 20, "gens": 10, "convergence_seeds": 1}, "uncertainty": {"n_mc": 100}}
+        cfg.update({"optimization": {"pop": 20, "gens": 10, "convergence_seeds": 1}, "uncertainty": {"n_mc": 100}})
     S.run(cfg)
     cf = S.R["comp"]["cost_FU"]
     lcc = sum(cf.values())

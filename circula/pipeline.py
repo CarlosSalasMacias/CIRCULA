@@ -53,9 +53,9 @@ def _migrate_feed_basis(user_cfg):
     config_version (uso directo desde Python) rige el valor por defecto de catalog.DEFAULTS."""
     pr = user_cfg.get("process") or {}
     v = user_cfg.get("config_version")
-    if "feed_kg_h" in pr and "feed_basis" not in pr and v is not None and int(v) < 2:
+    if v is not None and int(v) < 2 and "feed_basis" not in pr:
         user_cfg = copy.deepcopy(user_cfg)
-        user_cfg["process"]["feed_basis"] = "wet"
+        user_cfg.setdefault("process", {})["feed_basis"] = "wet"
     return user_cfg
 
 

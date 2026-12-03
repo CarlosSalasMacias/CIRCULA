@@ -860,7 +860,7 @@ CASE_ASSUMPTIONS = {
     "feed_kg_h": ("planta hipotética de referencia de escala comercial pequeña; el caudal se fija en sólidos secos para "
                   "que residuos de distinta humedad se comparen con la misma capacidad de materia seca, del orden de los "
                   "312.5 a 2 500 kg/h de los análisis tecnoeconómicos de HTC (González-Arias et al., 2021; Lucian y "
-                  "Fiori, 2017, tal como se recibe); un residuo muy húmedo multiplica el caudal tal como se recibe "
+                  "Fiori, 2017); un residuo muy húmedo multiplica el caudal tal como se recibe "
                   "(Table 5); se analizan la mitad y el doble"),
     "operating_h_y": ("operación continua de 330 d/año durante 24 h/d, con 35 d de parada por mantenimiento, entre las "
                       "8 000 h/año de los análisis de HTC (Lucian y Fiori, 2017; González-Arias et al., 2021) y las "
