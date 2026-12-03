@@ -535,12 +535,38 @@ def _loc(name, country, grid, prices=None):
     return {"name": name, "country": country, "grid": grid, "prices": prices or {}}
 
 
+# Ecuador (docs/entrenamiento/23_precios_ecuador.md). Electricidad: pliego tarifario del SPEE 2026 codificado
+# (ARCONEL-023/25, 029/25 y 009/26), tarifa 4.4.3 «General con demanda horaria diferenciada», industriales en medio
+# voltaje; grupos de distribuidoras 1 y 2 (este incluye Galápagos), pp. 25 y 30. Precio medio ponderado por las horas
+# de cada franja en operación continua (168 h/semana) más el cargo por demanda repartido en 7920 h/año con carga
+# constante (FGDI = 1). Gas natural: precio en terminal del sector industrial de EP Petroecuador sin el IVA del 15 %.
+_EC_ELEC = {"value": 0.1169, "verified": True, "source": (
+    "ARCONEL (2026). Pliego tarifario del SPEE 2026 codificado, tarifa 4.4.3 industrial en medio voltaje (pp. 14, 25 y "
+    "30): energía 0.1178, 0.1318, 0.1001 y 0.1178 USD/kWh por franja, ponderada por horas en operación continua = "
+    "0.1100 USD/kWh, más demanda 4.576 USD/kW-mes en 7920 h/año con carga constante = 0.0069 USD/kWh. Quito (0.1176/"
+    "0.1316/0.1011; 4.129) y CNEL Guayaquil (0.1142/0.1262/0.1002; 4.003) difieren menos de 2 %")}
+_EC_NG = {"value": 0.00493, "verified": True, "source": (
+    "EP Petroecuador (2026). Precios de venta en terminal, 12-abr a 11-may-2026, sector industrial: gas natural "
+    "5.981393 USD/MMBTU con 15 % de IVA = 5.2012 USD/MMBTU sin IVA = 0.00493 USD/MJ. Precio en terminal: no incluye "
+    "transporte ni distribución; el suministro por red solo existe cerca de la planta de Bajo Alto (El Oro)")}
+
+# México (docs/entrenamiento/24_precios_mexico.md). Tasa social de descuento oficial de la SHCP (10 %), reestimada
+# por la Unidad de Inversiones en 2022 (10.9 %, con recomendación de mantener el 10 %).
+_MX_TSD = {"value": 0.10, "verified": True, "source": (
+    "SHCP, Unidad de Inversiones (2022). Estimación de la tasa social de descuento para proyectos de inversión pública, "
+    "resumen ejecutivo y recomendaciones: estimación de 10.9 % (2003-2020) y recomendación de mantener la TSD oficial "
+    "en 10 %. Es la tasa para proyectos del sector público; un inversor privado puede exigir una mayor")}
+
 LOCATIONS = {
-    "EC": _loc("Ecuador continental", "Ecuador", "EC"),
-    "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ"),
-    "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR"),
-    "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA"),
-    "MX": _loc("México", "México", "MX"),
+    "EC": _loc("Ecuador continental", "Ecuador", "EC",
+               {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG}),
+    "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
+                       {"electricity_USD_kWh": _EC_ELEC}),
+    "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
+                       {"electricity_USD_kWh": _EC_ELEC}),
+    "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
+                       {"electricity_USD_kWh": _EC_ELEC}),
+    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
     "CL": _loc("Chile", "Chile", "CL"),

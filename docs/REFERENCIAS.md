@@ -29,6 +29,14 @@ siguen pendientes.
 - Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión & Operador Nacional de Electricidad CENACE. (2026). *Factor de emisión de CO2 del Sistema Nacional Interconectado (S.N.I.): Informe 2025* [inventarios de GEI: Ecuador continental 0.1113 tCO2-eq/MWh; Galápagos: Santa Cruz 0.6764, San Cristóbal 0.6623, Isabela 0.9866; margen combinado para proyectos: 0.3484 (otros) y 0.4924 (eólicos y solares)]. Documento proporcionado por el usuario; valores contrastados con la p. 9 del PDF.
 - Perú: NO VERIFICADO (portal del MINAM inaccesible desde la sesión).
 
+Precios locales (circula/catalog.py, LOCATIONS; docs/entrenamiento/23_precios_ecuador.md):
+
+- Agencia de Regulación y Control de Electricidad. (2026). *Pliego tarifario del servicio público de energía eléctrica, año 2026, codificado* [Resoluciones ARCONEL-023/25, 029/25 y 009/26; tarifa 4.4.3 industrial en medio voltaje, pp. 14, 25 y 30]. Documento proporcionado por el usuario.
+- Agencia de Regulación y Control de Electricidad. (2025). *Resolución Nro. ARCONEL-029/25* [ratifica el pliego tarifario 2026]. Documento proporcionado por el usuario.
+- EP Petroecuador. (2026). *Precios de venta en terminal para las comercializadoras calificadas y autorizadas a nivel nacional, periodo del 12 de abril al 11 de mayo de 2026* [gas natural, sector industrial, p. 1]. Documento proporcionado por el usuario.
+- Ministerio del Trabajo. (2025). *Acuerdo Ministerial Nro. MDT-2025-195* [salario básico unificado 2026: 482.00 USD]. Registro Oficial Suplemento 187, 18 de diciembre de 2025. No cargado en el catálogo.
+- Secretaría de Hacienda y Crédito Público, Unidad de Inversiones. (2022). *Estimación de la tasa social de descuento (o el costo de oportunidad económico de capital) para proyectos de inversión pública* [TSD oficial 10 %; estimación 10.9 %]. Documento proporcionado por el usuario.
+
 ## Bibliografía de entrenamiento (docs/ENTRENAMIENTO.md)
 
 DOI tomados de los archivos de extracción de `docs/entrenamiento/`; **no se han verificado en Crossref** desde la sesión de

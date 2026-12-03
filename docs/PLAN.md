@@ -100,7 +100,7 @@ Para garantizar la integridad científica y el cumplimiento de políticas editor
 | **Resumen** | Semiautomatizado | Síntesis cuantitativa exacta con espacio reservado para 2 oraciones de contexto local. |
 | **1. Introducción** | Esquema guiado (Modelo CARS) | Guía en 3 movimientos (territorio, nicho, objetivo) para redacción original del equipo. |
 | **2. Materiales y Métodos** | Automatización completa | Unidad funcional, límites del sistema, ecuaciones, hiperparámetros NSGA-II/Monte Carlo, *Table 1* y *Table 2* (en inglés) con trazabilidad de fuentes. |
-| **3. Resultados** | Automatización completa | Redacción técnica exacta de balances, *hotspots*, frente de Pareto, TOPSIS, IC 95 % de Monte Carlo y Spearman ($\rho$), sincronizada con *Table 3*, *Table 4* y *Figures 1–3* (en inglés). |
+| **3. Resultados** | Automatización completa | Redacción técnica exacta de balances, *hotspots*, frente de Pareto, TOPSIS, IC 95 % de Monte Carlo y Spearman ($\rho$), sincronizada con *Table 3*, *Table 4* y *Figures 1–5* (en inglés). |
 | **4. Discusión y 5. Conclusiones** | Esquema guiado con datos clave | Puntos críticos priorizados con los valores exactos de la corrida para contrastar con literatura. |
 | **Referencias** | Automatización base (APA 7) | Referencias metodológicas núcleo (ISO, TRACI, NSGA-II, TOPSIS, Spearman, Channiwala, Overend & Chornet) más la fuente del residuo. |
 | **Declaración de uso de herramientas automatizadas** | Automatizada | Qué secciones generó CIRCULA (versión y DOI) y cuáles redactó el equipo. |

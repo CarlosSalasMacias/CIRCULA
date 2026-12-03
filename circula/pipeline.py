@@ -520,6 +520,25 @@ def monte_carlo_at(cfg, p, xc, obj2):
             "infeasible_frac": float(infeas.mean()), "sens": sens, "seed": seed + 1}
 
 
+def _paired_mc(cfg, p, x_base, obj2, comp_out, fixed_point, comp_stats):
+    """MC del diseño de referencia con las mismas muestras y comparación pareada con el compromiso.
+
+    Devuelve (paired, salidas_ref). Sin comparación (punto fijo) available = False y el resto None."""
+    none = {"available": False, "p_better": None, "median_diff_pct": None, "ref_stats": None}
+    if fixed_point:
+        return none, None
+    ref = monte_carlo_at(cfg, p, x_base, obj2)
+    pb, md = {}, {}
+    for k in ("LCC", obj2):
+        c, r = np.asarray(comp_out[k], float), np.asarray(ref["outputs"][k], float)
+        pb[k] = float(np.mean(c < r))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            d = (c - r) / r
+        md[k] = float(100.0 * np.nanmedian(d))
+    return {"available": True, "p_better": pb, "median_diff_pct": md,
+            "ref_stats": {k: ref["stats"][k] for k in ("LCC", obj2)}}, ref["outputs"]
+
+
 def _pt(Rv, i):
     """Escalares de un punto i de un resultado de evaluate."""
     out = {k: float(Rv[k][i]) for k in OUT_KEYS if k in Rv}
@@ -672,6 +691,9 @@ class Session:
                             "físicas en el compromiso; interprete el intervalo de incertidumbre con cautela.")
         prog(0.88, "Sensibilidad de Spearman…")
         sens = mcr["sens"]
+        # 5a. Monte Carlo pareado frente al diseño de referencia (centro de los rangos): misma semilla, es decir
+        # mismas muestras (números aleatorios comunes). Con un punto fijo (hi == lo) no hay diseño distinto.
+        paired, mc_ref = _paired_mc(cfg, p, x_base, obj2, mc_out, deg["fixed_point"], mc_stats)
 
         # 5b. caso de validación: métricas por hora en los puntos que cita el estudio publicado
         validation = None
@@ -701,6 +723,7 @@ class Session:
                       "idx_min_f2": i2, "out": {k: Rf[k] for k in OUT_KEYS if k in Rf}},
             "comp": {"x": xc, "out": _pt(Rc, 0), "stage_FU": _stage(Rc, 0), "cost_FU": _cost(Rc, 0),
                      "capex_USD": {k: float(v[0]) for k, v in Rc["capex_USD"].items()},
+                     "flows": model.flow_summary(Rc, p, 0),
                      "foreground_kg_h": {k: float(np.asarray(v)[0]) for k, v in Rc["foreground_kg_h"].items()},
                      "streams": {k: float(Rc[k][0]) for k in (
                          "F_wet_kg_h", "m_ds_kg_h", "W_kg_h", "W_mu_kg_h", "W_eff_kg_h", "m_evap_kg_h",
@@ -711,7 +734,7 @@ class Session:
                      "gens": int(opt["gens"]), "n_feasible_front": ns["n_feasible_front"], "hv": hv,
                      "hv_ref": ref, "history": ns["history"]},
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
-                   "seed": seed + 1},
+                   "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "validation": validation,
         }
@@ -734,7 +757,10 @@ class Session:
             warnings.append(f"El hipervolumen varía {100 * conv['hv_rel_variation']:.2g} % entre semillas (> 2 %): "
                             "el frente aproximado puede no haber convergido; aumente población o generaciones.")
         R["plot"] = {"F": Ff, "idx": int(idx), "mc": mc_stats, "obj2": obj2, "fu": fu,
-                     "stage_FU": R["comp"]["stage_FU"], "sens": sens}
+                     "stage_FU": R["comp"]["stage_FU"], "sens": sens, "flows": R["comp"]["flows"],
+                     "paired": paired,
+                     "mc_samples": {"comp": {k: mc_out[k] for k in ("LCC", obj2)},
+                                    "ref": ({k: mc_ref[k] for k in ("LCC", obj2)} if mc_ref else None)}}
         R["warnings"] = warnings
         self.R = R
         prog(0.95, "Resumen…")
@@ -828,11 +854,12 @@ class Session:
                        "idx_compromise": R["front"]["idx"], "idx_min_f1": R["front"]["idx_min_f1"],
                        "idx_min_f2": R["front"]["idx_min_f2"]},
             "compromise": {"x": R["comp"]["x"], "out": R["comp"]["out"], "stage_FU": R["comp"]["stage_FU"],
-                           "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"]},
+                           "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"],
+                           "flows": R["comp"]["flows"]},
             "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"],
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
-                            "stats": R["mc"]["stats"]},
+                            "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},
             "spearman": {"parameters": list(sens.index), "outputs": list(sens.columns),
                          "rho": sens.values},
         })

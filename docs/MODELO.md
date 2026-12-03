@@ -157,7 +157,7 @@ Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 202
 segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
 de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
-(si aplica). Estas son las *hotspots* de la Figura 2.
+(si aplica). Estas son las *hotspots* de la Figura 1.
 
 **Transporte del residuo.** Las emisiones usan t·km de ida con tortuosidad: `t·km = (t de residuo) · τ · d`, donde d es la distancia en línea recta de entrada (los factores por t·km de las
 bases de datos ya incluyen el retorno vacío). Factores de segundo plano con respaldo de literatura (Taskhiri et al., 2019,

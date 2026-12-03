@@ -20,7 +20,7 @@ CIRCULA/
 │   ├── lcca.py             CAPEX paramétrico anualizado (CRF), OPEX, mantenimiento, créditos
 │   ├── optimizer.py        NSGA-II (Deb et al., 2002) vectorizado y TOPSIS
 │   ├── uncertainty.py      Monte Carlo (triangulares) y correlación de rangos de Spearman
-│   ├── plotting.py         Figuras 1–3 (inglés, viridis, 85/175 mm, PNG + SVG)
+│   ├── plotting.py         Figuras 1–5 (inglés, viridis, 85/175 mm, PNG + SVG)
 │   ├── report.py           borrador .docx (APA 7)
 │   ├── export.py           paquete .zip (figuras, tablas CSV, results.json, config.json, reproduce_analysis.py)
 │   └── pipeline.py         Session: API única para el worker, la CLI y el script de reproducción
