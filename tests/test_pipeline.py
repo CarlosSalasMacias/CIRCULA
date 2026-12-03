@@ -34,9 +34,9 @@ def test_docx(sess):
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
     for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Table 6.", "Figure 1.", "Figure 2.",
-              "Figure 3.", "Figure 4.", "Figure 5.", "Figure 6.", "2.12 Ruta alternativa", "3.8 HTC + gasificación"):
+              "Figure 3.", "Figure 4.", "Figure 5.", "Figure 6.", "2.12 Ruta alternativa", "3.8 HTC + gasificación", "3.9 Crédito por el vapor", "Table 7."):
         assert k in texto
-    assert len(d.tables) == 6 and len(d.inline_shapes) == 6
+    assert len(d.tables) == 7 and len(d.inline_shapes) == 6
     # los análogos citados en los supuestos del caso de estudio figuran en Referencias
     for cita, ref in (("Lucian y Fiori, 2017", "Lucian, M., & Fiori, L. (2017)"),
                       ("González-Arias et al., 2021", "González-Arias, J., Baena-Moreno"),
@@ -527,3 +527,22 @@ def test_cruce_con_incertidumbre(sess):
         assert 0.0 <= mx["frac_with_crossover"] <= 1.0
         if mx["median"] is not None:
             assert mx["p2_5"] <= mx["median"] <= mx["p97_5"]
+
+
+def test_escenario_credito_de_vapor(sess):
+    """Con y sin crédito por el vapor exportado: solo cambian los términos del crédito, en ambas rutas."""
+    st = sess.R["steam"]
+    rows = {(r["route"], r["credit"]): r for r in st["rows"]}
+    assert set(rows) == {("htc", False), ("htc", True), ("direct", False), ("direct", True)}
+    assert st["base_credit"] is False
+    comp = sess.R["comp"]["out"]
+    assert rows[("htc", False)]["LCC"] == pytest.approx(comp["LCC"])
+    assert rows[("direct", False)]["LCC"] == pytest.approx(sess.R["routes"]["out"]["LCC"])
+    for route in ("htc", "direct"):
+        a, b = rows[(route, False)], rows[(route, True)]
+        if a["Q_exp_MJ_FU"] > 0:
+            assert b["LCC"] < a["LCC"] and b["GWP"] < a["GWP"]
+        else:
+            assert b["LCC"] == pytest.approx(a["LCC"]) and b["GWP"] == pytest.approx(a["GWP"])
+    assert "table7_steam" in __import__("circula.report", fromlist=["x"]).make_tables(sess.R)
+    assert sess.results()["steam_credit_scenario"]["rows"]

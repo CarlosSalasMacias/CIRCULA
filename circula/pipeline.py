@@ -625,6 +625,24 @@ def scale_scenarios(cfg, xc, obj2):
 ROUTE_KEYS = ("LCC", "GWP")
 
 
+def steam_credit_scenario(p, xc, obj2, with_direct):
+    """Escenario de expansión del sistema: LCC, GWP, segundo objetivo y vapor exportado de cada ruta en el diseño de
+    compromiso, sin crédito y con crédito por el vapor exportado (sustituye vapor de una caldera de gas natural,
+    lca.py y lcca.py). Solo cambia el crédito; las variables de decisión y el resto de la configuración son las del
+    caso. Devuelve una fila por (ruta, crédito)."""
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
+    rows = []
+    for route in ("htc", "direct") if with_direct else ("htc",):
+        for credit in (False, True):
+            Rv = model.evaluate(np.asarray(xc, float)[None, :], dict(p, route=route, steam_credit=credit))
+            row = {"route": route, "credit": credit,
+                   "Q_exp_MJ_FU": float(np.asarray(Rv["Q_exp_MJ_h"])[0] / np.asarray(Rv["fu_per_h"])[0])}
+            for k in keys:
+                row[k] = float(np.asarray(Rv[k])[0])
+            rows.append(row)
+    return {"keys": list(keys), "rows": rows, "base_credit": bool(p.get("steam_credit", False))}
+
+
 def direct_route(cfg, p, xc, obj2, comp_out, comp_ok):
     """Ruta de gasificación directa (sin HTC) frente al compromiso HTC + gasificación.
 
@@ -974,6 +992,7 @@ class Session:
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2), "routes": routes,
+            "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
         }
         sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
         for out_ in ("LCC", obj2):
@@ -1101,6 +1120,7 @@ class Session:
             "case_modified": bool(R["validation"]["modified"]) if R["validation"] else False,
             "validation": R["validation"],
             "direct_route": R.get("routes"),
+            "steam_credit_scenario": R.get("steam"),
             "functional_unit": R["fu"], "objective2": R["obj2"],
             "base_case": {"x": R["base"]["x"], "out": R["base"]["out"], "stage_FU": R["base"]["stage_FU"],
                           "cost_FU": R["base"]["cost_FU"]},
