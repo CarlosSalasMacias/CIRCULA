@@ -856,7 +856,7 @@ def _methods(R):
         f"semillas adicionales, con hipervolumen de referencia común. Las restricciones son la "
         f"aproximación del intercambiador, la coherencia del HHV del líquido, fracciones elementales del líquido ≥ 0, "
         f"HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión ≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang & Yoon, 1981) con pesos "
-        f"{n(opt['topsis_weights'][0])} (LCC) y {n(opt['topsis_weights'][1])} ({R['obj2']})."]))
+        f"{n(opt['topsis_weights'][0])} (LCC) y {n(opt['topsis_weights'][1])} ({R['obj2']})."] + _obj2_text(R)))
     sec.append(("2.10 Incertidumbre y sensibilidad", [
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
@@ -1158,6 +1158,37 @@ _DEC_ES = {"T_htc_C": ("la temperatura del HTC", " °C"), "t_htc_min": ("el tiem
 
 def _pct(a, b):
     return f"{'+' if b >= a else '−'}{n(abs(100 * (b - a) / a), 2)} %" if a else "n.d."
+
+
+def _obj2_text(R):
+    """Justificación del segundo objetivo con el conflicto medido en la muestra de diseños factibles."""
+    oc = R.get("objective_conflict") or {}
+    g, e, o2 = oc.get("GWP"), oc.get("ECOTOX"), R["obj2"]
+    if not g or not e or g["spearman_lcc"] is None or e["spearman_lcc"] is None:
+        return []
+
+    def desc(k, d):
+        return (f"ρ = {d['spearman_lcc']:.2f} con el LCC; su conjunto no dominado tiene {d['n_nondominated']} "
+                f"soluciones y abarca {100 * d['range_rel_lcc']:.3g} % del LCC")
+
+    other = "GWP" if o2 == "ECOTOX" else "ECOTOX"
+    a, b = oc[o2], oc[other]
+    txt = (f"El segundo objetivo se eligió según su conflicto con el costo, medido en los {g['n_samples']} diseños "
+           f"factibles de una muestra uniforme del espacio de decisión: {o2} ({desc(o2, a)}) frente a "
+           f"{other} ({desc(other, b)}).")
+    if o2 == "ECOTOX" and g["spearman_lcc"] > 0 and g["degenerate"]:
+        s_gwp, p_gwp = _dominant(R, "GWP")
+        why = (f" El {p_gwp:.0f} % del GWP del compromiso procede del tratamiento de efluentes, que también cuesta: "
+               f"tratar más DQO sube a la vez el LCC y el GWP y baja la ecotoxicidad." if s_gwp == "effluent_treatment"
+               else f" La etapa con más GWP en el compromiso es «{catalog.STAGE_LABELS_ES[s_gwp].lower()}» "
+                    f"({p_gwp:.0f} %).")
+        txt += (" El GWP está alineado con el LCC: los diseños más baratos son también los de menor GWP y su frente "
+                "de Pareto es degenerado." + why + " La ecotoxicidad, en cambio, entra en conflicto con el costo y "
+                "define un intercambio real. El GWP se informa igualmente en el compromiso y en el Monte Carlo.")
+    elif o2 == "GWP" and g["degenerate"]:
+        txt += (" Con estos datos el GWP casi no entra en conflicto con el LCC y el compromiso TOPSIS no representa "
+                "un intercambio real; la ecotoxicidad sería un segundo objetivo más informativo.")
+    return [txt]
 
 
 def _bound_text(R):

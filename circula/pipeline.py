@@ -516,6 +516,31 @@ def degeneracy(F, rho_min_pts=5, rel_tol=0.02, F_space=None):
             "range_rel_f2": rng_rel[1], "spearman_f1_f2": rho}
 
 
+def objective_conflict(R_space, keys=("GWP", "ECOTOX")):
+    """Conflicto de cada candidato a segundo objetivo con el LCC en una muestra de diseños factibles.
+
+    Para cada clave: ρ de Spearman con el LCC en la muestra y ``degeneracy`` del conjunto no dominado
+    (LCC, clave) de esa misma muestra. ρ > 0 y un frente degenerado indican que el candidato está alineado
+    con el costo y no aporta un intercambio que optimizar."""
+    lcc = np.asarray(R_space["LCC"], float)
+    out = {}
+    if len(lcc) < 3:
+        return out
+    for k in keys:
+        F = np.column_stack([lcc, np.asarray(R_space[k], float)])
+        o = np.lexsort((F[:, 1], F[:, 0]))
+        best, idx = np.inf, []
+        for i in o:
+            if F[i, 1] < best:
+                best = F[i, 1]
+                idx.append(i)
+        d = degeneracy(F[idx], F_space=F)
+        out[k] = {"spearman_lcc": d["spearman_f1_f2"], "n_nondominated": d["n_distinct"],
+                  "range_rel_lcc": d["range_rel_f1"], "range_rel_obj": d["range_rel_f2"],
+                  "degenerate": d["degenerate"], "n_samples": int(len(lcc))}
+    return out
+
+
 def monte_carlo_at(cfg, p, xc, obj2):
     """Monte Carlo (triangulares) en el punto de decisión `xc` y sensibilidad de Spearman. Determinista:
     la semilla es optimization.seed + 1 (PCG64 de numpy, independiente de la plataforma)."""
@@ -924,7 +949,9 @@ class Session:
         # muestra uniforme del espacio de decisión (semilla derivada) para medir el conflicto entre objetivos
         Xs = lo + (hi - lo) * np.random.default_rng(seed + 1).random((2000, len(lo)))
         feas = cons(Xs) <= 0
-        deg = degeneracy(Ff, F_space=func(Xs[feas]) if feas.sum() > 2 else None)
+        R_space = model.evaluate(Xs[feas], p) if feas.sum() > 2 else None
+        deg = degeneracy(Ff, F_space=np.column_stack([R_space["LCC"], R_space[obj2]]) if R_space is not None else None)
+        obj_conf = objective_conflict(R_space) if R_space is not None else {}
         deg["n_space_samples"] = int(feas.sum())
         deg["fixed_point"] = bool(np.all(hi == lo))
         if deg["fixed_point"]:
@@ -1017,7 +1044,7 @@ class Session:
             "mc": {"n": n_mc, "stats": mc_stats, "unc_names": unc_names, "pm": pm, "infeasible_frac": infeas_frac,
                    "n_used": mcr["n_used"], "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
-            "active_bounds": abnd, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
+            "active_bounds": abnd, "objective_conflict": obj_conf, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
             "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2), "routes": routes,
             "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
@@ -1159,7 +1186,7 @@ class Session:
             "compromise": {"x": R["comp"]["x"], "out": R["comp"]["out"], "stage_FU": R["comp"]["stage_FU"],
                            "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"],
                            "flows": R["comp"]["flows"]},
-            "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"], "bound_effects": R.get("bound_effects"),
+            "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"], "objective_conflict": R.get("objective_conflict"), "bound_effects": R.get("bound_effects"),
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
                             "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},
