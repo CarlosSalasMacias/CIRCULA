@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Ubicación de la planta y etiquetas de los campos (0.3.0).** El primer apartado pasa a «Residuo y ubicación», con un selector de país o región: Ecuador continental, las tres islas de Galápagos con red propia, México, Colombia, Perú, Chile, España, otro país de la UE, Arabia Saudí u otro con valores genéricos. Al elegirlo se cargan su red eléctrica y los precios locales que tengan fuente; por ahora ninguno, a la espera de los documentos oficiales. El país se añade a la localidad en el Resumen y en la Introducción del borrador. Cada campo lleva una etiqueta: catálogo verificado (verde), dato local o del catálogo por revisar (naranja), dato de su proyecto por completar (rojo), editado o completado por usted (azul) y modelo (gris). Un recuadro arriba del formulario lista los datos de proyecto que faltan, con enlaces, y cada grupo cerrado muestra cuántos quedan por completar o revisar. Los casos de validación cargan su país.
+
 ## 0.2.0 - 2026-12-02
 
 - **Versión 0.2.0.** Reúne todo lo de abajo: calibración, tres casos de validación, catálogo con fuentes primarias (lotes 1-15) y el nuevo borrador del manuscrito.

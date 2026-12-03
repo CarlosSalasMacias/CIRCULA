@@ -1,12 +1,21 @@
 // CIRCULA — interfaz (hilo principal). El trabajo pesado ocurre en js/worker.js.
 // El formulario se construye desde catalog().groups / catalog().fields: no hay campos del modelo codificados aquí.
 const $ = (id) => document.getElementById(id);
-const worker = new Worker(new URL("./worker.js?v=0.2.0", import.meta.url), { type: "module" });
+const worker = new Worker(new URL("./worker.js?v=0.3.0", import.meta.url), { type: "module" });
 const OVR = "feedstock.overrides.", GOVR = "lca.grid_overrides.";
 const LS_KEY = "circula.cfg.v1";
 const state = { catalog: null, fields: [], extra: {}, ready: false, busy: false, validation: null,
   hasResults: false, figUrls: [], vtimer: null, stimer: null,
-  caseId: null, caseModified: false, caseFlag: false, snapshot: null };
+  caseId: null, caseModified: false, caseFlag: false, snapshot: null, touched: new Set() };
+// campos de proyecto que el usuario ya revisó (aunque deje el valor por defecto): solo en este navegador
+const LS_TOUCHED = "circula.touched.v1";
+try { state.touched = new Set(JSON.parse(localStorage.getItem(LS_TOUCHED) || "[]")); } catch (_) { /* sin almacenamiento */ }
+function touch(key) {
+  const f = fieldByKey(key);
+  if (!f || f.kind !== "project" || state.touched.has(key)) return;
+  state.touched.add(key);
+  try { localStorage.setItem(LS_TOUCHED, JSON.stringify([...state.touched])); } catch (_) { /* sin almacenamiento */ }
+}
 
 // ------------------------------------------------------------------ utilidades
 function toast(msg, ms = 6000) {
@@ -75,7 +84,7 @@ function buildField(f) {
   const wrap = document.createElement("div");
   wrap.className = "field" + (f.type === "bool" ? " chk" : "");
   wrap.dataset.key = f.key;
-  const unit = f.unit ? ` <span class="unit">(${esc(f.unit)})</span>` : "";
+  const unit = (f.unit ? ` <span class="unit">(${esc(f.unit)})</span>` : "") + ` <span class="ktag"></span>`;
   const help = `<span class="help">${esc(f.help || "")}${f.source ? ` <i>Fuente: ${esc(f.source)}</i>` : ""}</span>`;
   const attrs = (extra = "") => `data-key="${esc(f.key)}" ${f.min != null ? `min="${f.min}"` : ""} ${f.max != null ? `max="${f.max}"` : ""} ${f.step != null ? `step="${f.step}"` : 'step="any"'} ${extra}`;
   let ctl = "";
@@ -152,9 +161,12 @@ function applyCfg(cfg) {
   const cat = state.catalog;
   state.extra = clone(cfg || {});
   const id = getPath(cfg, "feedstock.id") ?? getPath(cat.defaults || {}, "feedstock.id");
-  const gid = getPath(cfg, "lca.grid") ?? getPath(cat.defaults || {}, "lca.grid");
+  const loc = (cat.locations || {})[getPath(cfg, "location") || ""] || null;
+  const gid = getPath(cfg, "lca.grid") ?? (loc && loc.grid) ?? getPath(cat.defaults || {}, "lca.grid");
   for (const f of state.fields) {
     let v = getPath(cfg, f.key);
+    if (v === undefined && f.key === "lca.grid") v = gid;
+    if (v === undefined && locPrice(loc, f)) v = locPrice(loc, f).value;
     if (v === undefined && f.key.startsWith(OVR) && cat.feedstocks[id]) v = cat.feedstocks[id].props[f.key.slice(OVR.length)];
     if (v === undefined && f.key.startsWith(GOVR) && cat.grids[gid]) v = cat.grids[gid].props[f.key.slice(GOVR.length)];
     setFieldValue(f, v !== undefined ? v : defaultOf(f));
@@ -162,9 +174,9 @@ function applyCfg(cfg) {
   markEdited();
 }
 
-function fillOverrides(id) {
+function fillOverrides(id, gridOnly = false) {
   const cat = state.catalog;
-  const fs = cat.feedstocks[id];
+  const fs = gridOnly ? null : cat.feedstocks[id];
   const gp = cat.grids[getPath(collectCfg(), "lca.grid")];
   for (const f of state.fields) {
     if (f.key.startsWith(OVR) && fs) setFieldValue(f, fs.props[f.key.slice(OVR.length)]);
@@ -172,19 +184,111 @@ function fillOverrides(id) {
   }
 }
 
+// ------------------------------------------------------------------ ubicación y etiquetas de los campos
+const fieldByKey = (k) => state.fields.find((f) => f.key === k);
+const valOf = (k) => { const f = fieldByKey(k); return f ? readFieldValue(f) : undefined; };
+const curLoc = () => (state.catalog.locations || {})[valOf("location") || ""] || null;
+const locPrice = (loc, f) => (loc && f.param && loc.prices ? loc.prices[f.param] : null) || null;
+function same(a, b) {
+  const nul = (x) => x === undefined || x === null || x === "";
+  if (nul(a) && nul(b)) return true;
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+// valor que el programa pondría solo (caso, residuo, red, ubicación o valor por defecto)
+function refValue(f) {
+  if (state.caseId && state.snapshot) return state.snapshot[f.key];
+  const cat = state.catalog, loc = curLoc();
+  if (f.key.startsWith(OVR)) { const fs = cat.feedstocks[valOf("feedstock.id")]; return fs ? fs.props[f.key.slice(OVR.length)] : undefined; }
+  if (f.key.startsWith(GOVR)) { const g = cat.grids[valOf("lca.grid")]; return g ? g.props[f.key.slice(GOVR.length)] : undefined; }
+  if (f.key === "lca.grid" && loc && loc.grid) return loc.grid;
+  const lp = locPrice(loc, f);
+  return lp ? lp.value : defaultOf(f);
+}
+const TAGS = { ok: "Catálogo verificado", local: "Dato local: revise", todo: "Complete: dato de su proyecto",
+  edited: "Editado por usted", model: "Modelo", case: "Del caso de validación" };
+function tagFor(f, edited) {
+  const cat = state.catalog, v = readFieldValue(f);
+  if (f.kind === "project" && !state.caseId && (edited || state.touched.has(f.key))) return ["edited", "Completado por usted"];
+  if (edited) return ["edited", TAGS.edited];
+  if (state.caseId) return f.kind === "model" ? ["model", TAGS.model] : ["case", TAGS.case];
+  if (f.kind === "project") return ["req", TAGS.todo];
+  if (f.kind === "feedstock") {
+    const fs = cat.feedstocks[valOf("feedstock.id")], prop = f.key.slice(OVR.length);
+    if (prop === "HHV_MJ_kg" && (v === undefined || v === null)) return ["local", "Estimado con Channiwala y Parikh: revise"];
+    const ok = fs && (fs.verified || (fs.verified_props || []).includes(prop));
+    return ok ? ["ok", TAGS.ok] : ["local", "Catálogo sin verificar: revise"];
+  }
+  if (f.kind === "local") {
+    const loc = curLoc(), gid = valOf("lca.grid"), gv = (cat.grid_verified_props || {})[gid] || [];
+    if (f.key === "lca.grid") return loc && loc.grid === v && gv.length ? ["ok", "Red del país elegido"] : ["local", TAGS.local];
+    if (f.key.startsWith(GOVR)) return (cat.grids[gid] || {}).verified || gv.includes(f.key.slice(GOVR.length)) ? ["ok", TAGS.ok] : ["local", TAGS.local];
+    const lp = locPrice(loc, f);
+    return lp && lp.verified && same(v, lp.value) ? ["ok", TAGS.ok] : ["local", TAGS.local];
+  }
+  return ["model", TAGS.model];
+}
+function renderTodo() {
+  const box = $("todo");
+  if (!box) return;
+  if (state.caseId) {
+    box.innerHTML = `<b>Caso de validación cargado:</b> los datos vienen del artículo. Para su estudio, elija «Ninguno (configuración propia)».`;
+    box.className = "todo case"; return;
+  }
+  const pend = state.fields.filter((f) => f.kind === "project" && document.querySelector(`.field[data-key="${CSS.escape(f.key)}"] .ktag.req`));
+  const nLocal = document.querySelectorAll("#form .field .ktag.local").length;
+  box.className = "todo" + (pend.length ? "" : " done");
+  box.innerHTML = (pend.length
+    ? `<b>Le faltan ${pend.length} datos de su proyecto:</b> ` + pend.map((f) => `<a href="#" data-goto="${esc(f.key)}">${esc(f.label)}</a>`).join(" · ")
+    : `<b>Datos de su proyecto completos.</b>`) +
+    (nLocal ? `<br><span class="hint">${nLocal} valores locales o del catálogo sin fuente verificada para su país: revíselos (etiqueta naranja).</span>` : "") +
+    `<div class="legend">${[["ok", "ok"], ["local", "local"], ["req", "todo"], ["edited", "edited"], ["model", "model"]].map(([c, k]) => `<span class="ktag ${c}">${TAGS[k]}</span>`).join(" ")}</div>`;
+  for (const det of document.querySelectorAll("#form details.group")) {   // recuento visible con el grupo cerrado
+    let sum = det.querySelector("summary .gcount");
+    if (!sum) { sum = document.createElement("span"); sum.className = "gcount"; det.querySelector("summary").appendChild(sum); }
+    const nr = det.querySelectorAll(".field .ktag.req").length, nl = det.querySelectorAll(".field .ktag.local").length;
+    sum.innerHTML = (nr ? ` <span class="ktag req">${nr} por completar</span>` : "") + (nl ? ` <span class="ktag local">${nl} por revisar</span>` : "");
+  }
+  box.querySelectorAll("a[data-goto]").forEach((a) => a.onclick = (ev) => {
+    ev.preventDefault();
+    const el = document.querySelector(`.field[data-key="${CSS.escape(a.dataset.goto)}"]`);
+    if (!el) return;
+    const det = el.closest("details"); if (det) det.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const inp = el.querySelector("input, select"); if (inp) inp.focus();
+  });
+}
+function applyLocation(lid) {
+  const loc = (state.catalog.locations || {})[lid];
+  if (!loc) return;
+  if (loc.grid) setFieldValue(fieldByKey("lca.grid"), loc.grid);
+  fillOverrides(valOf("feedstock.id"), true);
+  const n = [];
+  for (const f of state.fields) if (f.kind === "local" && f.param) {
+    const lp = locPrice(loc, f);
+    setFieldValue(f, lp ? lp.value : defaultOf(f));
+    if (lp) n.push(f.label);
+  }
+  toast(`Ubicación «${loc.name}»: red eléctrica cargada` + (n.length ? ` y ${n.length} precios locales con fuente.` :
+    ". Aún no hay precios locales con fuente para este país: revise los marcados en naranja."), 8000);
+}
+
 function markEdited() {
-  const d = state.catalog.defaults || {};
   for (const f of state.fields) {
     const el = document.querySelector(`.field[data-key="${CSS.escape(f.key)}"]`);
     if (!el) continue;
     const v = readFieldValue(f);
-    const dv = state.caseId && state.snapshot ? state.snapshot[f.key] : defaultOf(f);
-    el.classList.toggle("edited", dv !== undefined && dv !== null && JSON.stringify(v) !== JSON.stringify(dv));
+    const edited = !same(v, refValue(f)) && !(f.kind === "feedstock" && v === undefined);
+    el.classList.toggle("edited", edited);
+    const [cls, txt] = tagFor(f, edited);
+    const tg = el.querySelector(".ktag");
+    if (tg) { tg.className = `ktag ${cls}`; tg.textContent = txt; }
     const bad = f.type !== "range" && f.type === "number" && v !== undefined &&
       ((f.min != null && v < f.min) || (f.max != null && v > f.max));
     const badR = f.type === "range" && Array.isArray(v) && (v[0] > v[1] || (f.min != null && v[0] < f.min) || (f.max != null && v[1] > f.max));
     el.classList.toggle("bad", !!(bad || badR));
   }
+  renderTodo();
 }
 
 // ------------------------------------------------------------------ casos de validación
@@ -295,7 +399,9 @@ function restoreCfg(cfg) {
 function onFieldInput(ev) {
   const key = ev.target.dataset && ev.target.dataset.key;
   if (key === "feedstock.id" && ev.type === "change") fillOverrides(ev.target.value);
-  if (key === "lca.grid" && ev.type === "change") fillOverrides(getPath(collectCfg(), "feedstock.id"));
+  if (key === "lca.grid" && ev.type === "change") fillOverrides(getPath(collectCfg(), "feedstock.id"), true);
+  if (key === "location" && ev.type === "change") applyLocation(ev.target.value);
+  if (key && ev.type === "change" && !(key === "location" && !ev.target.value)) touch(key);
   refreshCaseModified();
   markEdited();
   state.validation = null;
@@ -463,6 +569,8 @@ $("b-run").onclick = () => {
 $("b-docx").onclick = () => { setBusy(true); worker.postMessage({ cmd: "docx" }); };
 $("b-zip").onclick = () => { setBusy(true); worker.postMessage({ cmd: "zip" }); };
 $("b-defaults").onclick = () => {
+  state.touched = new Set();
+  try { localStorage.removeItem(LS_TOUCHED); } catch (_) { /* sin almacenamiento */ }
   restoreCfg({});
   state.validation = null; saveLocal(); requestValidate(false);
   toast("Valores por defecto restablecidos.");

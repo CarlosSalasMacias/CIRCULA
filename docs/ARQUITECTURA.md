@@ -103,10 +103,14 @@ CIRCULA/
                            "C_pct": 0, "H_pct": 0, "O_pct": 0, "N_pct": 0, "S_pct": 0,
                            "HHV_MJ_kg": null, "bulk_density_kg_m3": 0}, "source": "Phyllis2 #..."}},
   "grids": {"EC": {"name": "Ecuador", "props": {"GWP_kgCO2eq_kWh": 0}, "source": "..."}},
+  "grid_verified_props": {"EC": ["GWP_kgCO2eq_kWh"]},
+  "locations": {"EC": {"name": "Ecuador continental", "country": "Ecuador", "grid": "EC",
+                       "prices": {"electricity_USD_kWh": {"value": 0, "source": "...", "verified": true}}}},
   "groups": [{"key": "process", "label": "Parámetros de proceso"}, "..."],
   "fields": [{"key": "process.bounds.T_htc_C", "group": "process", "label": "Temperatura HTC",
               "unit": "°C", "type": "range|number|select|bool|text", "default": [180, 250],
-              "min": 150, "max": 270, "step": 1, "options": null, "help": "...", "source": "..."}],
+              "min": 150, "max": 270, "step": 1, "options": null, "help": "...", "source": "...",
+              "kind": "feedstock|local|project|model", "param": "nombre en PARAMS (solo si lo es)"}],
   "defaults": {"...config completa...": null}
 }
 ```
@@ -114,6 +118,17 @@ CIRCULA/
 `key` usa puntos para indicar la ruta dentro de la configuración. `type: "range"` es un par `[mín, máx]`
 (límites de una variable de decisión). Los campos del residuo (`feedstock.overrides.*`) se rellenan con
 `feedstocks[id].props` al elegir el residuo y quedan editables.
+
+`location` (país o región de la planta) es una clave de primer nivel de la configuración. Al elegirla, la interfaz
+pone la red de `locations[id].grid` y los precios de `locations[id].prices`; `pipeline.merge_config` hace lo mismo
+con los que la configuración no fija, de modo que un `config.json` sin precios da el mismo resultado en el navegador
+y en la línea de comandos. `catalog.param_origin` devuelve la fuente y el estado del precio local cuando el valor
+coincide con él (Tabla 2 del borrador y lista de valores sin verificar).
+
+`kind` decide la etiqueta del campo en la interfaz: `feedstock` (verde si la propiedad está en `verified_props` del
+residuo, naranja si no), `local` (verde si la red o el precio del país tiene fuente verificada, naranja si es un valor
+genérico), `project` (rojo «Complete» hasta que el usuario lo cambia o lo confirma), `model` (gris). Un valor distinto
+del que el programa pondría solo se marca en azul, «Editado por usted».
 
 Resumen devuelto por `run()`:
 

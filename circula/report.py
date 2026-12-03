@@ -246,8 +246,10 @@ def make_tables(R):
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
     for k, pr in catalog.PARAMS.items():
         if k not in skip:
+            src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
+                                           cfg.get("location"))
             rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])), pr["unit"],
-                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), pr["source"]), _smark(pr["status"])])
+                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)])
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
@@ -703,8 +705,11 @@ def _res(R, de=False):
 
 
 def _place(R):
-    loc = (R["cfg"].get("meta") or {}).get("location") or ""
-    return f" en {loc}" if loc else ""
+    town = (R["cfg"].get("meta") or {}).get("location") or ""
+    country = (catalog.LOCATIONS.get(R["cfg"].get("location") or "") or {}).get("country") or ""
+    if country and country.split(",")[0].lower() not in town.lower():
+        town = f"{town}, {country}" if town else country
+    return f" en {town}" if town else ""
 
 
 def _comparators(R):
