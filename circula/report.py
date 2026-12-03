@@ -373,16 +373,56 @@ TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was 
 
 
 _CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC)"
-                   r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?,? \(?(?:19|20)\d\d[a-z]?\)?)")
+                   r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?(?:, | \()(?:19|20)\d\d[a-z]?\)?)")
+
+
+def _table_references(R, tables, known):
+    """Entradas de Referencias para las citas cortas de las Tablas 1 y 2 que no están en ``known``: autor-año y los
+    datos de publicación (revista, DOI o título) que trae la fuente del catálogo; si ninguna aparición los trae, la
+    entrada queda marcada como pendiente."""
+    full = list(tables["table1_feedstock_process"].get("sources_full", []))
+    full += list(tables["table2_key_parameters"].get("sources_full", []))
+    full.append(R["feedstock"]["source"])
+    known_txt = "\n".join(known)
+    best, order = {}, []
+    for text in map(str, full):
+        for m in _CITE.finditer(text):
+            if text[max(0, m.start() - 2):m.start()] == ", ":    # cola de una lista de autores
+                continue
+            c = m.group(1)
+            au = re.split(r"[ ,(]", c)[0]
+            yr = re.search(r"(?:19|20)\d\d[a-z]?", c).group(0)
+            key = (au, yr)
+            if re.search(rf"(?:^|\n){re.escape(au)}[^\n]*?\({yr}", known_txt):
+                continue
+            frag = re.split(r";| Tabla| Table| Cuadro| Ec\.| Fig\.| p\. \d|: | \(pp?\.| — ", text[m.end():m.end() + 240])[0]
+            d = re.search(r"doi:\s*\S+?(?=[),;]?(?:\s|$))", frag)
+            if d:
+                frag = frag[:d.end()]
+            titled = frag.startswith(". ")
+            frag = frag.strip(" ,.)")
+            name = re.sub(r",? \(?((?:19|20)\d\d[a-z]?)\)?$", r" (\1)", c).replace(" y ", " and ")
+            ok = titled or bool(re.search(r"doi|\d+[:(]\d|\d+, \d+[–-]\d+|\d+, \d{4,}", frag)) or (
+                len(frag) >= 6 and frag[:1].isupper())
+            if key not in best:
+                order.append(key)
+                best[key] = None
+            if ok and best[key] is None:
+                best[key] = f"{name}. {frag}."
+            elif best[key] is None:
+                best.setdefault(("_name",) + key, name)
+    return [best[k] or f"{best[('_name',) + k]}. [datos de publicación por completar]" for k in order]
 
 
 def _short_src(text):
     """Fuente abreviada para la Tabla 2: las citas autor-año que contiene, o el texto recortado."""
     t = str(text)
-    if t.startswith(USER) or t.startswith("CIRCULA assumption"):
+    if t.startswith(USER) or t.startswith("CIRCULA assumption") or (len(t) <= 70 and "doi" not in t.lower()):
         return t
     cites = []
     for m in _CITE.finditer(t):
+        if t[max(0, m.start() - 2):m.start()] == ", ":        # cola de una lista de autores
+            continue
         c = m.group(1).replace("(", "").replace(")", "").replace(",", "").replace(" y ", " and ")
         c = re.sub(r" ((?:19|20)\d\d[a-z]?)$", r" (\1)", c)
         if c not in cites:
@@ -471,7 +511,12 @@ def make_tables(R):
         ["Electricity grid", R["grid"]["name"], "-", _src(R, "lca.grid", R["grid"]["source"])],
     ]
     T["table1_feedstock_process"] = {"title": "Table 1. Feedstock characterization and process parameters",
-                                     "columns": ["Parameter", "Value", "Unit", "Source"], "rows": rows}
+                                     "columns": ["Parameter", "Value", "Unit", "Source"],
+                                     "rows": [r[:3] + [_short_src(r[3])] for r in rows],
+                                     "sources_full": [r[3] for r in rows],
+                                     "note": "Sources are given as short citations; full references are listed in "
+                                             "the References section and the detailed provenance (tables, pages and "
+                                             "conversions) in Table S1 (Supplementary Material)."}
     # ---------------- Table 2
     rows = []
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
@@ -519,17 +564,18 @@ def make_tables(R):
     local = [k for k in catalog.LOCAL_PARAMS + catalog.PROJECT_PARAMS if k not in skip]
     keys = sorted(top, key=lambda k: -max(abs(sens.loc[k, "LCC"]), abs(sens.loc[k, o2]))) + \
         [k for k in local if k not in top]
-    rows = []
+    rows, full2 = [], []
     for k in keys:
         pr = catalog.PARAMS[k]
         src, st = catalog.param_origin(k, p[k], cfg.get("location"))
         rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
-        rows.append([pr["label_en"], n(p[k]), pr["unit"], _short_src(_src(R, catalog.CONFIG_PATHS.get(
-            k, f"params.{k}"), src)), _smark(st), rho("LCC"), rho(o2)])
+        full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src))
+        rows.append([pr["label_en"], n(p[k]), pr["unit"], _short_src(full2[-1]), _smark(st), rho("LCC"), rho(o2)])
     T["table2_key_parameters"] = {
         "title": f"Table 2. Most influential parameters at the TOPSIS compromise (six largest |ρ| for LCC and for "
                  f"{o2}) and local price parameters",
         "columns": ["Parameter", "Value", "Unit", "Source", "Source status", "ρ LCC", f"ρ {o2}"], "rows": rows,
+        "sources_full": full2,
         "note": "ρ: Spearman rank correlation with each objective in the Monte Carlo analysis; – : not varied. "
                 "Detailed sources and the complete parameter list are given in Table S1 (Supplementary Material). "
                 + TABLE2_NOTE}
@@ -583,10 +629,7 @@ def make_tables(R):
             "rows": [[en.get(r["label"], r["label"]), n(r["feed_dry_kg_h"]), n(r["feed_wet_kg_h"]), n(r["operating_h_y"]),
                       n(r["t_y"]), n(r["LCC"]),
                       n(r["GWP"])] + ([n(r[o2k])] if o2k != "GWP" else []) for r in (R.get("scale") or [])],
-            "note": "Plant data not supplied by the user are case-study assumptions (hypothetical reference plant): "
-                    + "; ".join(f"{_FEED_LABEL_EN['dry'] if k == 'feed_kg_h' else catalog.PARAMS[k]['label_en']} = {_nv(v)} {u}"
-                              for k, _, v, u, a, _ in assumption_rows(R) if a)
-                    + "."
+            "note": "Base-case plant data are the case-study assumptions of Methods 2.1."
                     if any(r[4] for r in assumption_rows(R)) else None}
     # ---------------- Table 6: HTC + gasificación frente a gasificación directa
     rt = R.get("routes")
@@ -618,9 +661,7 @@ def make_tables(R):
             "note": f"Paired Monte Carlo with common random numbers: intervals and P use the {rt['n_paired']} simulations "
                     f"feasible in both routes (of {R['mc']['n']}). Crossover: feedstock moisture at which both routes give "
                     "the same value (same dry composition and dry-solids throughput; HTC at the compromise decision "
-                    "variables, not re-optimized), with its Monte Carlo 95% interval in brackets. The direct route "
-                    "dries all feedstock moisture thermally (no mechanical pre-dewatering), a conservative assumption "
-                    "for wet feedstocks."}
+                    "variables, not re-optimized), with its Monte Carlo 95% interval in brackets."}
     # ---------------- Table 7: crédito por el vapor exportado (expansión del sistema)
     stm = R.get("steam")
     if stm:
@@ -633,8 +674,7 @@ def make_tables(R):
             "rows": [[rname[r["route"]], "Yes" if r["credit"] else "No", n(r["Q_exp_MJ_FU"])] + [n(r[k]) for k in sk]
                      for r in stm["rows"]],
             "note": "With credit, the exported steam displaces natural gas burnt in a boiler (boiler efficiency η_ng, "
-                    "natural-gas price and natural-gas impact factors of the base case); this assumes a nearby steam "
-                    "user. Base case: "
+                    "natural-gas price and natural-gas impact factors of the base case). Base case: "
                     + ("with credit." if stm["base_credit"] else "without credit.")}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
@@ -733,21 +773,27 @@ def _methods(R):
     heat = {"electricity": "electricidad (η = %s)" % n(p["eta_el"]),
             "natural_gas": "gas natural (η = %s)" % n(p["eta_ng"])}[p["external_heat_source"]]
     sec = []
+    cs = not R["cfg"].get("case_id") and any(r[4] for r in assumption_rows(R))  # los supuestos dan caudal, horas y distancia
     sec.append(("2.1 Unidad funcional y límites del sistema", [
         f"La unidad funcional es {fu_es} y todos los resultados, que incluyen el costo del ciclo de vida, los impactos y los objetivos, se "
         f"expresan por esa unidad (ISO 14040:2006; ISO 14044:2006). El sistema se analiza de la cuna a la puerta de "
-        f"la planta e incluye: el transporte del residuo, que cubre {n(p['transport_km'])} km en línea recta, convertidos en distancia por carretera con una tortuosidad "
+        f"la planta e incluye: el transporte del residuo"
+        + ("" if cs else f", que cubre {n(p['transport_km'])} km en línea recta,")
+        + f" convertido en distancia por carretera con una tortuosidad "
         f"τ = {n(p['tortuosity'])}{' e ida y vuelta para el costo' if p['transport_roundtrip'] else ', solo de ida'}; la carbonización "
         f"hidrotermal (HTC) con integración térmica; la separación sólido-líquido y el secado del hidrochar; su "
         f"gasificación con quemador y caldera de vapor; el tratamiento de la purga acuosa; y la disposición de las "
-        f"cenizas, con transporte de {n(p['ash_km'])} km. Durante {_nv(p['operating_h_y'])} h/año, la planta procesa " + _feed_text(p) + f". El CO₂ biogénico se informa, pero no se suma al "
+        f"cenizas, con transporte de {n(p['ash_km'])} km."
+        + ("" if cs else f" Durante {_nv(p['operating_h_y'])} h/año, la planta procesa " + _feed_text(p) + ".")
+        + f" El CO₂ biogénico se informa, pero no se suma al "
         f"calentamiento global. Quedan fuera la construcción de la planta y los "
         f"reactivos del tratamiento de efluentes, de los que solo se considera el costo. Las ecuaciones del modelo se "
         f"resumen en la Tabla S2 del material suplementario, que indica para cada una si procede de la literatura, si "
         f"es una adaptación o si es una forma funcional propia de CIRCULA y, en ese caso, en qué literatura se basa."]
         + ([] if R["cfg"].get("case_id") else [_case_study_text(R)])))
     sec.append(("2.2 Caracterización del residuo", [
-        f"El residuo es «{fs['name']}»; fuente: {_clean_src(fs['source'])}. La humedad se expresa en base húmeda y las demás "
+        f"El residuo es «{fs['name']}»; sus propiedades (Table 1) proceden de {_and_list(_short_src(_clean_src(fs['source'])).split('; '))}, "
+        f"y su procedencia detallada se da en el material suplementario. La humedad se expresa en base húmeda y las demás "
         f"propiedades en base seca. Cuando no hay calorimetría, el poder calorífico superior se estima con la "
         f"correlación de Channiwala y Parikh (2002): HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − "
         f"0.0211 A, con porcentajes en base seca. Aquí el HHV usado es {n(fs['HHV_used_MJ_kg'])} MJ/kg, "
@@ -761,7 +807,7 @@ def _methods(R):
         f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
         f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "
         f"d₂ = {n(p['d2'])}); d₁ se calibró con los datos de densificación energética de Urbanowska et al. (2020) y "
-        f"Mendecka et al. (2020) mediante validación cruzada (descrita en la documentación de CIRCULA); el rendimiento energético es EY = Y_daf · ED y el validador exige EY < 1. Las "
+        f"Mendecka et al. (2020) mediante validación cruzada (descrita en la documentación de CIRCULA); el rendimiento energético es EY = Y_daf · ED. Las "
         f"retenciones en el hidrochar son fracciones del elemento alimentado (C_char = min({n(p['C_char_max'])}, "
         f"C_daf·ED); H_char = {n(p['H_char_factor'])}·H_daf; N retenido = {n(p['n_ret'])}; S retenido = "
         f"{n(p['s_ret'])}); el gas HTC es CO₂ y el resto de cada elemento va a los orgánicos disueltos, cuya "
@@ -769,7 +815,7 @@ def _methods(R):
         f"con estequiometría CcHhOoNn y N como NH₃, y su HHV (Channiwala y Parikh, 2002). Una "
         f"fracción {n(p['a_ret'])} de las cenizas queda en el hidrochar. La energía de los orgánicos disueltos se "
         f"obtiene por diferencia (E_residuo + ΔH_r = E_hidrochar + E_líquido, con ΔH_r = {n(p['dH_r_MJ_kg'])} "
-        f"MJ/kg daf) y su HHV implícito debe estar entre 5 y 30 MJ/kg. La fracción r·k_acc (k_acc = {n(p['k_acc'])}) "
+        f"MJ/kg daf). La fracción r·k_acc (k_acc = {n(p['k_acc'])}) "
         f"de los orgánicos disueltos se reabsorbe en el hidrochar al recircular el agua. La presión es "
         f"p = {n(p['p_margin'])} · p_sat(T), con p_sat según la formulación IAPWS de Wagner y Pruß (2002)."]))
     sec.append(("2.4 Energía e integración térmica", [
@@ -799,12 +845,12 @@ def _methods(R):
         f"kg/TJ, y PM2.5 = {n(p['ef_PM_kg_GJ'])} kg/GJ y CO = {n(p['ef_CO_kg_GJ'])} kg/GJ según U.S. EPA (2003) para caldera de madera."]))
     sec.append(("2.6 Efluente líquido", [
         f"El agua de proceso es W = R_w · m_ds. Una fracción r se recircula; el agua de reposición es el agua del "
-        f"circuito menos el agua recirculada y la humedad del residuo. La carga orgánica de la purga es "
-        f"L · m_daf · (1 − r · k_acc) con DQO teórica de {n(R['comp']['streams']['COD_gen_kg_h'] / max(R['comp']['streams']['DOC_kg_h'], 1e-12), 3)} kg O₂/kg en el compromiso, calculada por estequiometría de la composición del líquido. Las cenizas disueltas se disponen como lodo del tratamiento. La eficiencia de tratamiento η_tr, "
+        f"circuito menos el agua recirculada y la humedad del residuo. La DQO afluente es "
+        f"DQO_gen = DQO_th · L · m_daf · (1 − r · k_acc), con DQO teórica DQO_th de {n(R['comp']['streams']['COD_gen_kg_h'] / max(R['comp']['streams']['DOC_kg_h'], 1e-12), 3)} kg O₂/kg en el compromiso, calculada por estequiometría de la composición del líquido. Las cenizas disueltas se disponen como lodo del tratamiento. La eficiencia de tratamiento η_tr, "
         f"por ultrafiltración y oxidación, es la sexta variable de decisión. La electricidad y los reactivos por kg de "
         f"DQO afluente crecen como f(η) = ln[1/(1 − η)]/ln[1/(1 − {n(p['eta_tr_ref'])})], de modo que a "
         f"η = {n(p['eta_tr_ref'])} equivalen a {n(p['e_tr_kWh_kgCOD'])} kWh y {n(p['reagent_USD_kgCOD'])} USD por kg "
-        f"de DQO eliminada. Explícitamente: la DQO afluente es DQO_gen = DQO_th · L · m_daf · (1 − r · k_acc), la "
+        f"de DQO eliminada. La DQO "
         f"eliminada es η · DQO_gen y la base de electricidad y reactivos es DQO_eq = η_ref · f(η) · DQO_gen, con "
         f"W_tr = e_tr · DQO_eq y costo de reactivos = c_r · DQO_eq; en η = η_ref, DQO_eq coincide con la DQO eliminada. "
         f"Un valor η = 0 significa efluente sin tratar: sin electricidad, reactivos ni planta. El CAPEX de la planta escala además con f(η)^{n(p['capex_exp'])}. La electricidad de referencia es una cota "
@@ -865,7 +911,7 @@ def _methods(R):
         f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías; los factores de emisión de primer plano varían "
-        f"±30 % en CH₄, N₂O, PM2.5 y CO y ±10 % en f_NOx, y los de la red ±15 %. La sensibilidad global es el coeficiente de correlación de rangos de "
+        f"±30 % en CH₄, N₂O, PM2.5 y CO y ±10 % en f_NOx. La sensibilidad global es el coeficiente de correlación de rangos de "
         f"Spearman (1904) entre cada parámetro y los dos objetivos."]))
     sec.append(("2.11 Validación física", [
         "El caso base, situado en el punto medio de los rangos, todo el frente de Pareto y el compromiso pasan por un validador "
@@ -984,9 +1030,18 @@ def _case_study_text(R):
         return ("Los datos de planta (caudal, horas de operación, distancia de acopio, precio del residuo y personal) "
                 "son del proyecto evaluado. Su efecto en los resultados se explora con escenarios de caudal y de horas "
                 "de operación en el diseño de compromiso (sección 3.7; Table 5).")
+    def one(k, lab, v, u, j):
+        extra = ""
+        if k == "feed_kg_h":
+            dry, wet = model.feed_rates(R["p"])
+            if R["p"].get("feed_basis", "wet") == "dry":
+                extra = (f" (equivale a {_nv(round(wet))} kg/h de residuo tal como se recibe, con "
+                         f"{n(R['p']['moisture_pct'])} % de humedad)")
+        j = j.rstrip(". ")
+        return f"{lab} = {_nv(v)} {u}{extra}. {j[:1].upper() + j[1:]}."
     t = ("El estudio no corresponde a una planta existente, sino a un caso de estudio: una planta hipotética de "
-         "referencia. Los datos que solo conoce el operador de una planta se fijan como supuestos declarados: "
-         + "; ".join(f"{lab[:1].lower() + lab[1:]} = {_nv(v)} {u}, {j}" for _, lab, v, u, _, j in asum) + ".")
+         "referencia. Los datos que solo conoce el operador de una planta se fijan como supuestos declarados. "
+         + " ".join(one(k, lab, v, u, j) for k, lab, v, u, _, j in asum))
     if given:
         t += " Son datos del proyecto: " + ", ".join(f"{lab[:1].lower() + lab[1:]} = {_nv(v)} {u}"
                                                       for _, lab, v, u, _, _ in given) + "."
@@ -1034,16 +1089,11 @@ def _results(R):
         f"{n(F[R['front']['idx_min_f2'], 0])}."]))
     ab = R["active_bounds"]
     sec[-1][1].append(
-        ("Variables en un límite activo, definido como > 90 % de las soluciones a < 1 % del rango: " + "; ".join(
-            f"{d['variable']}, {'mínimo' if d['side'] == 'lower' else 'máximo'} = {n(d['bound'])}, con "
-            f"{n(100 * d['fraction'], 3)} % del frente" for d in ab) + ". El óptimo reportado depende del rango "
-         "elegido para esas variables.") if ab else "Ninguna variable de decisión está en un límite activo.")
+        ("En el frente, " + _and_list([f"{_DEC_ES.get(d['variable'], (d['variable'], ''))[0]} queda en su "
+                    f"{'mínimo' if d['side'] == 'lower' else 'máximo'} ({n(d['bound'], 4)}"
+                    f"{_DEC_ES.get(d['variable'], ('', ''))[1]}; {n(100 * d['fraction'], 3)} %)" for d in ab])
+         + "; un límite activo hace que el óptimo dependa del rango elegido.") if ab else "Ninguna variable de decisión está en un límite activo.")
     sec[-1][1].extend(_bound_text(R))
-    if R["sens_unverified"]:
-        sec[-1][1].append("El resultado depende de parámetros no verificados con alta sensibilidad: " + "; ".join(
-            f"{catalog.PARAMS[d['parameter']]['label']}, {d['parameter']}, ρ = {n(d['rho'], 3)} con "
-            f"{d['output']}" for d in R["sens_unverified"]) + "; su fuente debe verificarse antes de interpretar "
-            "el conflicto entre objetivos.")
     dg = R["degeneracy"]
     if dg.get("fixed_point"):
         sec[-1][1].append("Todos los rangos de decisión están fijos, en un caso de validación de un solo punto de operación; no hay "
@@ -1085,7 +1135,11 @@ def _results(R):
         top.append(f"para {'LCC' if out == 'LCC' else o2}: " + ", ".join(
             f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
     sec.append(("3.6 Sensibilidad global (Spearman)", [
-        "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 5)."]))
+        "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 5)."
+        + (" Entre los parámetros con alta sensibilidad, no están verificados: " + "; ".join(
+            f"{catalog.PARAMS[d['parameter']]['label'].lower()} (ρ = {n(d['rho'], 3)} con {d['output']})"
+            for d in R["sens_unverified"]) + "; su fuente debe verificarse antes de interpretar el conflicto entre "
+           "objetivos." if R["sens_unverified"] else "")]))
     sc = [] if R["cfg"].get("case_id") else (R.get("scale") or [])   # los casos de validación reproducen un artículo
     if sc:
         b = next((r for r in sc if r["label"] == "Caso base"), sc[0])
@@ -1584,7 +1638,7 @@ def _table_borders(table):
 
 # Marcas que se resaltan en amarillo en el borrador (supuestos y datos pendientes de verificar)
 _MARK = re.compile(r"\b(PENDIENTE(?:: [^.;()]*[^.;() ])?|[Pp]endientes?\b|SUPUEST[OA]S?\b|[Ss]upuest[oa]s?\b|sin verificar|"
-                   r"NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|Indicative \(assumption\)|CIRCULA assumption)")
+                   r"por completar|NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|Indicative \(assumption\)|CIRCULA assumption)")
 
 
 def _runs(par, text, size=None, bold=False, italic=False, markup=True):
@@ -1629,8 +1683,7 @@ def _add_table(doc, title, columns, rows, widths_cm=None, font_pt=8, note=None, 
     head, _, rest = title.partition(". ")
     r = cap.add_run(head + ". ")
     r.bold = True
-    r2 = cap.add_run(rest)
-    r2.italic = True
+    cap.add_run(rest)
     cap.paragraph_format.keep_with_next = True
     t = doc.add_table(rows=1, cols=len(columns))
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -1711,7 +1764,7 @@ def build_supplementary_docx(R):
     tables = R.get("tables") or make_tables(R)
     doc = _new_document()
     from docx.enum.section import WD_ORIENT
-    from docx.shared import Cm
+    from docx.shared import Cm, Pt
     sec = doc.sections[0]     # todo el suplementario en horizontal
     sec.orientation, sec.page_width, sec.page_height = WD_ORIENT.LANDSCAPE, Cm(29.7), Cm(21.0)
     meta = R["cfg"]["meta"]
@@ -1723,6 +1776,9 @@ def build_supplementary_docx(R):
     _add_table(doc, t1["title"], t1["columns"], t1["rows"], widths_cm=[4.6, 3.2, 1.9, 7.0, 3.0, 3.2, 1.4, 1.5],
                font_pt=7,
                note=t1.get("note"))
+    pf = doc.add_paragraph()
+    _runs(pf, f"Provenance of the feedstock properties in Table 1 ({R['feedstock']['name']}): "
+              f"{_clean_src(R['feedstock']['source'])}", size=Pt(8))
     te = tables["table_s2_equations"]
     _add_table(doc, te["title"], te["columns"], te["rows"], widths_cm=[2.2, 7.6, 6.0, 1.8, 7.1], font_pt=7.5,
                note=te.get("note"))
@@ -1738,6 +1794,67 @@ def build_supplementary_docx(R):
     _scrub_doc(doc)
     doc.save(buf)
     return buf.getvalue()
+
+
+# Longitud de párrafo del borrador: entre PARA_MIN y PARA_MAX palabras en lo posible
+PARA_MIN, PARA_MAX = 80, 140
+_NO_END = re.compile(r"(?:\bal|\bEc|\bp|\bpp|\bFig|\bart|\bvs|\bU\.S|S\.N\.I|n\.º|\bNo|\bVol|\bed|\b[A-Z])\.$")
+
+
+def _sentences(text):
+    """Divide un párrafo en oraciones: punto seguido de espacio y mayúscula, salvo abreviaturas e iniciales."""
+    out, start = [], 0
+    for m in re.finditer(r"[.!?](?=\s+[A-ZÁÉÍÓÚÑ¿(«])", text):
+        if _NO_END.search(text[max(start, m.start() - 8):m.end()]):
+            continue
+        out.append(text[start:m.end()].strip())
+        start = m.end()
+    tail = text[start:].strip()
+    return out + ([tail] if tail else [])
+
+
+def _reflow(ps, lo=PARA_MIN, hi=PARA_MAX):
+    """Reparte los párrafos de una sección para que, en lo posible, tengan entre ``lo`` y ``hi`` palabras: une
+    párrafos cortos consecutivos si caben juntos y parte los largos por oraciones en trozos parecidos. No toca las
+    indicaciones entre corchetes."""
+    wc = lambda t: len(t.split())  # noqa: E731
+    merged = []
+    for t in ps:
+        if (merged and not t.startswith("[") and not merged[-1].startswith("[")
+                and (wc(merged[-1]) < lo or wc(t) < lo) and wc(merged[-1]) + wc(t) <= hi):
+            merged[-1] = merged[-1] + " " + t
+        else:
+            merged.append(t)
+    out = []
+    for t in merged:
+        n_w = wc(t)
+        if t.startswith("[") or n_w <= hi:
+            out.append(t)
+            continue
+        sents = _sentences(t)
+        k = -(-n_w // hi)                      # número de trozos
+        target = n_w / k
+        cur, acc = [], 0
+        for i, snt in enumerate(sents):
+            w = wc(snt)
+            left = len(out)
+            if cur and acc + w / 2 > target:
+                out.append(" ".join(cur))
+                cur, acc = [], 0
+            cur.append(snt)
+            acc += w
+            del left
+        if cur:
+            if out and acc < lo / 2 and wc(out[-1]) + acc <= hi * 1.15:
+                out[-1] += " " + " ".join(cur)
+            else:
+                out.append(" ".join(cur))
+    return out
+
+
+def _and_list(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
 
 
 def build_docx(R):
@@ -1830,12 +1947,12 @@ def build_docx(R):
     methods = _methods(R)
     for i, (h, ps) in enumerate(methods):
         doc.add_heading(h, level=2)
-        for t in ps:
+        for t in _reflow(ps):
             para(t)
         if h.startswith("2.2"):
             _add_table(doc, tables["table1_feedstock_process"]["title"], tables["table1_feedstock_process"]["columns"],
-                       tables["table1_feedstock_process"]["rows"], widths_cm=[6.0, 4.0, 2.2, 12.5], font_pt=8,
-                       landscape=True)
+                       tables["table1_feedstock_process"]["rows"], widths_cm=[5.0, 3.6, 1.8, 5.6], font_pt=8,
+                       note=tables["table1_feedstock_process"]["note"])
         if h.startswith("2.8"):
             t2 = tables["table2_key_parameters"]
             _add_table(doc, t2["title"], t2["columns"], t2["rows"], widths_cm=[4.3, 1.5, 1.5, 3.3, 2.6, 1.3, 1.5],
@@ -1882,12 +1999,11 @@ def build_docx(R):
         pc = doc.add_paragraph()
         r1 = pc.add_run(head)
         r1.bold = True
-        r2 = pc.add_run(cap)
-        r2.italic = True
+        pc.add_run(cap)
 
     for h, ps in _results(R):
         doc.add_heading(h, level=2)
-        for t in ps:
+        for t in _reflow(ps):
             para(t)
         if h.startswith("3.2"):
             add_fig("hotspots")
@@ -1959,7 +2075,7 @@ def build_docx(R):
         refs = sorted(refs + CASE_REFERENCES + extra, key=lambda t: t.lower())
     if case and case["doi"].lower() not in " ".join(refs).lower():
         refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
-    refs.append(f"Fuente de las propiedades del residuo ({R['feedstock']['name']}): {_clean_src(R['feedstock']['source'])}")
+    refs = sorted(refs + _table_references(R, tables, refs), key=lambda t: t.lower())
     for ref in refs:
         pr = doc.add_paragraph()
         _runs(pr, ref)

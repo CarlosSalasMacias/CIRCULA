@@ -1,5 +1,6 @@
 """Pipeline completo: determinismo, borrador, paquete y reproducción."""
 import io
+import re
 import json
 import subprocess
 import sys
@@ -74,7 +75,7 @@ def test_docx(sess):
     assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
     # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
     from docx.enum.section import WD_ORIENT
-    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 2      # Tablas 1 y 3
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 1      # Tabla 3 (la Tabla 1, con citas cortas, cabe en vertical)
     assert d.tables[1].rows[0].cells[4].text == "Source status" and len(d.tables[1].rows) <= 25   # Tabla 2 corta
     assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto
     sup = Document(io.BytesIO(sess.supplementary_docx()))
@@ -622,3 +623,45 @@ def test_energia_hidrochar_figura3_desglosa_ey_y_reabsorcion(sess):
         assert "rendimiento energético EY de un paso" in txt and "reabsorbidos" in txt
     else:
         assert txt == ""
+
+
+def test_formato_borrador_citas_leyendas_y_parrafos(sess):
+    """Tabla 1 con citas cortas (sin DOI) y sus referencias en la lista; leyendas sin cursiva; párrafos ≤ 140
+    palabras en Métodos y Resultados salvo una oración más larga que el límite."""
+    from docx import Document
+    from circula import report
+    T = report.make_tables(sess.R)
+    t1 = T["table1_feedstock_process"]
+    assert all("doi" not in r[3].lower() and len(r[3]) <= 120 for r in t1["rows"])
+    d = Document(io.BytesIO(sess.report_docx()))
+    ps = [p for p in d.paragraphs]
+    for p in ps:
+        if p.text.startswith(("Table ", "Figure ")) and p.runs and p.runs[0].bold:
+            assert not any(r.italic for r in p.runs), p.text[:40]
+    i = [k for k, p in enumerate(ps) if p.text == "Referencias"][0]
+    refs = "\n".join(p.text for p in ps[i + 1:])
+    for r in t1["rows"]:
+        for m in report._CITE.finditer(report._short_src(r[3])):
+            au, yr = m.group(1).split()[0], re.search(r"\d{4}", m.group(1)).group(0)
+            assert re.search(rf"{re.escape(au)}[^\n]*?\({yr}", refs), m.group(1)
+    on = False
+    for p in ps:
+        if p.text.startswith("2. Materiales"):
+            on = True
+        if p.text.startswith("4. Discusión"):
+            break
+        if on and not p.style.name.startswith("Heading") and not p.text.startswith(("Table", "Figure", "[")):
+            w = len(p.text.split())
+            assert w <= 140 or max(len(x.split()) for x in report._sentences(p.text)) > 70, (w, p.text[:60])
+
+
+def test_reflow_une_y_parte_parrafos():
+    from circula import report
+    s = "Una oración de prueba con once palabras para medir el reparto. "
+    largo = (s * 30).strip()                    # 330 palabras
+    out = report._reflow([largo])
+    assert len(out) == 3 and all(80 <= len(t.split()) <= 140 for t in out)
+    cortos = report._reflow([(s * 4).strip(), (s * 5).strip()])
+    assert len(cortos) == 1 and len(cortos[0].split()) == 99
+    assert report._sentences("Según Lucian et al. (2017) y la U.S. EPA. Fin de la prueba.") == [
+        "Según Lucian et al. (2017) y la U.S. EPA.", "Fin de la prueba."]
