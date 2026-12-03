@@ -131,8 +131,8 @@ para la Justicia Laboral (RO 483-3S, 20-abr-2015, que reformó los arts. 111 y 1
 **En el catálogo (2026-12-03).** La mano de obra pasa a ser `labor_workers` × `labor_USD_worker_y`. El número de
 trabajadores es un dato del proyecto (rojo; por defecto 3, que con 20 000 USD/año reproduce los 60 000 USD/año genéricos
 anteriores). El costo por trabajador es un precio local: en Ecuador continental, 7 874.72 USD/año, verificado como
-mínimo legal (W = SBU); en Galápagos el mismo valor, indicativo, porque no se verificó si rige un ajuste regional de las
-remuneraciones. Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
+mínimo legal (W = SBU); en Galápagos 13 788.90 USD/año, indicativo, con la remuneración multiplicada por 1.8 (ver
+«Galápagos y tasa de descuento: segunda entrega»). Con los 3 trabajadores por defecto la mano de obra de Ecuador baja de 60 000 a 23 624 USD/año; una
 planta que opera 7 920 h/año suele necesitar más personas para cubrir los turnos, y ese número debe completarlo el
 usuario. Las configuraciones guardadas con `labor_USD_y` conservan su total (se reparte entre los 3 trabajadores por
 defecto).
@@ -172,9 +172,44 @@ Notas:
   valor de Ecuador: la tabla llega por una fuente secundaria, es una tarifa mínima (la Cámara la discute) y sin la
   tara de cada vehículo no hay un USD/t·km, solo una cota.
 
+## Galápagos y tasa de descuento: segunda entrega (añadido el 2026-12-03)
+
+Trece documentos más del usuario. Las cifras las extrajeron tres buscadores con número de línea; la Disposición
+General Cuarta de la LOREG, el párrafo 109 de la sentencia y el índice 1.8 del plan del MEM se contrastaron en el
+texto.
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015) | Disposición General Cuarta: «Las remuneraciones de los trabajadores del sector público y privado de la provincia de Galápagos se pagarán con un incremento que se calculará multiplicando el índice de precios anual al consumidor con respecto a los precios del Ecuador continental», para quienes ingresan desde 2015. La Reformatoria Segunda aplica el mismo índice a la décima cuarta solo de los servidores públicos (LOSEP). Art. 84: los barcos de carga llevan gratis al continente los residuos inorgánicos comercializables y especiales, al menos tres veces al año | `labor_USD_worker_y` de Galápagos, **indicativo** |
+| Corte Constitucional, Sentencia 75-15-IN/21 (5-may-2021) | Desestima la inconstitucionalidad de la Disposición General Cuarta y exhorta al INEC a actualizar el IPC de Galápagos. Cita al INEC (may-2016): «los salarios de los trabajadores insulares en general tendrán un incremento equitativo del 80 %» (párr. 109) | Confirma que la norma rige |
+| MEM, Plan de Transición Energética de Galápagos (may-2023) | IPC especial de Galápagos «en un valor de 1,8» respecto al continente (INEC, desde 2016; sec. 2.2); el transporte cuesta 3 veces más que en el continente (sec. 2.5); precio de adjudicación del proyecto fotovoltaico 0.45 USD/kWh; costo nivelado 2025 de 0.345 a 0.909 por isla (unidad dudosa en la conversión) | El índice 1.8; lo demás, contraste |
+| BID, *Transición energética en Galápagos 2050* (IDB-DP-01078, dic-2024) | Repite las cifras del plan del MEM | Contraste |
+| ELECGALAPAGOS, Plan Estratégico 2022-2025 | Precio medio de venta 0.12 USD/kWh (2021), déficit tarifario 4.67 ¢/kWh; generación 2021 de 55 231 MWh, 91.5 % diésel (50 542 MWh: Santa Cruz-Baltra 31 699, San Cristóbal 14 523, Isabela 4 084, Floreana 236) | Contraste: coherente con la tarifa del grupo 2 que ya usa CIRCULA |
+| MTOP-SPTM-2016-0048-R, transporte marítimo de carga continente-Galápagos (RO 724, 1-abr-2016; texto original y consolidado) | Permisos, ciclos e inspecciones de las navieras; sanciona «no respetar el tarifario», pero no lo incluye | Ninguno |
+| Registro Oficial Suplemento 724 (abr-2016) | Contiene la resolución anterior y el tarifario internacional del puerto de Esmeraldas; ninguna tarifa para Galápagos | Ninguno |
+| Decreto Ejecutivo 308 (2024) | El archivo convertido está vacío | Ninguno |
+| Castillo y Zhangallimbay (2021), *Revista de la CEPAL* 134 | Ya citado: 12 % administrativo; propuesta decreciente 11 / 4 / 3 / 2 % (0-5, 6-20, 21-50 y 51-100 años) | `discount_rate`, sin cambio |
+| BID, *Planificación y priorización ex ante de la inversión pública en los países andinos* (IDB-TN-2171, may-2021) | En Ecuador «el único precio social que se utiliza es la tasa social de descuento (12%)», sin estudio que la respalde | Refuerza el 12 % |
+| Perfil del proyecto PROFECPIAM (CUP 50610000.0000.386064, sept-2024) | Tabla 51: «Tasa de descuento 12,00%» en la evaluación económica de un proyecto público con dictamen | Refuerza el 12 % |
+| Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022; reforma 2024) y su Guía metodológica para proyectos de inversión pública | Exigen flujo financiero, VAN, TIR y, si no es viable, evaluación económica; no fijan el valor de la tasa | La tasa sigue **indicativa** |
+
+**Mano de obra en Galápagos.** Con el índice 1.8 aplicado a la remuneración: 12 × 482 × 1.8 = 10 411.20; décima
+tercera 867.60; décima cuarta 482.00 (un SBU: el Código del Trabajo no la ajusta y la LOREG solo la ajusta en el
+sector público); fondo de reserva 8.33 % = 867.25; aporte patronal 11.15 % = 1 160.85. Total, 13 788.90 USD/año,
+1.75 veces el del continente. Es indicativo por tres razones: el índice es de 2016 y la Corte pidió actualizarlo; no
+rige para quien ya trabajaba en las islas antes de la ley; y si la décima cuarta también se multiplicara, el total
+subiría a 14 174.50 (2.8 % más).
+
+**Tasa de descuento.** Tres documentos independientes (Castillo y Zhangallimbay, el BID y un perfil de proyecto de
+2024) dicen que Ecuador evalúa con 12 %, pero ninguno de los recibidos es el acto que la fija, así que se mantiene
+indicativa.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua y residuos por tonelada en cada isla.
+- Galápagos: agua y residuos por tonelada en cada isla; un índice de precios del INEC más reciente que el de 2016;
+  el flete marítimo continente-Galápagos (la Resolución MTOP-SPTM-2016-0048-R exige respetar «el tarifario», pero no
+  lo trae).
+- Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 %.

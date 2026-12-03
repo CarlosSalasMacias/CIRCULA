@@ -577,7 +577,11 @@ _EC_TSD = {"value": 0.12, "verified": False, "source": (
     "Castillo, J. G. y Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador. Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
     "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "
-    "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20")}
+    "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20. "
+    "Coinciden el BID (Armendáriz et al., 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
+    "y el perfil del proyecto público PROFECPIAM (sept-2024, Tabla 51: tasa de descuento 12,00 %). La Guía "
+    "metodológica y la Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022) exigen VAN "
+    "y TIR, pero no fijan la tasa")}
 
 _EC_LAB = {"value": 7874.72, "verified": True, "source": (
     "Costo mínimo legal por trabajador privado en 2026 (salario básico unificado, SBU = 482 USD/mes; Acuerdo "
@@ -586,8 +590,15 @@ _EC_LAB = {"value": 7874.72, "verified": True, "source": (
     "IESS C.D. 316, art. 1) = 481.81; aporte patronal 11.15 % (Resolución IESS C.D. 515, Anexo Único, p. 6) = 644.92. "
     "Es una cota inferior: un operador de planta suele ganar más que el SBU. Excluye utilidades (15 %), SECAP e IECE "
     "y desahucio")}
-_EC_LAB_GAL = {**_EC_LAB, "verified": False, "source": _EC_LAB["source"] + (
-    ". En Galápagos se usa el valor del continente sin verificar si rige un ajuste regional de las remuneraciones")}
+_EC_LAB_GAL = {"value": 13788.90, "verified": False, "source": (
+    "Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015), Disposición General "
+    "Cuarta: las remuneraciones de los trabajadores públicos y privados que ingresan desde 2015 se pagan con el índice "
+    "de precios de Galápagos respecto al continente, 1.8 según el INEC (2016; Plan de Transición Energética de "
+    "Galápagos, MEM 2023, sec. 2.2). La Corte Constitucional (Sentencia 75-15-IN/21, 5-may-2021) desestimó la "
+    "inconstitucionalidad y exhortó al INEC a actualizar el índice. Remuneración 12 × 482 × 1.8 = 10 411.20; décima "
+    "tercera = 867.60; décima cuarta, 1 SBU sin ajuste (ninguna norma recibida la ajusta en el sector privado) = "
+    "482.00; fondo de reserva 8.33 % = 867.25; aporte patronal 11.15 % = 1 160.85. Indicativo: el índice es de 2016 "
+    "y no rige para quien trabajaba en las islas antes de 2015. " + _EC_LAB["source"])}
 
 _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "GAD Municipal de Portoviejo (2022). Ordenanza que regula las condiciones de prestación y tarifas de los "
