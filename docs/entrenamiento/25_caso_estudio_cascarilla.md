@@ -39,23 +39,71 @@ que no es comparable.
 
 - **Valor propuesto para CIRCULA:** 0.18 t de cascarilla por tonelada de cereza fresca (beneficio seco), con 0.12 como
   límite inferior en el análisis de sensibilidad. Base húmeda de la cascarilla: unos 15 % de humedad.
-- **Discrepancia:** Janissen y Huynh atribuyen a Roussos et al. (1995) el valor 0.18, y Hoseini et al. el intervalo
-  0.12-0.18. Conviene leer la fuente primaria: Roussos et al. (1995), *Applied Microbiology and Biotechnology* 42:
-  756-762, doi:10.1007/BF00171958.
+- **Fuente primaria leída (Roussos et al. 1995, p. 756):** «in the dry process 0.18 ton coffee husk is generated for
+  every ton of fresh coffee cherries (Adams and Dougan 1981)». Roussos tampoco es la fuente original: cita a Adams y
+  Dougan (1981), igual que Murthy y Madhava Naidu. Roussos da solo 0.18, no el intervalo 0.12-0.18 que le atribuyen
+  Hoseini et al.; el 0.12 de Hoseini queda sin fuente identificada y se usa solo como límite de sensibilidad.
+  Recomendación: citar «0.18 t por t de cereza fresca (Adams y Dougan, 1981, citado en Roussos et al., 1995)».
 - **Mussatto et al. (2011)** no da fracción de cascarilla: trata la película plateada y el café molido usado
   (650 kg por tonelada de café verde, p. 666). No sirve para este caso.
-- **Falta:** la relación entre cereza fresca y café oro (o la base en que la ESPAC publica la producción). Ninguna de las
-  cinco revisiones la da.
+- **Falta:** la relación entre cereza fresca y café oro. Ninguna de las cinco revisiones ni la documentación de la
+  ESPAC la da (el manual solo trae rendimientos por hectárea de cada estado, que no son factores de conversión).
 
-### Producción de café en Ecuador
+### Producción de café en Ecuador (fuentes oficiales leídas, 2026-12-03)
 
-- La cifra oficial es la ESPAC del INEC; el texto oficial no se ha leído aún.
-- La prensa que cita la ESPAC da:
-  - 2023: 5 584 t;
-  - 2024: 5 465 t producidas.
-- La base (grano oro o cereza) no está indicada.
-- Anecafé da cifras mayores: unos 150 000 sacos de 60 kg.
-- Todo NO VERIFICADO. Hay que descargar la tabla ESPAC y fijar el año y la base.
+**Base:** la ESPAC publica el café en **grano oro** (café verde). El índice de los tabulados ESPAC 2024 titula la T15
+«Superficie, producción y ventas, según región y provincia café (grano oro)». El manual ESPAC 2024 (Anexo 2) codifica
+cinco estados primarios por especie (cereza fresca, cereza seca, pergamino oreado, pergamino seco, grano oro) y la
+malla de validación convierte las unidades (Metodología ESPAC 2024, sección 4.5). La ESPAC excluye Galápagos.
+
+| Fuente | Año | Superficie (ha) | Producción, grano oro (t) | Rendimiento (t/ha) |
+|---|---|---|---|---|
+| INEC, tabulados ESPAC 2024, T15 | 2024 | 23 494 plantada; 18 533 cosechada | 5 465 (ventas 5 335) | 0.29 (sobre cosechada) |
+| INEC, T15, Manabí (solo + asociado) | 2024 | 3 426 plantada; 3 050 cosechada | 1 150 (933 + 217) | 0.38 |
+| MAG, Panorama Agroestadístico, enero 2024 | 2022 | 36 398 | 7 966 | 0.27 |
+| MAG, Panorama Agroestadístico, mayo 2025 | 2024 | 23 402 | 6 530 | 0.35 |
+| MAG, Panorama Agroestadístico, septiembre 2026 | 2025 | 28 137 | 11 586 | 0.41 |
+
+- **INEC y MAG no coinciden** para 2024 (5 465 frente a 6 530 t). La ficha del cultivo del MAG advierte que «desde el
+  año 2018 la información de superficie, producción y rendimiento corresponde a datos generados por el MAG». Para el
+  artículo se propone la cifra del INEC (operación estadística oficial con metodología publicada) y la del MAG como
+  contraste.
+- **Manabí** es la provincia con más producción de la Costa en 2024 (1 150 t de 1 253 t), el 21 % del total nacional.
+- La T15 no separa arábigo de robusta ni el tipo de beneficio (seco o húmedo); solo la parte que se beneficia en seco
+  genera cascarilla.
+- Precio al productor (MAG-SIPA): café robusta en cereza, 17.03 USD/qq en enero 2024; entre 34.00 y 36.81 USD por
+  quintal de unas 100 lb de enero a junio de 2025 (ficha del cultivo). Contexto, no entra en el modelo.
+
+### Caudal de cascarilla que necesita la planta frente al disponible
+
+Demanda de cascarilla tal como se recibe (caudal × horas):
+
+| Escenario | kg/h | h/año | t/año |
+|---|---|---|---|
+| Base | 1 000 | 7 920 | 7 920 |
+| Mitad | 500 | 7 920 | 3 960 |
+| Doble | 2 000 | 7 920 | 15 840 |
+| Estacional | 1 000 | 4 000 | 4 000 |
+
+Sin la relación cereza/café oro, la oferta se expresa con *r* = t de cascarilla por t de café oro. La *r* necesaria
+para cubrir la demanda es:
+
+| Oferta (grano oro) | Base | Mitad | Estacional |
+|---|---|---|---|
+| Manabí, INEC 2024: 1 150 t | 6.9 | 3.4 | 3.5 |
+| Nacional, INEC 2024: 5 465 t | 1.45 | 0.72 | 0.73 |
+| Nacional, MAG 2025: 11 586 t | 0.68 | 0.34 | 0.35 |
+
+- Con la cascarilla como el 12 % del peso seco de la cereza (Janissen y Huynh 2018, pp. 110-111; Murthy y Madhava
+  Naidu 2012, p. 49), la cascarilla pesa menos que el grano, así que *r* de 3 a 7 es imposible. **La cascarilla de
+  Manabí no alcanza para ningún escenario**, ni el de la mitad ni el estacional. A *r* = 1, Manabí daría unos
+  1 150 t/año, es decir unos 145 kg/h durante 7 920 h.
+- El caso base (1 000 kg/h) exige toda la cascarilla del país o más, y además que todo el café se beneficie en seco.
+- **Decisión de los autores** (no se cambia el código): (a) mantener 1 000 kg/h como planta de referencia genérica y
+  decir en la Discusión que con cascarilla de café sola no hay oferta para ella en Ecuador; (b) añadir un escenario
+  regional de unos 150 kg/h; o (c) plantear la cascarilla como una de varias biomasas en codigestión. Para fijar el
+  escenario regional hace falta la relación cereza/café oro o la cascarilla por tonelada de café oro con fuente
+  primaria.
 
 ### Escalas en análisis tecnoeconómicos (análogos; contrastado con el texto completo, 2026-12-03)
 
@@ -93,7 +141,8 @@ No se encontró un análisis tecnoeconómico ni un ACV de gasificación o HTC de
 ## Pendiente
 
 1. ~~Contrastar la fracción de cascarilla~~ (hecho; falta Roussos et al. 1995 y la relación cereza/café oro).
-2. Tomar la producción de café de la tabla ESPAC (INEC) del año más reciente y anotar la base.
+2. ~~Tomar la producción de café de la tabla ESPAC~~ (hecho: INEC 2024, grano oro; MAG 2022, 2024 y 2025 como contraste).
 3. ~~Extraer la escala y las horas de operación de los análogos~~ (hecho).
-4. Con 1 y 2, el caudal disponible en la región de estudio. Si no alcanza para 1 t/h todo el año, el escenario
-   estacional o el de la mitad del caudal pasa a ser el caso base.
+4. Caudal disponible: hecho en forma de *r* necesaria. Manabí no alcanza para ningún escenario; falta una fuente
+   primaria de cascarilla por tonelada de café oro para fijar un escenario regional (unos 150 kg/h si *r* ≈ 1), y la
+   decisión de los autores entre las opciones (a), (b) y (c).
