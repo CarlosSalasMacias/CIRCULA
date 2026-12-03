@@ -80,13 +80,30 @@ patronal total:
 - Art. 159: Seguro General de Riesgos del Trabajo, aporte patronal obligatorio de 0.5 % de la materia gravada.
 - Seguro de Desempleo (artículos innumerados añadidos en 2016): 2 % personal y 1 % patronal (fondo solidario).
 
-Con eso solo se reúne 1.5 % del aporte patronal. La tabla completa por sector está en la Resolución C.D. 515, pero el
-archivo recibido es un PDF escaneado: la conversión a texto salió vacía (25 páginas sin texto). Hace falta una
-versión con texto o una captura de la tabla de tasas del sector privado.
+La tabla completa está en la Resolución C.D. 515 (IESS, Consejo Directivo, 2016; rige desde marzo de 2016). El
+usuario la subió primero como texto vacío y luego como PDF escaneado; la tabla se leyó de la imagen de la p. 6
+(Anexo Único, disposición primera: trabajadores del sector privado bajo relación de dependencia):
+
+| Concepto | Personal | Patronal | Total |
+|---|---|---|---|
+| Seguro General de Pensiones (IVM, XIII y XIV pensiones, funerales) | 5.76 | 0.10 | 5.86 |
+| Ley Orgánica de Discapacidades | 0.10 | 0.00 | 0.10 |
+| Salud (enfermedad y maternidad) | 0.88 | 9.06 | 9.94 |
+| Riesgos del Trabajo | 0.00 | 0.20 | 0.20 |
+| Seguro de Desempleo (cesantía 2 % personal; desempleo 1 % patronal) | 2.00 | 1.00 | 3.00 |
+| Seguro Social Campesino | 0.35 | 0.35 | 0.70 |
+| Gastos de administración | 0.36 | 0.44 | 0.80 |
+| **Total** | **9.45** | **11.15** | **20.60** |
+
+La suma de la columna patronal da 11.15 %, igual al total impreso. Riesgos del Trabajo figura con 0.20 %, no con el
+0.5 % del art. 159 de la ley: la resolución distribuye la tasa por estudio actuarial (art. 15) y se usa su cifra. La
+tabla no incluye las contribuciones al SECAP y al IECE (0.5 % cada una) que el empleador privado paga junto con la
+planilla del IESS; no se encontró su norma entre los documentos recibidos. Tampoco se verificó si una resolución
+posterior a 2016 cambió la tabla.
 
 ## Pendiente
 
 - Costo laboral: requiere (a) la decisión de modelado (número de trabajadores × costo anual por trabajador, o un
-  total), (b) la tasa patronal total (Resolución C.D. 515 legible) y (c) los décimo tercero y cuarto, el fondo de
+  total), (b) la norma del SECAP y del IECE (0.5 % cada uno), si se incluyen, y (c) los décimo tercero y cuarto, el fondo de
   reserva y las vacaciones (Código del Trabajo, no recibido).
 - Agua industrial: tarifas municipales (cada GAD), no recibidas.
