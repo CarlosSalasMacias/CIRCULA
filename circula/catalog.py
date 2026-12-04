@@ -363,9 +363,23 @@ PARAMS = {
 _FS_SRC = f"{PENDING} (Phyllis2/literatura)"
 
 
+_COCOA_VILLASANA = ("Villasana et al. (2023), ACS Omega 8:37610-37621, doi:10.1021/acsomega.3c06672, Tabla 1 (p. 37612; "
+                    "convertida de «as received» a b.s. según ASTM D3180)")
+_COCOA_SRC = {**{k: _COCOA_VILLASANA for k in ("VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct",
+                                               "S_pct", "HHV_MJ_kg")},
+              "moisture_pct": ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, "
+                               "Tabla 6 (residuo fresco, 83.20 ± 0.77 %)"),
+              "bulk_density_kg_m3": ("Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
+                                     "Cuadro 3 (cáscara molida y secada al aire, Tabasco); Jekayinfa y Enweremadu (2026), "
+                                     "Biofuels 17(2):286-306, doi:10.1080/17597269.2025.2524905, Tabla 1 (260 kg/m3, "
+                                     "cáscara cruda molida)")}
+
+
 def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,
-        y_inf=None, y_inf_pm=None):
+        y_inf=None, y_inf_pm=None, prop_src=None):
     # y_inf: rendimiento orgánico asintótico propio del residuo (kg/kg daf); None = el valor general de PARAMS
+    # prop_src: fuente de cada propiedad cuando el residuo combina varios estudios ({propiedad: fuente}); la Table 1
+    # cita en cada fila solo la suya. Las propiedades no listadas citan la fuente completa.
     d = {"name": name, "name_en": name_en,
          "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
                    "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
@@ -377,6 +391,8 @@ def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC
         d["mc_pm"] = {"y_inf": y_inf_pm}
     if y_inf is not None and "Rendimiento asintótico" in source:     # fuente propia del y∞ para las tablas
         d["prop_sources"] = {"y_inf": source[source.index("Rendimiento asintótico"):]}
+    if prop_src:
+        d.setdefault("prop_sources", {}).update(prop_src)
     return d
 
 
@@ -430,7 +446,7 @@ FEEDSTOCKS = {
                                   "0.47-0.67 si toda o ninguna ceniza queda en el hidrochar. docs/entrenamiento/14_cacao_y_arroz.md, "
                                   "18_densidad_cacao_raquis.md y 27_rendimiento_cacao_cafe.md"),
                           verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57,
-                          y_inf_pm=0.175),
+                          y_inf_pm=0.175, prop_src=_COCOA_SRC),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "

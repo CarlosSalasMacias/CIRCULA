@@ -18,6 +18,27 @@ from . import cases, catalog, model, optimizer, plotting
 
 # Análogos citados en los supuestos del caso de estudio (catalog.CASE_ASSUMPTIONS); solo fuera de los casos de validación.
 CASE_REFERENCES = [
+    "Díaz Molina, N. A., Sosa Olivier, J. A., Laines Canepa, J. R., Solis Silvan, R., & Figueiras Jaramillo, D. A. "
+    "(2024). Evaluation of the bioenergy potential of agricultural and agroindustrial waste generated in southeastern "
+    "Mexico. *AIMS Energy, 12*(5), 984–1009. https://doi.org/10.3934/energy.2024046",
+    "Estrada-Botello, M. A., Gayosso-Rodríguez, S., Pérez-Cabrera, C. A., & Villanueva-Couoh, E. (2024). "
+    "Caracterización física y química de residuos orgánicos locales con uso potencial como componentes de sustratos "
+    "hortícolas. *Bioagro, 36*(2), 211–222. https://doi.org/10.51372/bioagro362.9",
+    "Jekayinfa, S. O., & Enweremadu, C. C. (2026). Influence of processing parameters on the quality of cocoa pod "
+    "husk biomass pellets. *Biofuels, 17*(2), 286–306. https://doi.org/10.1080/17597269.2025.2524905",
+    "Jenkins, T. L., & Sutherland, J. W. (2014). A cost model for forest-based biofuel production and its "
+    "application to optimal facility size determination. *Forest Policy and Economics, 38*, 32–39. "
+    "https://doi.org/10.1016/j.forpol.2013.08.004",
+    "Ramirez, A. D., Rivela, B., Boero, A., & Melendres, A. M. (2019). Lights and shadows of the environmental "
+    "impacts of fossil-based electricity generation technologies: A contribution based on the Ecuadorian experience. "
+    "*Energy Policy, 125*, 467–477. https://doi.org/10.1016/j.enpol.2018.11.005",
+    "Ramirez, A. D., Boero, A., Rivela, B., Melendres, A. M., Espinoza, S., & Salas, D. A. (2020). Life cycle "
+    "methods to analyze the environmental sustainability of electricity generation in Ecuador: Is decarbonization "
+    "the right path? *Renewable and Sustainable Energy Reviews, 134*, 110373. https://doi.org/10.1016/j.rser.2020.110373",
+    "Villasana, Y., Armenise, S., Ábrego, J., Atienza-Martínez, M., Hablich, K., Bimbela, F., Cornejo, A., & "
+    "Gandía, L. M. (2023). Exploring a low-cost valorization route for Amazonian cocoa pod husks through "
+    "thermochemical and catalytic upgrading of pyrolysis vapors. *ACS Omega, 8*(40), 37610–37621. "
+    "https://doi.org/10.1021/acsomega.3c06672",
     "González-Arias, J., Baena-Moreno, F. M., Sánchez, M. E., & Cara-Jiménez, J. (2021). Optimizing hydrothermal "
     "carbonization of olive tree pruning: A techno-economic analysis based on experimental results. *Science of the "
     "Total Environment, 784*, 147169. https://doi.org/10.1016/j.scitotenv.2021.147169",
@@ -32,10 +53,9 @@ REFERENCES = [
     "Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental "
     "impacts 2.0. *Clean Technologies and Environmental Policy, 13*(5), 687–696. "
     "https://doi.org/10.1007/s10098-010-0338-9",
-    "Bare, J. (2012). *Tool for the Reduction and Assessment of Chemical and other Environmental Impacts (TRACI): "
-    "User's manual, version 2.1* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
-    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci "
-    "[verificar]",
+    "Bare, J. (2012). *Tool for the Reduction and Assessment of Chemical and Other Environmental Impacts (TRACI) "
+    "version 2.1: User's manual* (EPA/600/R-12/554). U.S. Environmental Protection Agency. "
+    "https://www.epa.gov/chemical-research/tool-reduction-and-assessment-chemicals-and-other-environmental-impacts-traci",
     "Carmo-Calado, L., Hermoso-Orzáez, M. J., Diaz-Perete, D., La Cal-Herrera, J., Brito, P., & Terrados-Cepeda, J. "
     "(2023). Experimental research on the production of hydrogen-rich synthesis gas via the air-gasification of olive "
     "pomace: A comparison between an updraft bubbling bed and a downdraft fixed bed. *Hydrogen, 4*(4), 726–745. "
@@ -102,7 +122,7 @@ REFERENCES = [
     "as green sustainable \u201clow loss\u201d dielectric materials. *Journal of Cleaner Production, 426*, 139044. "
     "https://doi.org/10.1016/j.jclepro.2023.139044",
     "Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* "
-    "(5th ed.). McGraw-Hill. [verificar]",
+    "(5th ed.). McGraw-Hill.",
     "Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of "
     "Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159",
     "Susanti, R. F., Wiratmadja, R. G. R., Kristianto, H., Arie, A. A., & Nugroho, A. (2022). Synthesis of high "
@@ -404,13 +424,55 @@ _CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-
                    r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?(?:, | \()(?:19|20)\d\d[a-z]?\)?)")
 
 
-def _table_references(R, tables, known):
+_REF_ALIAS = {"International Organization for Standardization": "ISO",
+              "U.S. Environmental Protection Agency": "Environmental Protection Agency"}
+
+
+def _ref_key(ref):
+    """Autor (o institución) y año de una entrada de Referencias, para buscar su cita en el texto."""
+    for k, a in _REF_ALIAS.items():
+        if ref.startswith(k):
+            return a, None
+    m = re.match(r"([^,.(]+?)(?:,| et al\.| and | y | \(|\.)", ref)
+    yr = re.search(r"\((?:19|20)\d\d", ref)
+    return (m.group(1).strip() if m else ref[:20]), (yr.group(0)[1:] if yr else None)
+
+
+def _cited(ref, text):
+    """True si el texto cita la entrada: su autor seguido de su año en la misma línea."""
+    key, yr = _ref_key(ref)
+    pat = re.escape(key) + (r"[^\n]{0,120}?" + yr if yr else "")
+    return re.search(r"(?<![\w-])" + pat, text) is not None
+
+
+def _doc_text(doc):
+    """Texto de los párrafos y las tablas de un documento, para comprobar qué referencias cita."""
+    return "\n".join([p.text for p in doc.paragraphs]
+                     + [c.text for t in doc.tables for r in t.rows for c in r.cells])
+
+
+def _reference_list(R, tables, extra=()):
+    """Todas las entradas candidatas de Referencias (fijas, del caso y de las citas de las tablas), ordenadas.
+    Cada documento lista solo las que cita (``_cited``)."""
+    refs = list(REFERENCES)
+    case = _case(R)
+    if not case:
+        reg = catalog.regional_supply(R["cfg"])
+        extra_reg = list(reg["refs"]) if reg and any(r.get("regional") for r in (R.get("scale") or [])) else []
+        refs = sorted(refs + CASE_REFERENCES + extra_reg, key=lambda t: t.lower())
+    if case and case["doi"].lower() not in " ".join(refs).lower():
+        refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
+    return sorted(refs + _table_references(R, tables, refs, extra), key=lambda t: t.lower())
+
+
+def _table_references(R, tables, known, extra=()):
     """Entradas de Referencias para las citas cortas de las Tablas 1 y 2 que no están en ``known``: autor-año y los
     datos de publicación (revista, DOI o título) que trae la fuente del catálogo; si ninguna aparición los trae, la
     entrada queda marcada como pendiente."""
     full = list(tables["table1_feedstock_process"].get("sources_full", []))
     full += list(tables["table2_key_parameters"].get("sources_full", []))
     full.append(R["feedstock"]["source"])
+    full += list(extra)
     known_txt = "\n".join(known)
     best, order = {}, []
     for text in map(str, full):
@@ -506,17 +568,19 @@ def make_tables(R):
     src_fs = fs["source"]
     ovr = (cfg.get("feedstock") or {}).get("overrides") or {}
     cat_fs = (catalog.FEEDSTOCKS.get(cfg["feedstock"]["id"]) or {}).get("props", {})
+    psrc = (catalog.FEEDSTOCKS.get(cfg["feedstock"]["id"]) or {}).get("prop_sources") or {}
 
     def _overridden(k):       # cambiada por el usuario: distinta del valor del catálogo
         return k in ovr and ovr[k] is not None and not (cat_fs.get(k) is not None and _same(ovr[k], cat_fs[k]))
     for k, lab, u in prop_labels:
         v = props.get(k)
         rows.append([lab, n(v) if v is not None else "by difference", u,
-                     _src(R, f"feedstock.overrides.{k}", USER if _overridden(k) else src_fs)])
+                     _src(R, f"feedstock.overrides.{k}", USER if _overridden(k) else psrc.get(k, src_fs))])
     if not R["feedstock"]["HHV_given"]:
         hhv_src = "Estimated with the Channiwala and Parikh (2002) correlation"
     else:
-        hhv_src = _src(R, "feedstock.overrides.HHV_MJ_kg", USER if _overridden("HHV_MJ_kg") else src_fs)
+        hhv_src = _src(R, "feedstock.overrides.HHV_MJ_kg",
+                       USER if _overridden("HHV_MJ_kg") else psrc.get("HHV_MJ_kg", src_fs))
     rows.append(["HHV (dry basis)", n(R["feedstock"]["HHV_used_MJ_kg"]), "MJ/kg", hhv_src])
     pb = "process.bounds."
     b = cfg["process"]["bounds"]
@@ -1219,7 +1283,7 @@ def _results(R):
         f"{n(c['Y_daf'], 3)} kg/kg daf, con densificación energética {n(c['ED'], 3)} y rendimiento energético "
         f"{n(c['EY'], 3)}. Por hora de operación, el compromiso cuesta {n(c['LCC_h'])} USD/h y emite "
         f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h y no se contabiliza en el GWP."
-        + _topsis_text(R),
+        + _topsis_text(R) + _front_water_text(R),
         _flows_text(R)]))
     sec.append(("3.5 Incertidumbre (Monte Carlo)", [
         f"Con {R['mc']['n']} simulaciones, el LCC del compromiso tiene media {n(mc['LCC']['mean'])} USD/{fu}, "
@@ -1463,12 +1527,23 @@ def _bound_text(R):
     worse = [e for e in sev if e["other"]["LCC"] > e["at"]["LCC"] and e["other"][o2] > e["at"][o2]]
     if sev and len(worse) == len(sev):
         dry = any(e["other"]["Q_dry_MJ_FU"] < e["at"]["Q_dry_MJ_FU"] for e in sev)
-        out.append("Así, la menor severidad del rango explorado da menos LCC y menos " + o2 + " a la vez"
+        out.append("Así, en la solución de compromiso, la menor severidad del rango explorado da menos LCC y menos " + o2 + " a la vez"
                    + (", aunque una severidad mayor mejora la deshidratación del hidrochar y reduce el secado: ese "
                       "ahorro no compensa la pérdida de hidrochar ni el mayor calor del HTC" if dry else "")
                    + ". Como el óptimo queda en el borde del dominio, el resultado indica la dirección (menor "
                    "severidad) y no un óptimo interior; condiciones más suaves que el límite inferior quedan fuera "
                    "del dominio explorado y no se evalúan.")
+    mt = R.get("min_lcc_T")
+    if mt:
+        a, b = mt["at"], mt["lower"]
+        d = 100 * (b["LCC"] - a["LCC"]) / a["LCC"]
+        out.append(f"La dirección no se cumple en todo el frente: en el extremo de menor LCC la temperatura es "
+                   f"interior ({n(a['T'])} °C, con R_w = {n(mt['x'][2], 3)} y r = {n(mt['x'][4], 3)}). Con ese diseño a "
+                   f"{n(b['T'])} °C, la humedad de la torta filtrada pasa de {n(100 * a['cake_moisture'])} a "
+                   f"{n(100 * b['cake_moisture'])} %, el calor de secado de {n(a['Q_dry_MJ_FU'])} a "
+                   f"{n(b['Q_dry_MJ_FU'])} MJ/{fu} y el LCC de {n(a['LCC'])} a {n(b['LCC'])} USD/{fu} "
+                   f"({'+' if d >= 0 else ''}{n(d, 2)} %)"
+                   + (": en ese extremo el LCC es casi indiferente a la temperatura." if abs(d) < 1 else "."))
     return out
 
 
@@ -1754,6 +1829,19 @@ def _guide(R):
     return intro, disc, concl
 
 
+def _front_water_text(R):
+    """Frase de 3.4 sobre el agua de reposición en el frente (pipeline: front_water)."""
+    fw = R.get("front_water")
+    if not fw or fw["n_zero_makeup"] < 0.9 * fw["n"]:
+        return ""
+    todas = "todas" if fw["n_zero_makeup"] == fw["n"] else f"{fw['n_zero_makeup']} de"
+    return (f" En {todas} las {fw['n']} soluciones del frente el agua de reposición es nula: la fracción recirculada "
+            f"efectiva está en su límite físico, r = 1 − M/[(1 − M)·R_w], pues el agua del circuito es la humedad del "
+            f"residuo más el agua recirculada. R_w va de {n(fw['Rw'][0], 3)} a {n(fw['Rw'][1], 3)} y r de "
+            f"{n(fw['r'][0], 3)} a {n(fw['r'][1], 3)}: el optimizador sube R_w sobre todo para poder recircular más "
+            f"licor, lo que reduce la purga de orgánicos disueltos.")
+
+
 def _topsis_text(R):
     """Sensibilidad del compromiso a la normalización y a los pesos de TOPSIS (pipeline.topsis_sensitivity)."""
     ts = R.get("topsis_sens")
@@ -1790,7 +1878,7 @@ def _abstract(R):
     fu, o2, ob = _fu(R), R["obj2"], _obj2(R)
     return (f"[Escriba 2 oraciones sobre {_res(R)}{_place(R)}: cuánto se genera y qué "
             f"problema causa su manejo actual.] Se evaluó la valorización {_res(R, de=True)} "
-            f"mediante carbonización hidrotermal acoplada a gasificación, con ACV según TRACI 2.1, costos del ciclo de "
+            f"mediante carbonización hidrotermal acoplada a gasificación, con ACV según TRACI 2.1/2.2, costos del ciclo de "
             f"vida y optimización multiobjetivo NSGA-II con semilla {R['cfg']['optimization']['seed']}. El frente de "
             f"Pareto reúne {len(R['front']['F'])} soluciones y la solución de compromiso, seleccionada con TOPSIS, tiene un LCC de "
             f"{n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y un {o2} de "
@@ -2029,6 +2117,15 @@ def build_supplementary_docx(R):
         tv = tables["table5_validation"]
         _add_table(doc, tv["title"], tv["columns"], tv["rows"],
                    widths_cm=[5.0, 2.0, 2.0, 2.2, 2.4, 3.4, 1.7, 1.8, 2.0], font_pt=8)
+    txt = _doc_text(doc)
+    refs = [r for r in _reference_list(R, tables, [txt]) if _cited(r, txt)]
+    if refs:
+        doc.add_heading("Referencias del material suplementario", level=1)
+        for ref in refs:
+            pr = doc.add_paragraph()
+            _runs(pr, ref, size=Pt(8))
+            pr.paragraph_format.left_indent = Cm(1.0)
+            pr.paragraph_format.first_line_indent = Cm(-1.0)
     buf = io.BytesIO()
     _scrub_doc(doc)
     doc.save(buf)
@@ -2309,15 +2406,7 @@ def build_docx(R):
          f"contenido, qué fuentes de datos se verificaron y qué política de la revista aplica.]")
 
     doc.add_heading("Referencias", level=1)
-    refs = list(REFERENCES)
-    case = _case(R)
-    if not case:
-        reg = catalog.regional_supply(R["cfg"])
-        extra = list(reg["refs"]) if reg and any(r.get("regional") for r in (R.get("scale") or [])) else []
-        refs = sorted(refs + CASE_REFERENCES + extra, key=lambda t: t.lower())
-    if case and case["doi"].lower() not in " ".join(refs).lower():
-        refs = sorted(refs + [case["citation"]], key=lambda t: t.lower())
-    refs = sorted(refs + _table_references(R, tables, refs), key=lambda t: t.lower())
+    refs = [r for r in _reference_list(R, tables) if _cited(r, _doc_text(doc))]
     for ref in refs:
         pr = doc.add_paragraph()
         _runs(pr, ref)
