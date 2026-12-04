@@ -798,9 +798,20 @@ def _y_inf_note_es(R):
     cat = (catalog.FEEDSTOCKS.get(R["cfg"]["feedstock"]["id"]) or {}).get("props", {}).get("y_inf")
     gen = n(catalog.PARAMS["y_inf"]["value"])
     if cat is not None and abs(float(own) - float(cat)) < 1e-12 and R["cfg"]["feedstock"]["id"] == "cocoa_pod_husk":
+        pm = R["mc"]["pm"].get("y_inf")
         return (f" El y∞ de la cáscara de mazorca de cacao se ajustó a sus rendimientos medidos a 200-225 °C "
                 f"(Landázuri et al., 2023; Susanti et al., 2022), con y₀, k_y y la retención de cenizas generales; el y∞ "
-                f"general ({gen}) subestima esos rendimientos en 15-20 puntos.")
+                f"general ({gen}) subestima esos rendimientos en 15-20 puntos. El ajuste tiene cuatro límites. Primero, "
+                f"los ensayos no son HTC en agua pura ni de 30-60 min: Landázuri et al. (2023) añadieron ácido cítrico "
+                f"(0.18 g en 90 mL) y trabajaron 2-6 h, y Susanti et al. (2022) lavaron la cáscara, mantuvieron 24 h y "
+                f"lavaron el hidrochar con etanol. Segundo, ninguno mide a la severidad del compromiso, de modo que el "
+                f"rendimiento a {R['comp']['x'][0]:.0f} °C y {R['comp']['x'][1]:.0f} min lo fijan y₀ y k_y generales, no el "
+                f"ajuste. Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
+                f"todas y 0.67 si no queda ninguna), "
+                f"por lo que y∞ se muestrea con ±{n(100 * pm, 3)} % en el Monte Carlo; las cenizas de Susanti et al. "
+                f"(11.7 %) proceden de otra publicación. Cuarto, Landázuri et al. secaron la cáscara y el hidrochar a "
+                f"40 °C y la cáscara conserva 6.1 % de humedad; si el rendimiento publicado está en esa base, y∞ sería "
+                f"≈ 0.59.") if pm is not None else ""
     return f" El y∞ de este residuo lo aporta el usuario; el general es {gen}."
 
 
@@ -1644,8 +1655,14 @@ def _guide(R):
             f"calidad de sus fuentes (véase el estado de la fuente en la Tabla 2 y en la Tabla S1) y priorice qué datos medir."]),
         ("4.4 Comparación con la literatura y limitaciones", [
             f"Indicaciones: compare con {_comparators(R)}; "
-            "declare las limitaciones del modelo: coeficientes de rendimiento sin calibrar con datos propios, "
-            "especiación supuesta de los orgánicos residuales, costos de referencia indicativos y un solo módulo de conversión."])]
+            "declare las limitaciones del modelo: "
+            + ("y₀ y k_y del rendimiento sin calibrar para este residuo (solo y∞ se ajustó con datos publicados, a "
+               "200-225 °C y tiempos de 2-24 h; véase Métodos 2.3), "
+               if R["feedstock"]["props"].get("y_inf") not in (None, "") else
+               "coeficientes de rendimiento sin calibrar con datos propios, ")
+            + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos y un solo módulo de "
+            "conversión" + (", y el óptimo en el límite del rango de " + _ab_txt(R) + ", sin datos del residuo por "
+                            "debajo de ese límite" if R.get("active_bounds") else "") + "."])]
     concl = [
         ("5. Conclusiones", [
             f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
@@ -1665,8 +1682,40 @@ def _abstract(R):
             f"vida y optimización multiobjetivo NSGA-II con semilla {R['cfg']['optimization']['seed']}. El frente de "
             f"Pareto reúne {len(R['front']['F'])} soluciones y la solución de compromiso, seleccionada con TOPSIS, tiene un LCC de "
             f"{n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y un {o2} de "
-            f"{n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}. La sensibilidad "
-            f"de Spearman identifica los parámetros dominantes. [completar con la implicación práctica]")
+            f"{n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}"
+            + (f"; queda en el límite del rango de {_ab_txt(R)}, por lo que el óptimo puede estar fuera del dominio "
+               f"explorado" if R.get("active_bounds") else "") + "."
+            + _abstract_routes(R)
+            + " La sensibilidad de Spearman identifica los parámetros dominantes. [completar con la implicación práctica]")
+
+
+def _ab_txt(R):
+    """Variables de decisión en un límite activo del frente, en texto («T (mínimo, 180 °C) y t (mínimo, 30 min)»)."""
+    sym = {"T_htc_C": ("T", "°C"), "t_htc_min": ("t", "min"), "water_ratio": ("Rw", ""), "heat_recovery": ("ε", ""),
+           "water_recycle": ("r", ""), "eta_tr": ("η_tr", "")}
+    parts = []
+    for a in R.get("active_bounds") or []:
+        s_, u = sym.get(a["variable"], (a["variable"], ""))
+        parts.append(f"{s_} ({'mínimo' if a['side'] == 'lower' else 'máximo'}, {nv(a['bound'])}{' ' + u if u else ''})")
+    return ", ".join(parts[:-1]) + " y " + parts[-1] if len(parts) > 1 else (parts[0] if parts else "")
+
+
+def _abstract_routes(R):
+    """Frase del resumen con la comparación frente a la gasificación directa (signo de cada indicador)."""
+    rt = R.get("routes")
+    if not rt:
+        return ""
+    c, o, fu = R["comp"]["out"], rt["out"], _fu(R)
+    lo = [k for k in rt["keys"] if c[k] < o[k]]
+    hi = [k for k in rt["keys"] if c[k] >= o[k]]
+    def lst(ks):
+        return ", ".join(ks[:-1]) + " y " + ks[-1] if len(ks) > 1 else ks[0]
+    t = " Frente a la gasificación directa del mismo residuo, el HTC "
+    if lo:
+        t += "reduce " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in lo])
+    if hi:
+        t += (" pero " if lo else "") + "aumenta " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in hi])
+    return t + f", por {fu}."
 
 
 def narrative_text(R):

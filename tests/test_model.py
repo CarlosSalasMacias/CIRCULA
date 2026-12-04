@@ -441,3 +441,13 @@ def test_y_inf_propio_del_residuo():
     assert p["y_inf"] == gen
     e, _ = model.validate_feedstock({**catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"], "y_inf": 1.2})
     assert any("y∞" in x for x in e)
+
+
+def test_amplitud_mc_propia_del_y_inf():
+    cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 50}})
+    p = model.build_params(cfg)
+    xc = [180.0, 30.0, 7.5, 0.5, 0.2, 0.8]
+    assert pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")["pm"]["y_inf"] == 0.175
+    cfg2 = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk", "overrides": {"y_inf": 0.4}},
+                                  "uncertainty": {"n_mc": 50}})
+    assert pipeline.monte_carlo_at(cfg2, model.build_params(cfg2), xc, "ECOTOX")["pm"]["y_inf"] == 0.10

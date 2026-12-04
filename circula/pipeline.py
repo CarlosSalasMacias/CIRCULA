@@ -564,6 +564,13 @@ def monte_carlo_at(cfg, p, xc, obj2):
     dpm = float(unc.get("default_pm", 0.15))
     pm = {k: float(user_pm.get(k, catalog.PARAMS[k]["pm"] if catalog.PARAMS[k]["pm"] is not None else dpm))
           for k in unc_names}
+    # amplitud propia del residuo (p. ej. el y∞ del cacao, 0.47-0.67 según la retención de cenizas) mientras el
+    # valor sea el suyo y el usuario no haya fijado otra
+    fsd = catalog.FEEDSTOCKS.get((cfg.get("feedstock") or {}).get("id")) or {}
+    for k, v in (fsd.get("mc_pm") or {}).items():
+        own = (fsd.get("props") or {}).get(k)
+        if k in pm and k not in user_pm and own is not None and abs(float(p[k]) - float(own)) < 1e-12:
+            pm[k] = float(v)
     base = {k: float(p[k]) for k in unc_names}
     samples = uncertainty.sample_triangular(base, pm, n_mc, seed=seed + 1)
     # especiación: se muestrean f_furans y f_phenolics; f_acids = 1 − el resto (debe ser >= 0)

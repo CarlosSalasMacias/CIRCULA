@@ -361,7 +361,7 @@ _FS_SRC = f"{PENDING} (Phyllis2/literatura)"
 
 
 def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,
-        y_inf=None):
+        y_inf=None, y_inf_pm=None):
     # y_inf: rendimiento orgánico asintótico propio del residuo (kg/kg daf); None = el valor general de PARAMS
     d = {"name": name, "name_en": name_en,
          "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
@@ -370,6 +370,8 @@ def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC
          "source": source, "verified": False}
     if verified_props:     # verificación por propiedad (las no listadas siguen pendientes)
         d["verified_props"] = list(verified_props)
+    if y_inf_pm is not None:   # amplitud propia del y∞ en el Monte Carlo (incertidumbre del ajuste)
+        d["mc_pm"] = {"y_inf": y_inf_pm}
     return d
 
 
@@ -422,7 +424,8 @@ FEEDSTOCKS = {
                                   "doi:10.1016/j.matpr.2022.01.042, Tabla 1 (200 y 225 °C, 24 h: 63.16 y 57.44 %); "
                                   "0.47-0.67 si toda o ninguna ceniza queda en el hidrochar. docs/entrenamiento/14_cacao_y_arroz.md, "
                                   "18_densidad_cacao_raquis.md y 27_rendimiento_cacao_cafe.md"),
-                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57),
+                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57,
+                          y_inf_pm=0.175),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
