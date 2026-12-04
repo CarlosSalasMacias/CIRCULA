@@ -104,11 +104,21 @@ _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente po
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
 _S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
           "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
-_S_PRESS = ("Análogo de otros residuos, sin datos de la cáscara de cacao: torta ≈ 70 % de humedad y 23 % de los sólidos "
-            "totales al jugo sin pretratamiento en pulpa de café con prensa hidráulica (Rolz et al., 1980, Agric. Wastes "
-            "2:207-214; el modelo aplica esa fracción a la materia orgánica seca); 70-78 % de humedad en pulpa de "
-            "remolacha prensada (Stepovoy et al., 2026); < 30 kWh/t de materia seca en ensilaje con más de 1 t de "
-            "materia seca/h (Scholz et al., 2009, KTBL). Cifras tomadas de los resúmenes. " + PENDING)
+_S_PRESS = ("Análogos de otros residuos, sin datos de la cáscara de cacao; cifras contrastadas con los textos completos "
+            "salvo Stepovoy et al. Pulpa de café en prensa hidráulica por lotes, sin pretratamiento: 22.6 % de los sólidos "
+            "(°Brix del jugo) al jugo y torta con 71.6 % de humedad (Rolz et al., 1980, Agric. Wastes 2:207-214, Tabla 1; "
+            "el modelo aplica esa fracción a la materia orgánica seca). Ensilajes en dos prensas de tornillo comerciales: "
+            "5-15 % de la materia seca al líquido, < 30 kWh/t de materia seca en condiciones favorables con más de 1 t de "
+            "materia seca/h (30-70 kWh/t según el ensilaje) y hasta 20 puntos menos de humedad con entrada > 80 % "
+            "(Scholz et al., 2009, Landtechnik 64:333-335). 70-78 % de humedad en pulpa de remolacha prensada "
+            "(Stepovoy et al., 2026; solo el resumen). La pérdida supuesta es la del análogo más desfavorable para la "
+            "prensa.")
+# Costo de compra de dos prensas de tornillo de la biblioteca de SuperPro Designer (USD de 2024; Ozturk et al., 2025,
+# Biomass Bioenergy 202:108220, Tabla 2: SP-101 y SP-103). Solo para ordenar la cota de CAPEX de la prensa.
+PRESS_COST_REF = {"kg_h": (30321.0, 48600.0), "USD": (758000.0, 1106000.0)}
+# Pérdida de materia seca al líquido en los análogos (Scholz et al., 2009: 5-15 %; Rolz et al., 1980: 22.6 %).
+PRESS_LOSS_ANALOGS = (0.05, 0.15, 0.226)
+
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -188,11 +198,11 @@ PARAMS = {
     "e_aux_kWh_t": _p(25.0, "kWh/t b.s.", "Electricidad de equipos auxiliares", "Auxiliary electricity",
                       _S_ENG, 0.10),
     "press_moisture": _p(0.70, "kg/kg", "Humedad de la torta tras la prensa de tornillo (ruta directa, escenario)",
-                         "Screw-press cake moisture (direct route, scenario)", _S_PRESS),
+                         "Screw-press cake moisture (direct route, scenario)", _S_PRESS, status="literature"),
     "press_solids_loss": _p(0.23, "kg/kg", "Fracción de la materia orgánica seca que sale con el líquido prensado",
-                            "Organic dry-matter fraction lost to the press liquor", _S_PRESS),
+                            "Organic dry-matter fraction lost to the press liquor", _S_PRESS, status="literature"),
     "e_press_kWh_tDM": _p(30.0, "kWh/t b.s.", "Electricidad de la prensa de tornillo", "Screw-press electricity",
-                          _S_PRESS),
+                          _S_PRESS, status="literature"),
     "blower_kWh_kg": _p(0.02, "kWh/kg aire", "Electricidad del soplante de aire", "Air blower electricity",
                         _S_ENG, 0.10),
     # --- gasificación, quemador y vapor (MODELO §5) ---
