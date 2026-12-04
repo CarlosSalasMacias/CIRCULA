@@ -2058,7 +2058,7 @@ def _guide(R):
                if R["feedstock"]["props"].get("y_inf") not in (None, "") else
                "coeficientes de rendimiento sin calibrar con datos propios, ")
             + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos, un solo módulo de "
-            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + (", con un solo dato del residuo por debajo de ese límite, que el modelo subestima (sección 2.3)"
+            "conversión, " + _reagent_txt(R) + _eff_ro_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + (", con un solo dato del residuo por debajo de ese límite, que el modelo subestima (sección 2.3)"
                             if R.get("yield_scen") else ", sin datos del residuo por debajo de ese límite")
                             if R.get("active_bounds") else "") + "."])]
     concl = [
@@ -2120,6 +2120,28 @@ def _reagent_txt(R):
            + "), lo que subestima los impactos de la ruta HTC, más cuanto mayor es η_tr"
            + (", y favorece al HTC frente a la gasificación directa, que no genera efluente" if R.get("routes") else ""))
     return txt
+
+
+def _eff_ro_txt(R):
+    """Limitación de 4.4: el CAPEX de efluentes, escalado de un tratamiento con ósmosis inversa (catalog.EFF_RO_REF)."""
+    c = R["comp"]
+    ce, cod = c["capex_USD"].get("effluent_plant", 0.0), c["streams"].get("COD_gen_kg_h", 0.0)
+    if ce <= 0 or cod <= 0:
+        return ""
+    ref, tot = catalog.EFF_RO_REF, sum(c["capex_USD"].values())
+    k = (c["cost_FU"]["capex_annualized"] + c["cost_FU"]["maintenance"]) / tot   # USD/FU por USD de CAPEX
+    ro = [u * (cod / ref["COD_kg_h"]) ** R["p"]["capex_exp"] for u in ref["USD"]]
+    lcc = [c["out"]["LCC"] + (x - ce) * k for x in ro]
+    t = (f", un CAPEX de efluentes indicativo de {n(ce / 1e6, 3)} M USD que sería de {n(ro[0] / 1e6, 2)}-{n(ro[1] / 1e6, 3)} M "
+         f"si el vertido exigiera ósmosis inversa (escalado de Alkunaydiri et al., 2026), con un LCC del compromiso "
+         f"de {n(lcc[0])}-{n(lcc[1])} USD/{_fu(R)}")
+    rt = R.get("routes")
+    if rt:
+        d = rt["out"]["LCC"]
+        be = ce + (d - c["out"]["LCC"]) / k
+        t += (f"; el HTC dejaría de costar menos que la ruta directa ({n(d)} USD/{_fu(R)}) con un CAPEX de "
+              f"efluentes superior a {n(be / 1e6, 3)} M USD" if be > ce else "")
+    return t
 
 
 def _front_water_text(R):
