@@ -899,15 +899,56 @@ def _y_inf_note_es(R):
                 f"general ({gen}) subestima esos rendimientos en 15-20 puntos. El ajuste tiene cuatro límites. Primero, "
                 f"los ensayos no son HTC en agua pura ni de 30-60 min: Landázuri et al. (2023) añadieron ácido cítrico "
                 f"(0.18 g en 90 mL) y trabajaron 2-6 h, y Susanti et al. (2022) lavaron la cáscara, mantuvieron 24 h y "
-                f"lavaron el hidrochar con etanol. Segundo, ninguno mide a la severidad del compromiso, de modo que el "
-                f"rendimiento a {R['comp']['x'][0]:.0f} °C y {R['comp']['x'][1]:.0f} min lo fijan y₀ y k_y generales, no el "
-                f"ajuste. Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
+                f"lavaron el hidrochar con etanol. Segundo, " + _yield_point_txt(R) + f"Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
                 f"todas y 0.67 si no queda ninguna), "
                 f"por lo que y∞ se muestrea con ±{n(100 * pm, 3)} % en el Monte Carlo; las cenizas de Susanti et al. "
                 f"(11.7 %) proceden de otra publicación. Cuarto, Landázuri et al. secaron la cáscara y el hidrochar a "
                 f"40 °C y la cáscara conserva 6.1 % de humedad; si el rendimiento publicado está en esa base, y∞ sería "
                 f"≈ 0.59.") if pm is not None else ""
     return f" El y∞ de este residuo lo aporta el usuario; el general es {gen}."
+
+
+def _yield_point_txt(R):
+    """Frase de 2.3 sobre el dato del residuo a la severidad del compromiso que el caso base no reproduce."""
+    ys = R.get("yield_scen")
+    if not ys:
+        return (f"ninguno mide a la severidad del compromiso, de modo que el rendimiento a {R['comp']['x'][0]:.0f} °C y "
+                f"{R['comp']['x'][1]:.0f} min lo fijan y₀ y k_y generales, no el ajuste. ")
+    pt = ys["point"]
+    return (f"el único dato a una severidad comparable a la del compromiso (log R₀ = {ys['logR0_comp']:.2f}) es el de "
+            f"Landázuri et al. (2023) a {pt['T_C']:.0f} °C y 2-6 h (log R₀ = {pt['logR0'][0]:.2f}-{pt['logR0'][1]:.2f}): "
+            f"{n(100 * pt['Y_meas'], 4)} % de rendimiento seco, frente a {n(100 * pt['Y_base'], 3)} % del modelo. Ni con "
+            f"y₀ = 1 la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
+            f"modelo subestima el rendimiento de este residuo a baja severidad. El dato puede estar sobrestimado (el "
+            f"hidrochar se secó a 40 °C y el ácido cítrico equivale al 3 % de la masa de cáscara), por lo que no entra en "
+            f"el caso base y se evalúa como escenario de rendimiento alto, con y₀ = {nv(ys['y0'])} e y∞ = {nv(ys['y_inf'])} "
+            f"reajustado con ese y₀ (sección 3.8). ")
+
+
+def _yield_scen_txt(R):
+    """Resultado del escenario de rendimiento alto (diseño de compromiso sin reoptimizar)."""
+    ys = R.get("yield_scen")
+    if not ys:
+        return ""
+    b, h, fu, rt = ys["base"], ys["high"], _fu(R), R.get("routes")
+    t = (f"Escenario de rendimiento alto (sección 2.3; y₀ = {nv(ys['y0'])}, y∞ = {nv(ys['y_inf'])}), en el diseño de "
+         f"compromiso sin reoptimizar: Y_daf pasa de {n(b['Y_daf'])} a {n(h['Y_daf'])} y EY de {n(b['EY'])} a "
+         f"{n(h['EY'])}; " + "; ".join(f"el {k} pasa de {n(b[k])} a {n(h[k])}" for k in ys["keys"]
+                                       if k not in ("Y_daf", "EY")) + f" por {fu}")
+    if rt:
+        o = rt["out"]
+        ks = [k for k in rt["keys"] if k in b]
+        flip = [k for k in ks if (b[k] < o[k]) != (h[k] < o[k])]
+        t += (f" (ruta directa: " + "; ".join(f"{k} {n(o[k])}" for k in ks) + "). "
+              + ("La comparación con la ruta directa cambia de signo en " + ", ".join(flip) + "." if flip else
+                 "La comparación con la ruta directa no cambia de signo, pero la diferencia se reduce: "
+                 + "; ".join(f"{k} {n(100 * (b[k] / o[k] - 1), 2)} % → {n(100 * (h[k] / o[k] - 1), 2)} %"
+                             for k in ks) + ".")
+              + " El rendimiento del residuo a baja severidad es la principal incertidumbre estructural de esa "
+                "comparación.")
+    else:
+        t += "."
+    return t
 
 
 def _methods(R):
@@ -1416,7 +1457,7 @@ def _results(R):
             f"de calor externo (HTC: {n(R['comp']['streams']['Q_ext_MJ_h'])} MJ/h); no genera efluente.",
             f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + ha_txt + " La ruta directa seca térmicamente toda la "
             "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto conservador para "
-            "los residuos húmedos que desplaza el cruce hacia humedades menores."]))
+            "los residuos húmedos que desplaza el cruce hacia humedades menores."] + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
     stm = R.get("steam")
     if stm:
         sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
@@ -1817,8 +1858,9 @@ def _guide(R):
                if R["feedstock"]["props"].get("y_inf") not in (None, "") else
                "coeficientes de rendimiento sin calibrar con datos propios, ")
             + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos, un solo módulo de "
-            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + ", sin datos del residuo por "
-                            "debajo de ese límite" if R.get("active_bounds") else "") + "."])]
+            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + (", con un solo dato del residuo por debajo de ese límite, que el modelo subestima (sección 2.3)"
+                            if R.get("yield_scen") else ", sin datos del residuo por debajo de ese límite")
+                            if R.get("active_bounds") else "") + "."])]
     concl = [
         ("5. Conclusiones", [
             f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
@@ -1927,7 +1969,12 @@ def _abstract_routes(R):
         t += "reduce " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in lo])
     if hi:
         t += (" pero " if lo else "") + "aumenta " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in hi])
-    return t + f", por {fu}."
+    t += f", por {fu}."
+    ys = R.get("yield_scen")
+    if ys and any(k in hi for k in ys["keys"]):
+        t += (" Con el rendimiento medido del residuo a baja severidad (escenario de rendimiento alto), "
+              + lst([f"el {k} del HTC baja a {n(ys['high'][k])}" for k in hi if k in ys["keys"]]) + ".")
+    return t
 
 
 def narrative_text(R):
