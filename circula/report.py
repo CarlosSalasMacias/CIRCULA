@@ -176,7 +176,8 @@ EQUATIONS = [
      "Cold-gas efficiency as a function of hydrochar quality", "CIRCULA",
      "Functional form of CIRCULA; CGE₀ and the ceiling from air gasification in autothermal gasifiers (Cerone et "
      "al., 2016; Cerone and Zimbardi, 2018; Carmo-Calado et al., 2023); c_ED = 0 by default, since no carbonized "
-     "solid beats its raw biomass with air (Gunarathne et al., 2014; Umeda et al., 2019); positive slopes only with "
+     "solid beats its raw biomass with air (Gunarathne et al., 2014; Umeda et al., 2019; Kulkarni et al., 2016); "
+     "positive slopes only with "
      "steam and external heat (Zeng et al., 2021)"),
     ("Gasification", "Q_steam = η_b · E_syn", "Steam raised in the boiler", "Balance", "Energy balance; η_b is indicative"),
     ("Gasification", "SO₂ = 2 S (1 − s_capt);  NOx = (46/14) N · f_NOx",
