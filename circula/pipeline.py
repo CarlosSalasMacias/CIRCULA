@@ -744,6 +744,26 @@ def direct_route(cfg, p, xc, obj2, comp_out, comp_ok):
             "samples": mc["samples"]}
 
 
+def heat_source_scenario(cfg, p, xc, obj2):
+    """Escenario con la otra fuente de calor externo (electricidad ↔ gas natural): ambas rutas en el diseño de
+    compromiso (sin reoptimizar) a la humedad del caso y la curva de humedad con sus cruces. El calor externo
+    solo lo necesita la ruta que no cubre su secado y su HTC con el vapor propio, de modo que la fuente puede
+    decidir qué ruta es más barata. Determinista (sin Monte Carlo)."""
+    base_src = p.get("external_heat_source", "electricity")
+    alt = "natural_gas" if base_src == "electricity" else "electricity"
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
+    X = np.asarray(xc, float)[None, :]
+    p2 = dict(p, external_heat_source=alt)
+    Rh, Rd = model.evaluate(X, dict(p2, route="htc")), model.evaluate(X, dict(p2, route="direct"))
+    cfg2 = copy.deepcopy(cfg)
+    cfg2["process"].setdefault("fixed", {})["external_heat_source"] = alt
+    mo = moisture_curve(cfg2, xc, obj2)
+    return {"source": alt, "base_source": base_src, "keys": list(keys),
+            "htc": {k: float(Rh[k][0]) for k in keys}, "direct": {k: float(Rd[k][0]) for k in keys},
+            "Q_ext_MJ_h": {"htc": float(Rh["Q_ext_MJ_h"][0]), "direct": float(Rd["Q_ext_MJ_h"][0])},
+            "moisture": {k: mo[k] for k in ("rows", "crossover_pct", "htc_better_above", "crossings")}}
+
+
 MOISTURE_GRID = tuple(range(10, 91, 5))     # % (base húmeda): filas de la curva (Figura 6)
 _M_FINE = np.arange(10.0, 90.001, 1.0)      # malla fina para localizar los cruces y su incertidumbre
 
@@ -1022,6 +1042,7 @@ class Session:
             routes = direct_route(cfg, p, xc, obj2, mc_out, mcr["feasible"])
             routes["moisture"] = moisture_curve(cfg, xc, obj2, samples=routes.pop("samples"))
             routes["case_moisture_pct"] = float(p["moisture_pct"])
+            routes["heat_alt"] = heat_source_scenario(cfg, p, xc, obj2)
             if not routes["balance"]["closed"]:
                 warnings.append("La ruta de gasificación directa incumple el validador físico: "
                                 + " ".join(routes["balance"]["messages"]))
