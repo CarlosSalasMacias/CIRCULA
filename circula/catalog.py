@@ -746,6 +746,39 @@ _MX_ELEC = {"value": 0.1227, "verified": True, "source": (
     "distribución + capacidad en 12 meses sobre 7920 h/año con carga constante. Sin cargo fijo mensual, días festivos "
     "ni IVA. Tipo de cambio FIX promedio de octubre de 2026 (Banxico, 22 días hábiles) = 18.434 MXN/USD")}
 
+# UMA 2026 (INEGI, DOF 9-ene-2026, vigente desde el 1-feb-2026): 117.31 MXN/día. Las tarifas de Centro (Tabasco) se
+# expresan en UMA.
+_MX_UMA = ("UMA 2026 = 117.31 MXN/día (INEGI, Unidad de Medida y Actualización, DOF 9-ene-2026, vigente desde el "
+           "1-feb-2026); tipo de cambio FIX promedio de octubre de 2026 (Banxico) = 18.434 MXN/USD")
+
+_MX_LAB = {"value": 8357.58, "verified": True, "source": (
+    "Costo mínimo legal por trabajador en 2026 con el salario mínimo general (CONASAMI, Resolución del H. Consejo de "
+    "Representantes, DOF 9-dic-2025, punto Tercero: 315.04 MXN/día), en MXN/año: salario 365 × 315.04 = 114 989.60; "
+    "aguinaldo de 15 días (LFT, art. 87) = 4 725.60; prima vacacional de 25 % sobre 12 días (arts. 76 y 80) = 945.12. "
+    "Cuotas patronales sobre el salario base de cotización (SBC = 315.04 × 383/365 = 330.58 MXN/día, 2.82 UMA): "
+    "cuota fija de enfermedades y maternidad, 20.40 % de la UMA diaria (LSS, art. 106-I y transitorio decimonoveno; la "
+    "UMA sustituye al salario mínimo como unidad de medida) = 8 734.90; prestaciones en dinero 0.70 % (art. 107) = "
+    "844.62; gastos médicos de pensionados 1.05 % (art. 25) = 1 266.93; invalidez y vida 1.75 % (art. 147) = 2 111.56; "
+    "retiro 2 % (art. 168-I) = 2 413.21; cesantía y vejez 6.026 % en 2026 para 2.51-3.00 UMA (art. 168-II, transitorio "
+    "segundo del Decreto DOF 16-12-2020) = 7 270.99; guarderías 1 % (art. 211) = 1 206.60; riesgos de trabajo, prima "
+    "media de la clase I, 0.54355 % (art. 73) = 655.85; INFONAVIT 5 % (Ley del INFONAVIT, art. 29-II) = 6 033.02; "
+    "cuotas obreras a cargo del patrón por ganar el salario mínimo (LSS, art. 36), 2.375 % = 2 865.68. Total 154 063.68 "
+    "MXN = 8 357.58 USD (FIX de octubre de 2026, 18.434 MXN/USD). Cota inferior: excluye PTU, impuesto estatal sobre "
+    "nóminas y la UMA de enero (113.14); la prima de riesgos de una planta química puede ser de clase III-V")}
+
+_MX_WATER = {"value": 0.6364, "verified": True, "source": (
+    "Ayuntamiento de Centro, Tabasco (2025). Ley de Ingresos del Municipio de Centro, Tabasco, para el ejercicio fiscal "
+    "2026, Periódico Oficial del Estado, 24-dic-2025, p. 77, Sistema de Agua y Saneamiento (SAS), clave 4402050001 f): "
+    "consumo de agua industrial de 51 m³ en adelante, 0.1 UMA/m³ = 11.73 MXN/m³ = 0.6364 USD/m³ (cuota mínima de "
+    "0-50 m³: 5.91 UMA). " + _MX_UMA + ". Indicativo: tarifa de un municipio cacaotero")}
+
+_MX_ASH = {"value": 44.55, "verified": True, "source": (
+    "Ayuntamiento de Centro, Tabasco (2025). Ley de Ingresos del Municipio de Centro, Tabasco, para el ejercicio fiscal "
+    "2026, Periódico Oficial del Estado, 24-dic-2025, p. 61, Coordinación de Limpia y Recolección de Residuos Sólidos, "
+    "clave 4323040005: permiso para el acceso a la estación de transferencia y desechar residuos sólidos, 7 UMA por "
+    "tonelada = 821.17 MXN/t = 44.55 USD/t. " + _MX_UMA + ". Indicativo: tasa de un municipio, sin transporte al "
+    "relleno")}
+
 _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador, Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
@@ -824,7 +857,9 @@ LOCATIONS = {
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
                         "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA}),
-    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC}),
+    "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC,
+                                           "labor_USD_worker_y": _MX_LAB, "water_USD_m3": _MX_WATER,
+                                           "ash_disposal_USD_t": _MX_ASH}),
     "CO": _loc("Colombia", "Colombia", "CO"),
     "PE": _loc("Perú", "Perú", "PE"),
     "CL": _loc("Chile", "Chile", "CL"),

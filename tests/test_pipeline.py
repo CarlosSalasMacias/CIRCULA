@@ -710,3 +710,20 @@ def test_factor_de_instalacion_con_fuente():
         p = model.build_params(pipeline.merge_config({"params": {"install_factor": f}}))
         caps.append(float(model.evaluate(X, p)["capex_total_USD"][0]))
     assert abs(caps[1] / caps[0] - 3.1 / 2.0) < 1e-9
+
+
+def test_precios_mexico():
+    """México: costo mínimo legal por trabajador (LFT, LSS, INFONAVIT 2026) y tarifas en UMA de Centro, Tabasco."""
+    from circula import catalog
+    SM, UMA, FX = 315.04, 117.31, 18.434
+    sbc = SM * 383 / 365
+    cuotas = (0.70 + 1.05 + 1.75 + 2.0 + 6.026 + 1.0 + 0.54355 + 5.0 + 2.375) / 100
+    total = 365 * (SM + 0.2040 * UMA + cuotas * sbc) + 15 * SM + 12 * 0.25 * SM
+    assert round(total / FX, 2) == 8357.58
+    assert 2.51 <= sbc / UMA <= 3.00                      # tramo de la cuota de cesantía y vejez (6.026 % en 2026)
+    mx = pipeline.merge_config({"location": "MX"})["lcca"]
+    assert mx["labor_USD_worker_y"] == 8357.58
+    assert mx["water_USD_m3"] == round(0.1 * UMA / FX, 4) == 0.6364
+    assert mx["ash_disposal_USD_t"] == round(7 * UMA / FX, 2) == 44.55
+    assert mx["natural_gas_USD_MJ"] == catalog.PARAMS["natural_gas_USD_MJ"]["value"]   # sin fuente oficial aún
+    assert catalog.param_origin("water_USD_m3", 0.6364, "MX")[1] == "verified"
