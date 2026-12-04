@@ -909,16 +909,16 @@ _B_TASK = ("Taskhiri et al. (2019), Computers & Chemical Engineering 124:302-316
            "ecoinvent): {}. El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI). "
            f"{PENDING}")
 BACKGROUND = {
-    "truck": {"label": "Transporte por camión", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
+    "truck": {"label": "Transporte por camión", "label_en": "Truck transport", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
               "verified": False, "literature_cats": ["GWP"],
               "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
                           "ECOTOX": 0.15, "ODP": 2.0e-9}},
-    "natural_gas": {"label": "Gas natural (combustión y cadena)", "unit": "MJ de combustible",
+    "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible",
                     "source": _B_TASK.format("GWP = 0.067 kg CO2-eq/MJ"), "verified": False,
                     "literature_cats": ["GWP"],
                     "factors": {"GWP": 0.067, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
                                 "ECOTOX": 0.004, "ODP": 3.0e-10}},
-    "ash_disposal": {"label": "Disposición de cenizas (relleno)", "unit": "t", "source": _B_SRC,
+    "ash_disposal": {"label": "Disposición de cenizas (relleno)", "label_en": "Ash disposal (landfill)", "unit": "t", "source": _B_SRC,
                      "verified": False,
                      "factors": {"GWP": 10.0, "AP": 0.05, "EP": 0.01, "SMOG": 1.0, "PM": 0.01,
                                  "ECOTOX": 5.0, "ODP": 1.0e-7}},
@@ -1049,7 +1049,7 @@ for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto decla
 # Variantes en inglés para las Tablas 2 y S1 del manuscrito (la interfaz sigue en español). Las unidades y las
 # fuentes genéricas de este catálogo se traducen aquí; las fuentes con cita propia se dejan tal cual.
 # ---------------------------------------------------------------------------------------------------------
-UNIT_EN = {"h/año": "h/year", "años": "years", "trabajadores": "workers", "USD/año": "USD/year",
+UNIT_EN = {"h/año": "h/year", "MJ de combustible": "MJ fuel", "años": "years", "trabajadores": "workers", "USD/año": "USD/year",
            "1/(unidad logR0)": "1/(log R0 unit)", "kWh/kg DQO": "kWh/kg COD", "USD/kg DQO": "USD/kg COD",
            "kWh/kg aire": "kWh/kg air", "kWh/t b.s.": "kWh/t d.b.", "USD/t b.h.": "USD/t w.b.",
            "kW térmicos": "kW thermal", "kg/h evaporados": "kg/h evaporated"}
@@ -1082,7 +1082,18 @@ _SOURCE_EN = sorted(
      (_S_ENG, f"Indicative engineering value ({MODELO}). {PENDING}"),
      (_S_PRICE, f"Indicative price; replace with the local value. {PENDING}"),
      (_S_CAPEX, f"Indicative reference cost (estimate class 4-5; Peters et al., 2003). {PENDING}"),
-     ("Propiedad física del agua, promedio 25-250 °C", "Physical property of water, 25-250 °C average")]
+     ("Propiedad física del agua, promedio 25-250 °C", "Physical property of water, 25-250 °C average"),
+     (_B_SRC, f"Indicative value (order of magnitude of ecoinvent/USLCI). {PENDING}"),
+     (_G_SRC, f"Indicative value (order of magnitude of IEA/ecoinvent). {PENDING}"),
+     ("(fuente secundaria, ecoinvent)", "(secondary source, ecoinvent)"),
+     ("El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI).",
+      "The other categories are indicative values (order of magnitude of ecoinvent/USLCI)."),
+     ("Incertidumbre de la red (±15 %, MODELO §11)", f"Grid uncertainty (±15 %, {MODELO} §11)"),
+     ("Incertidumbre de segundo plano (±15 %)", "Background uncertainty (±15 %)"),
+     (f"{MODELO} §3: 0 por defecto (conservador)", f"{MODELO} §3: 0 by default (conservative)"),
+     (f"{MODELO} (supuesto de CIRCULA v0.1)", f"{MODELO} (CIRCULA v0.1 assumption)"),
+     (f"{MODELO} §5: sin captura por defecto", f"{MODELO} §5: no capture by default"),
+     (f"{MODELO} §10 (criterio de CIRCULA)", f"{MODELO} §10 (CIRCULA criterion)")]
     + [("Supuesto del caso de estudio: " + CASE_ASSUMPTIONS[k] + ".", "Case-study assumption: "
         + CASE_ASSUMPTIONS_EN[k] + ".") for k in CASE_ASSUMPTIONS],
     key=lambda t: -len(t[0]))

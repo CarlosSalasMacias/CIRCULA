@@ -675,7 +675,7 @@ def make_tables(R):
     for prop, cat in catalog.GRID_PROP_TO_CAT.items():
         ci = catalog.CATEGORY_INFO[cat]
         rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
-                     _src(R, f"lca.grid_overrides.{prop}", g["source"]),
+                     _src(R, f"lca.grid_overrides.{prop}", catalog.source_en(g["source"])),
                      _gmark(prop in gv or g.get("verified", False), prop in gc)] + _NO_MC)
     for cat in catalog.CATEGORIES:
         info = catalog.TRACI[cat]
@@ -686,7 +686,8 @@ def make_tables(R):
     for key, bgd in catalog.BACKGROUND.items():
         vals = "; ".join(f"{c} {n(v, 3)}" for c, v in bgd["factors"].items())
         lit = bgd.get("literature_cats") or []
-        rows.append([f"Background: {bgd['label']}", vals, f"per {bgd['unit']}", bgd["source"],
+        rows.append([f"Background: {bgd.get('label_en', bgd['label'])}", vals, f"per {catalog.unit_en(bgd['unit'])}",
+                     catalog.source_en(bgd["source"]),
                      _vmark(bgd["verified"]) if not lit else
                      f"Literature, secondary source, for {', '.join(lit)}; {PENDING.lower()} for the others"] + _NO_MC)
     o2s = R["obj2"]
@@ -2663,7 +2664,7 @@ def build_docx(R):
             "Figure 6. ", "HTC + gasification (decision variables of the TOPSIS compromise) versus direct gasification as a "
                           "function of feedstock moisture, at the same dry composition and dry-solids throughput. Dotted "
                           "line: moisture of the case; diamond: crossover"
-                          + (f"; dash-dot lines: both routes with "
+                          + (f"; dash-dot lines and hollow diamonds: both routes with "
                              f"{'natural-gas' if (R.get('routes') or {}).get('heat_alt', {}).get('source') == 'natural_gas' else 'electric'} "
                              "external heat" if (R.get("routes") or {}).get("heat_alt") else "") + ".", 16.0),
     }

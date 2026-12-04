@@ -712,3 +712,12 @@ def test_limitacion_efluentes_osmosis_inversa(sesion_cacao):
     assert lo > ce                                   # con ósmosis inversa el CAPEX de efluentes sube
     assert "ósmosis inversa" in t and "Alkunaydiri et al., 2026" in t and "ruta directa" in t
     assert t in _seccion(report._guide(R)[1], "4.4")     # figura en las limitaciones de 4.4
+
+
+def test_tabla_s1_segundo_plano_en_ingles(sesion_cacao):
+    from circula import report
+    rows = report.make_tables(sesion_cacao.R)["table2_inventory_cost"]["rows"]
+    bg = [r for r in rows if r[0].startswith("Background:")]
+    assert {r[0] for r in bg} >= {"Background: Truck transport", "Background: Ash disposal (landfill)"}
+    assert all("camión" not in r[0] and " de " not in r[2] and "fuente secundaria" not in r[3] for r in bg)
+    assert all("Incertidumbre" not in r[3] for r in rows)

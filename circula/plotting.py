@@ -612,7 +612,8 @@ def fig_mc_paired(samples, paired, obj2, fu):
 
 def fig_routes(routes, fu):
     """Indicadores de ambas rutas según la humedad del residuo (misma composición seca y mismos sólidos secos por
-    hora), con la humedad del caso (línea punteada) y la humedad de cruce (rombo) de cada indicador."""
+    hora), con la humedad del caso (línea punteada) y la humedad de cruce de cada indicador (rombo; hueco con la otra fuente
+    de calor externo)."""
     mo = routes["moisture"]
     keys = mo["keys"]
     M = np.array([r["moisture_pct"] for r in mo["rows"]])
@@ -628,7 +629,12 @@ def fig_routes(routes, fu):
             ha = routes.get("heat_alt")
             if ha:
                 ax.plot(M, [r[f"direct_{k}"] for r in ha["moisture"]["rows"]], color=c_dir, lw=0.9, ls="-.")
-                ax.plot(M, [r[f"htc_{k}"] for r in ha["moisture"]["rows"]], color=c_htc, lw=0.9, ls="-.")
+                ha_h = np.array([r[f"htc_{k}"] for r in ha["moisture"]["rows"]])
+                ax.plot(M, ha_h, color=c_htc, lw=0.9, ls="-.")
+                mca = ha["moisture"]["crossover_pct"].get(k)    # cruce con la otra fuente de calor: rombo hueco
+                if mca is not None:
+                    ax.plot([mca], [np.interp(mca, M, ha_h)], marker="D", ms=4.5, mfc="white", mec="0.15",
+                            mew=0.9, lw=0, zorder=5)
             if routes.get("case_moisture_pct") is not None:
                 ax.axvline(routes["case_moisture_pct"], color="0.45", lw=0.7, ls=":")
             mc = mo["crossover_pct"].get(k)
@@ -643,8 +649,11 @@ def fig_routes(routes, fu):
                    plt.Line2D([0], [0], color="0.15", marker="D", ms=4.5, lw=0, label="Crossover")]
         ha = routes.get("heat_alt")
         if ha:
-            handles.append(plt.Line2D([0], [0], color="0.3", lw=0.9, ls="-.", label=(
-                "Natural-gas" if ha["source"] == "natural_gas" else "Electric") + " external heat (both routes)"))
+            src = "Natural-gas" if ha["source"] == "natural_gas" else "Electric"
+            handles.append(plt.Line2D([0], [0], color="0.3", lw=0.9, ls="-.", label=src + " external heat (both routes)"))
+            if any(v is not None for v in ha["moisture"]["crossover_pct"].values()):
+                handles.append(plt.Line2D([0], [0], marker="D", ms=4.5, mfc="white", mec="0.15", mew=0.9, lw=0,
+                                          label="Crossover, " + src.lower() + " external heat"))
         fig.legend(handles=handles, loc="outside lower center", ncol=3 if ha else 4, frameon=False, fontsize=7)
     return fig
 
