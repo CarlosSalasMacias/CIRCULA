@@ -16,6 +16,7 @@ aviso explícito cada vez que un análisis usa alguno.
 from __future__ import annotations
 
 import copy
+import re
 
 from .cases import CASES
 
@@ -69,10 +70,12 @@ MODELO = "docs/MODELO.md"
 # fuente secundaria) o «indicative» (indicativo, pendiente de verificar). ``verified`` es True solo para «verified».
 STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
                  "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar",
-                 "assumption": "supuesto del caso de estudio"}
+                 "assumption": "supuesto del caso de estudio",
+                 "convention": "ajuste o convención del modelo"}
 STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
                     "literature": "literature value (secondary source)", "indicative": "indicative (pending)",
-                    "assumption": "case-study assumption"}
+                    "assumption": "case-study assumption",
+                    "convention": "model setting or convention"}
 
 
 def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
@@ -268,9 +271,9 @@ PARAMS = {
     "f_acids": _p(0.90, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
                   "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="literature"),
     "f_furans": _p(0.05, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
-                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00, status="literature"),
+                   "Furan fraction of residual organics (furfural)", _S_SPEC, 1.00),
     "f_phenolics": _p(0.05, "-", "Fracción de fenólicos (fenol) en los orgánicos residuales",
-                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50, status="literature"),
+                      "Phenolic fraction of residual organics (phenol)", _S_SPEC, 0.50),
     # --- precios y finanzas (MODELO §8) ---
     "electricity_USD_kWh": _p(0.10, "USD/kWh", "Precio de la electricidad", "Electricity price", _S_PRICE, 0.20),
     "biomass_USD_t": _p(5.0, "USD/t b.h.", "Precio del residuo (compra y acopio)", "Feedstock price",
@@ -372,6 +375,8 @@ def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC
         d["verified_props"] = list(verified_props)
     if y_inf_pm is not None:   # amplitud propia del y∞ en el Monte Carlo (incertidumbre del ajuste)
         d["mc_pm"] = {"y_inf": y_inf_pm}
+    if y_inf is not None and "Rendimiento asintótico" in source:     # fuente propia del y∞ para las tablas
+        d["prop_sources"] = {"y_inf": source[source.index("Rendimiento asintótico"):]}
     return d
 
 
@@ -729,8 +734,22 @@ def location_price(lid, name):
     return (LOCATIONS.get(lid or "") or {}).get("prices", {}).get(name)
 
 
-def param_origin(name, value, lid):
-    """(fuente, estado) de un parámetro: el precio local si la ubicación lo tiene y el valor coincide con él."""
+# Ajustes y convenciones propios del modelo (verified = True porque no esperan una fuente externa, pero no son
+# valores contrastados con una publicación): en las tablas salen como «Model setting or convention».
+for _k, _v in PARAMS.items():
+    if _v["verified"] and _k not in ("feed_kg_h", "operating_h_y", "transport_km") and not re.search(
+            r"IPCC|EPA|\(\d{4}\)", _v["source"]):
+        _v["status"] = "convention"
+
+
+def param_origin(name, value, lid, fs_id=None):
+    """(fuente, estado) de un parámetro: el precio local si la ubicación lo tiene y el valor coincide con él; el
+    valor propio del residuo (p. ej. su y∞) si el residuo lo trae verificado y el valor coincide con él."""
+    fs = FEEDSTOCKS.get(fs_id) or {}
+    fv = (fs.get("props") or {}).get(name)
+    if (fv is not None and value is not None and name in (fs.get("verified_props") or [])
+            and abs(float(value) - float(fv)) <= 1e-9 * max(1.0, abs(float(fv)))):
+        return (fs.get("prop_sources") or {}).get(name, fs["source"]), "calibrated"
     lp = location_price(lid, name)
     if lp is not None and value is not None and abs(float(value) - lp["value"]) <= 1e-9 * max(1.0, abs(lp["value"])):
         return lp["source"], lp.get("status") or ("verified" if lp.get("verified") else "indicative")
