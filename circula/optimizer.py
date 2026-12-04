@@ -317,8 +317,9 @@ def nsga2(func, lower, upper, pop=80, gens=120, seed=42, constraints=None, progr
 
 
 # ------------------------------------------------------------------ TOPSIS
-def topsis(F, weights, benefit=None):
-    """TOPSIS con normalización vectorial.
+def topsis(F, weights, benefit=None, normalization="vector"):
+    """TOPSIS con normalización vectorial (Hwang y Yoon, 1981) o, con normalization="minmax", lineal entre el mínimo
+    y el máximo de cada criterio (solo para el análisis de sensibilidad del compromiso).
 
     F : (n, m) matriz de alternativas x criterios. weights : (m,) (se normalizan a suma 1).
     benefit : lista de bool (True = criterio de beneficio, mayor es mejor); por defecto todos de costo.
@@ -333,9 +334,16 @@ def topsis(F, weights, benefit=None):
         raise ValueError("los pesos deben ser no negativos y sumar > 0")
     w = w / w.sum()
     ben = np.zeros(m, dtype=bool) if benefit is None else np.asarray(benefit, dtype=bool)
-    norm = np.sqrt(_stable_sum(F ** 2, axis=0))
-    norm[norm == 0] = 1.0
-    V = F / norm * w
+    if normalization == "minmax":
+        rng = F.max(axis=0) - F.min(axis=0)
+        rng[rng == 0] = 1.0
+        V = (F - F.min(axis=0)) / rng * w
+    elif normalization == "vector":
+        norm = np.sqrt(_stable_sum(F ** 2, axis=0))
+        norm[norm == 0] = 1.0
+        V = F / norm * w
+    else:
+        raise ValueError("normalization debe ser 'vector' o 'minmax'")
     ideal = np.where(ben, V.max(axis=0), V.min(axis=0))
     anti = np.where(ben, V.min(axis=0), V.max(axis=0))
     d_pos = np.sqrt(((V - ideal) ** 2).sum(axis=1))
