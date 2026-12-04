@@ -660,3 +660,13 @@ def test_prensa_ruta_directa():
     sc = pl.press_scenario(p, X[0], "ECOTOX", {k: float(Rh[k][0]) for k in ("LCC", "GWP", "ECOTOX")})
     assert sc["rows"]["no_loss"]["LCC"] < sc["rows"]["base"]["LCC"]
     assert any(v is not None for v in sc["f_eq"].values())
+
+
+def test_textos_revision_3(sesion_cacao):
+    from circula import report
+    R = sesion_cacao.R
+    assert "exacto por construcción" in _seccion(report._results(R), "3.1")
+    assert "Castillo y Zhangallimbay (2021)" in _seccion(report._methods(R), "2.8")
+    assert "se muestrean de forma independiente" in _seccion(report._methods(R), "2.10")
+    ab = report._abstract_routes(R)
+    assert "rendimiento medido" not in ab
