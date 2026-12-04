@@ -52,7 +52,7 @@ def attach(R, p):
     # sin tratamiento (η_tr = 0) no hay planta de efluentes
     cap["effluent_plant"] = np.where(R["f_eta"] > 1e-12, cap["effluent_plant"], 0.0)
     if R.get("route") == "direct":                     # ruta de gasificación directa: sin reactor ni efluente
-        for k in ("reactor", "heat_exchanger", "effluent_plant"):
+        for k in ("reactor", "heat_exchanger") + (() if p.get("press", False) else ("effluent_plant",)):
             cap[k] = np.zeros(n)
     cap = {k: v * g("install_factor") for k, v in cap.items()}
     capex_total = sum(cap.values())

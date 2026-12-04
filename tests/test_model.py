@@ -514,3 +514,25 @@ def test_lcc_minimo_con_temperatura_interior():
     mt = pl.min_lcc_temperature(p, [194.4, 30.0, 5.0, 0.0, 0.0095, 0.5], "ECOTOX", lo)
     assert mt["lower"]["T"] == 180.0 and mt["at"]["T"] == pytest.approx(194.4)
     assert mt["lower"]["cake_moisture"] > mt["at"]["cake_moisture"]      # más severidad, torta más seca
+
+
+def test_prensa_ruta_directa():
+    from circula import pipeline as pl
+    cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})
+    p = model.build_params(cfg)
+    X = np.array([[180.0, 30.0, 10.0, 0.38, 0.50, 0.93]])
+    R0 = model.evaluate(X, dict(p, route="direct"))
+    R1 = model.evaluate(X, dict(p, route="direct", press=True, press_solids_loss=0.0))
+    R2 = model.evaluate(X, dict(p, route="direct", press=True))
+    for R in (R1, R2):
+        assert model.check_balances(R)["closed"]
+    # la prensa retira agua antes del secador: menos evaporación; sin pérdida de sólidos no hay DQO
+    assert R1["m_evap_kg_h"][0] < R0["m_evap_kg_h"][0] and R1["W_eff_kg_h"][0] > 0
+    assert R1["COD_gen_kg_h"][0] == pytest.approx(0.0) and R2["COD_gen_kg_h"][0] > 0
+    assert R2["Y_daf"][0] == pytest.approx(1 - p["press_solids_loss"])
+    # el HTC no cambia con la opción de prensa
+    Rh, Rhp = model.evaluate(X, p), model.evaluate(X, dict(p, press=True))
+    assert Rh["LCC"][0] == pytest.approx(Rhp["LCC"][0])
+    sc = pl.press_scenario(p, X[0], "ECOTOX", {k: float(Rh[k][0]) for k in ("LCC", "GWP", "ECOTOX")})
+    assert sc["rows"]["no_loss"]["LCC"] < sc["rows"]["base"]["LCC"]
+    assert any(v is not None for v in sc["f_eq"].values())
