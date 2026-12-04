@@ -123,3 +123,16 @@ Susanti R. F., Wiratmadja R. G. R. D., Wanta K. C., Arie A. A., Kristianto H. (2
 68(1):23-34, doi:10.3311/PPch.22328.
 Salcedo-Puerto O., Mendoza-Martinez C., Vakkilainen E. (2025). *Renew. Sustain. Energy Rev.* 208:115048,
 doi:10.1016/j.rser.2024.115048.
+
+## 5. Actualización: el punto de 150 °C y la severidad del compromiso
+
+El punto de 150 °C de Landázuri et al. (2023) se excluyó por la temperatura, pero el modelo solo depende de log R₀ y
+ese ensayo (2-6 h, log R₀ 3.55-4.03) comprende la severidad del compromiso (180 °C, 30 min, log R₀ 3.83). Rendimiento
+seco medido 92.74 %; el modelo da 71.9 % (a_ret = 0.5, cenizas 17.6 % b.s.). Ajustando y₀ e y∞ con los cuatro puntos
+y k_y general, y₀ llega al límite (0.999) con y∞ = 0.547, y el residuo a 150 °C sigue en −13 puntos (−7 con
+a_ret = 1). La forma de la curva (caída desde log R₀ = 3) no reproduce el dato. Además el dato puede estar
+sobrestimado: el hidrochar se secó a 40 °C y el ácido cítrico (0.18 g) es el 3 % de la masa de cáscara (6 g).
+
+**Decisión.** El caso base no cambia. El residuo trae un escenario de rendimiento alto (`yield_scenario`:
+y₀ = 0.999, y∞ = 0.547) que el informe evalúa en el compromiso sin reoptimizar. Cacao en Ecuador: ECOTOX
+1 237 → 695 CTUe/t seca (ruta directa 597), LCC 393.8 → 375.8 USD/t seca.

@@ -514,3 +514,20 @@ def test_lcc_minimo_con_temperatura_interior():
     mt = pl.min_lcc_temperature(p, [194.4, 30.0, 5.0, 0.0, 0.0095, 0.5], "ECOTOX", lo)
     assert mt["lower"]["T"] == 180.0 and mt["at"]["T"] == pytest.approx(194.4)
     assert mt["lower"]["cake_moisture"] > mt["at"]["cake_moisture"]      # más severidad, torta más seca
+
+
+def test_escenario_rendimiento_alto_cacao():
+    from circula import pipeline as pl
+    cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})
+    p = model.build_params(cfg)
+    xc = [180.0, 30.0, 10.0, 0.38, 0.50, 0.93]
+    ys = pl.yield_scenario(cfg, p, xc, "ECOTOX")
+    pt = ys["point"]
+    # el dato de Landázuri et al. (2023) a 150 °C queda en la severidad del compromiso y la curva no lo alcanza
+    assert pt["logR0"][0] < ys["logR0_comp"] < pt["logR0"][1]
+    assert pt["Y_base"] < pt["Y_high"] < pt["Y_meas"]
+    assert ys["high"]["Y_daf"] > ys["base"]["Y_daf"] and ys["high"]["ECOTOX"] < ys["base"]["ECOTOX"]
+    # sin escenario para otros residuos ni si el usuario cambia y∞
+    assert pl.yield_scenario(pl.merge_config({"feedstock": {"id": "cocoa_pod_husk",
+                             "overrides": {"y_inf": 0.5}}}), model.build_params(pl.merge_config(
+                             {"feedstock": {"id": "cocoa_pod_husk", "overrides": {"y_inf": 0.5}}})), xc, "ECOTOX") is None

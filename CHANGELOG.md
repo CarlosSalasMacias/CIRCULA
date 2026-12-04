@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Escenario de rendimiento alto del cacao y dato a la severidad del compromiso.** Landázuri et al. (2023) miden 92.74 % de rendimiento seco a 150 °C y 2-6 h (log R₀ 3.55-4.03), una severidad que comprende la del compromiso (3.83); el modelo da 71.9 %. Ni con y₀ = 1 la curva lo alcanza (79.8 %), porque empieza a caer en log R₀ = 3. Como el dato puede estar sobrestimado (hidrochar secado a 40 °C, ácido cítrico equivalente al 3 % de la masa), no entra en el caso base:
+  - Métodos 2.3 y Discusión 4.4 dejan de decir que no hay datos del residuo a esa severidad o por debajo del límite de temperatura, y dan el contraste.
+  - `pipeline.yield_scenario` evalúa el compromiso sin reoptimizar con y₀ = 0.999 e y∞ = 0.547 (reajustado con ese y₀; propiedad `yield_scenario` del residuo en el catálogo). La sección 3.8 y el resumen dan el resultado; también en results.json.
+  - Cacao en Ecuador: LCC 393.8 → 375.8 USD/t seca, GWP 66.8 → 57.1 kg CO₂-eq/t seca y ECOTOX 1 237 → 695 CTUe/t seca (ruta directa: 597). El HTC sigue dando más ECOTOX que la ruta directa, pero un 16 % más en lugar de un 107 %. Los resultados del caso base no cambian.
+
 - **Reactivos del efluente: la exclusión del ACV figura entre las limitaciones.** Métodos 2.1 ya la declaraba. Ahora la sección 4.4 cuantifica su peso en el LCC del compromiso y explica hacia dónde sesga los resultados: subestima los impactos de la ruta HTC, más cuanto mayor es η_tr, y favorece al HTC frente a la gasificación directa, que no genera efluente. En el cacao, los reactivos cuestan 30.51 USD/t seca, el 7.7 % del LCC, con η_tr = 0.928. No se añade un inventario porque el reactivo no está definido: su costo, 0.15 USD/kg de DQO, es un valor indicativo. No cambian los resultados.
 - **Ajustes del manuscrito tras una revisión anterior del caso del cacao.** No cambian los resultados:
   - El resumen dice «TRACI 2.1/2.2», como Métodos y la Figura 1.
