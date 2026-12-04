@@ -601,7 +601,11 @@ def test_tablas_en_ingles_sin_restos_en_espanol(sesion_cacao):
 def test_seccion_3_8_no_llama_conservadora_a_la_ruta_directa(sesion_cacao):
     from circula import report
     txt = _seccion(report._results(sesion_cacao.R), "3.8")
-    assert "desfavorable para la ruta directa (favorable al HTC)" in txt and "supuesto conservador" not in txt
+    assert "supuesto conservador" not in txt and "desfavorable para la ruta directa (favorable al HTC)" not in txt
+    # con la prensa, el texto dice quién gana con y sin pérdida y acota el costo de la prensa
+    pr = sesion_cacao.R["routes"]["press"]
+    assert "Con la pérdida supuesta" in txt and "sin pérdida," in txt
+    assert pr["rows"]["no_loss"]["capex_max_USD"] is None or "M USD" in txt
 
 
 def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):
@@ -646,6 +650,10 @@ def test_prensa_ruta_directa():
     assert R1["m_evap_kg_h"][0] < R0["m_evap_kg_h"][0] and R1["W_eff_kg_h"][0] > 0
     assert R1["COD_gen_kg_h"][0] == pytest.approx(0.0) and R2["COD_gen_kg_h"][0] > 0
     assert R2["Y_daf"][0] == pytest.approx(1 - p["press_solids_loss"])
+    # sin carga orgánica no hay planta de efluentes; el jugo prensado no lleva furanos (sin degradación hidrotermal)
+    assert R1["capex_USD"]["effluent_plant"][0] == 0.0 and R2["capex_USD"]["effluent_plant"][0] > 0
+    from circula import lca
+    assert lca.ecotox_cf_mix(dict(p, route="direct", press=True)) < lca.ecotox_cf_mix(p)
     # el HTC no cambia con la opción de prensa
     Rh, Rhp = model.evaluate(X, p), model.evaluate(X, dict(p, press=True))
     assert Rh["LCC"][0] == pytest.approx(Rhp["LCC"][0])

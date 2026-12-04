@@ -16,8 +16,14 @@ STAGES = catalog.STAGES
 
 
 def ecotox_cf_mix(p):
-    """CF de la mezcla de orgánicos residuales (CTUe/kg); acepta fracciones escalares o arrays (Monte Carlo)."""
+    """CF de la mezcla de orgánicos residuales (CTUe/kg); acepta fracciones escalares o arrays (Monte Carlo).
+    El líquido de la prensa de tornillo (ruta directa con p["press"]) es jugo crudo, sin degradación hidrotermal: no
+    lleva furanos; conserva la fracción de fenoles (la cáscara de cacao es rica en polifenoles) y el resto se
+    caracteriza como ácidos orgánicos."""
     cf = catalog.TRACI["ECOTOX"]["cf"]
+    if p.get("press", False) and p.get("route") == "direct":
+        f_ph = np.asarray(p["f_phenolics"], float)
+        return (1.0 - f_ph) * cf["acetic_acid"] + f_ph * cf["phenol"]
     return sum(np.asarray(p[f], float) * cf[s] for f, s in catalog.ECOTOX_SPECIES.items())
 
 

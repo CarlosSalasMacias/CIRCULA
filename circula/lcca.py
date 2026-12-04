@@ -51,6 +51,8 @@ def attach(R, p):
     cap["heat_exchanger"] = np.where(R["A_HX_m2"] > 1e-9, cap["heat_exchanger"], 0.0)
     # sin tratamiento (η_tr = 0) no hay planta de efluentes
     cap["effluent_plant"] = np.where(R["f_eta"] > 1e-12, cap["effluent_plant"], 0.0)
+    # sin carga orgánica (p. ej., prensa sin pérdida de sólidos) el líquido no necesita planta de efluentes
+    cap["effluent_plant"] = np.where(R["COD_gen_kg_h"] > 1e-9, cap["effluent_plant"], 0.0)
     if R.get("route") == "direct":                     # ruta de gasificación directa: sin reactor ni efluente
         for k in ("reactor", "heat_exchanger") + (() if p.get("press", False) else ("effluent_plant",)):
             cap[k] = np.zeros(n)

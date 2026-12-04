@@ -105,9 +105,10 @@ _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente po
 _S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
           "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
 _S_PRESS = ("Análogo de otros residuos, sin datos de la cáscara de cacao: torta ≈ 70 % de humedad y 23 % de los sólidos "
-            "al líquido sin pretratamiento en pulpa de café (Rolz et al., 1980, Agric. Wastes 2:207-214; 68-78 % en pulpa "
-            "de remolacha, Stepovoy et al., 2026); < 30 kWh/t de materia seca en ensilaje (Scholz et al., 2009, KTBL). "
-            "Cifras tomadas de los resúmenes. " + PENDING)
+            "totales al jugo sin pretratamiento en pulpa de café con prensa hidráulica (Rolz et al., 1980, Agric. Wastes "
+            "2:207-214; el modelo aplica esa fracción a la materia orgánica seca); 70-78 % de humedad en pulpa de "
+            "remolacha prensada (Stepovoy et al., 2026); < 30 kWh/t de materia seca en ensilaje con más de 1 t de "
+            "materia seca/h (Scholz et al., 2009, KTBL). Cifras tomadas de los resúmenes. " + PENDING)
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
