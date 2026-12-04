@@ -646,6 +646,10 @@ def test_prensa_ruta_directa():
     assert R1["m_evap_kg_h"][0] < R0["m_evap_kg_h"][0] and R1["W_eff_kg_h"][0] > 0
     assert R1["COD_gen_kg_h"][0] == pytest.approx(0.0) and R2["COD_gen_kg_h"][0] > 0
     assert R2["Y_daf"][0] == pytest.approx(1 - p["press_solids_loss"])
+    # sin carga orgánica no hay planta de efluentes; el jugo prensado no lleva furanos (sin degradación hidrotermal)
+    assert R1["capex_USD"]["effluent_plant"][0] == 0.0 and R2["capex_USD"]["effluent_plant"][0] > 0
+    from circula import lca
+    assert lca.ecotox_cf_mix(dict(p, route="direct", press=True)) < lca.ecotox_cf_mix(p)
     # el HTC no cambia con la opción de prensa
     Rh, Rhp = model.evaluate(X, p), model.evaluate(X, dict(p, press=True))
     assert Rh["LCC"][0] == pytest.approx(Rhp["LCC"][0])

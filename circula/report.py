@@ -791,6 +791,26 @@ def make_tables(R):
                     n(cr, 3) + "; HTC lower " + ("above" if ha["moisture"]["htc_better_above"][k] else "below"))
                 rows.append([f"{lab}, {src_en} external heat", unit, n(ha["htc"][k]), "–", n(ha["direct"][k]), "–",
                              "–", ctxt])
+        pr = rt.get("press")
+        if pr:
+            for lab_r, row in (("23", pr["rows"]["base"]), ("0", pr["rows"]["no_loss"])):
+                for k in pr["keys"]:
+                    if k not in rt["keys"]:
+                        continue
+                    unit = f"USD/{fu}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu}"
+                    lab = "LCC" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['label_en']} ({k})"
+                    fe = pr["f_eq"].get(k)
+                    ctxt = ("–" if fe is None else f"HTC lower if press loss > {n(100 * fe, 2)}%")
+                    rows.append([f"{lab}, direct with screw press ({n(100 * row['f'], 2)}% organic loss)", unit,
+                                 n(R["comp"]["out"][k]), "–", n(row[k]), "–", "–", ctxt])
+        ys = R.get("yield_scen")
+        if ys:
+            for k in rt["keys"]:
+                if k not in ys["keys"]:
+                    continue
+                unit = f"USD/{fu}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu}"
+                lab = "LCC" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['label_en']} ({k})"
+                rows.append([f"{lab}, high-yield scenario", unit, n(ys["high"][k]), "–", n(rt["out"][k]), "–", "–", "–"])
         T["table6_routes"] = {
             "title": "Table 6. HTC + gasification (TOPSIS compromise) versus direct gasification of the same feedstock",
             "columns": ["Indicator", "Unit", "HTC + gasification", "95% interval", "Direct gasification",
@@ -803,7 +823,12 @@ def make_tables(R):
                     + (f" Rows marked «{ {'electricity': 'electric', 'natural_gas': 'natural-gas'}[rt['heat_alt']['source']] } "
                        "external heat» repeat the comparison (deterministic) with the other external heat source; "
                        "only the route whose own steam does not cover drying and HTC uses external heat."
-                       if rt.get("heat_alt") else "")}
+                       if rt.get("heat_alt") else "")
+                    + (" Rows marked «screw press» evaluate the direct route with mechanical dewatering before the dryer "
+                       "(Section 3.8; deterministic, analogue values from other residues), with the organic loss to the "
+                       "press liquor at which it equals the HTC." if rt.get("press") else "")
+                    + (" Rows marked «high-yield scenario» evaluate the HTC compromise design with the high-yield "
+                       "parameters of Section 2.3 (deterministic, not re-optimized)." if R.get("yield_scen") else "")}
     # ---------------- Table 7: crédito por el vapor exportado (expansión del sistema)
     stm = R.get("steam")
     if stm:
@@ -1703,10 +1728,13 @@ def _steam_text(R, stm):
     rname = {"htc": "HTC + gasificación", "direct": "de gasificación directa"}
     unit = {k: ("USD" if k == "LCC" else catalog.CATEGORY_INFO[k]["unit"]) for k in stm["keys"]}
     par = []
+    pr_ = (R.get("routes") or {}).get("press")
     for route in dict.fromkeys(r["route"] for r in stm["rows"]):
         a, b = rows[(route, False)], rows[(route, True)]
         if a["Q_exp_MJ_FU"] <= 0:
-            par.append(f"La ruta {rname[route]} no exporta vapor, así que el crédito no la cambia.")
+            par.append(f"La ruta {rname[route]} no exporta vapor, así que el crédito no la cambia"
+                       + (f" (con la prensa de la sección 3.8 exportaría {n(pr_['rows']['base']['Q_exp_MJ_h'])}-"
+                          f"{n(pr_['rows']['no_loss']['Q_exp_MJ_h'])} MJ/h)." if route == "direct" and pr_ else "."))
             continue
         par.append(f"La ruta {rname[route]} exporta {n(a['Q_exp_MJ_FU'])} MJ de vapor por {fu}; con el crédito, "
                    + _y([f"el {k} pasa de {n(a[k])} a {n(b[k])} {unit[k]}/{fu}" for k in stm["keys"]]) + ".")
