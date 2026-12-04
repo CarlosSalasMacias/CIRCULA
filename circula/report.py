@@ -97,10 +97,18 @@ REFERENCES = [
     "Pandey, B., Prajapati, Y. K., & Sheth, P. N. (2019). Recent progress in thermochemical techniques to produce "
     "hydrogen gas from biomass: A state of the art review. *International Journal of Hydrogen Energy, 44*, "
     "25384–25415. https://doi.org/10.1016/j.ijhydene.2019.08.031",
+    "Landázuri, A. C., Prócel, L. M., Caisaluisa, O., Beltrán, K., Holguín, E., Yépez, S., Orejuela-Escobar, L. M., "
+    "Guerrero, V. H., Herrera, N., & Taco, R. (2023). Valorization of ripe banana peels and cocoa pod husk hydrochars "
+    "as green sustainable \u201clow loss\u201d dielectric materials. *Journal of Cleaner Production, 426*, 139044. "
+    "https://doi.org/10.1016/j.jclepro.2023.139044",
     "Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* "
     "(5th ed.). McGraw-Hill. [verificar]",
     "Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of "
     "Psychology, 15*(1), 72–101. https://doi.org/10.2307/1412159",
+    "Susanti, R. F., Wiratmadja, R. G. R., Kristianto, H., Arie, A. A., & Nugroho, A. (2022). Synthesis of high "
+    "surface area activated carbon derived from cocoa pods husk by hydrothermal carbonization and chemical "
+    "activation using zinc chloride as activating agent. *Materials Today: Proceedings, 63*(Suppl. 1), S55–S60. "
+    "https://doi.org/10.1016/j.matpr.2022.01.042",
     "Taskhiri, M. S., Jeswani, H., Geldermann, J., & Azapagic, A. (2019). Optimising cascaded utilisation of wood "
     "resources considering economic and environmental aspects. *Computers & Chemical Engineering, 124*, 302–316. "
     "https://doi.org/10.1016/j.compchemeng.2019.01.004",
@@ -143,7 +151,8 @@ EQUATIONS = [
      "Single-pass organic hydrochar yield (dry, ash-free basis) as a function of severity; water recirculation "
      "acts only through the re-absorption term r · k_acc (an optional + b_r · r term is off by default)",
      "CIRCULA", "Functional form of CIRCULA; its slope with log R₀ (8–10 points per unit) agrees with the regression "
-     "of Vallejo et al. (2020; 9.24), while its level is about 12 points lower. Coefficients are indicative"),
+     "of Vallejo et al. (2020; 9.24), while its level is about 12 points lower. Coefficients are indicative, except "
+     "y∞ of cocoa pod husk (0.57), fitted to Landázuri et al. (2023) and Susanti et al. (2022)"),
     ("HTC", "g = g₀ + g₁ (log R₀ − 3)", "HTC gas yield (CO₂, kg/kg daf)",
      "CIRCULA", "Functional form of CIRCULA; coefficients are indicative"),
     ("HTC", "L = 1 − Y_daf − g", "Dissolved organics (kg/kg daf)", "Balance", "Mass balance"),
@@ -781,6 +790,20 @@ def _validation_pointer(R):
     return txt
 
 
+def _y_inf_note_es(R):
+    """Frase de Métodos 2.3 cuando el residuo trae su propio y∞ (catálogo o dato del usuario)."""
+    own = R["feedstock"]["props"].get("y_inf")
+    if own in (None, ""):
+        return ""
+    cat = (catalog.FEEDSTOCKS.get(R["cfg"]["feedstock"]["id"]) or {}).get("props", {}).get("y_inf")
+    gen = n(catalog.PARAMS["y_inf"]["value"])
+    if cat is not None and abs(float(own) - float(cat)) < 1e-12 and R["cfg"]["feedstock"]["id"] == "cocoa_pod_husk":
+        return (f" El y∞ de la cáscara de mazorca de cacao se ajustó a sus rendimientos medidos a 200-225 °C "
+                f"(Landázuri et al., 2023; Susanti et al., 2022), con y₀, k_y y la retención de cenizas generales; el y∞ "
+                f"general ({gen}) subestima esos rendimientos en 15-20 puntos.")
+    return f" El y∞ de este residuo lo aporta el usuario; el general es {gen}."
+
+
 def _methods(R):
     p, cfg = R["p"], R["cfg"]
     fs = R["feedstock"]
@@ -826,6 +849,7 @@ def _methods(R):
         f"severidad: Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)]"
         + (f" + b_r · r, con y₀ = {n(p['y0'])}, y∞ = {n(p['y_inf'])}, k_y = {n(p['k_y'])} y b_r = {n(p['b_r'])}."
            if p["b_r"] else f", con y₀ = {n(p['y0'])}, y∞ = {n(p['y_inf'])} y k_y = {n(p['k_y'])}.")
+        + _y_inf_note_es(R)
         + f" El gas HTC, que es CO₂ biogénico, se calcula como "
         f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
         f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "

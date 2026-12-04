@@ -143,7 +143,10 @@ def unverified_items(cfg):
             lit = b.get("literature_cats") or []
             lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "")
             items.append(("segundo plano", k, lab, b["source"]))
+    fs_own = {k for k, v in effective_feedstock_props(cfg).items() if k in catalog.PARAMS and v not in (None, "")}
     for k, pr in catalog.PARAMS.items():
+        if k in fs_own:            # el residuo trae su propio valor (con fuente): el general no se usa
+            continue
         path = catalog.CONFIG_PATHS.get(k, f"params.{k}")
         src, st = catalog.param_origin(k, effective_value(cfg, path) if "." in path else None, cfg.get("location"))
         if st == "indicative":     # los calibrados o de literatura tienen respaldo y no se señalan aquí

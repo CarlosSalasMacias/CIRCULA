@@ -68,3 +68,49 @@ la densificación del mismo residuo; queda como decisión de modelo pendiente.
 
 Syamsiro M., Saptoadi H., Tambunan B. H., Pambudi N. A. (2012). *Energy Sustain. Dev.* 16:74-77,
 doi:10.1016/j.esd.2011.10.005 (ya citado en `20_regresiones_htc.md`).
+
+## 4. Actualización: y∞ propio de la cáscara de mazorca de cacao
+
+Dos estudios más miden el rendimiento de la cáscara de mazorca de cacao con agua sola o casi sola (texto completo
+leído):
+
+| Estudio | Residuo y ensayo | Condición | Rendimiento (masa seca de hidrochar / masa seca de cáscara) |
+|---|---|---|---|
+| Landázuri et al. (2023), *J. Clean. Prod.* 426:139044, p. 4-5 y Tabla 1a | CCN-51 de Ecuador; 6 g en 90 mL con 0.18 g de ácido cítrico; autoclave en horno | 150 °C, media de 2, 4 y 6 h | 92.74 % |
+| | | 210 °C, media de 2, 4 y 6 h | 65.77 % («no cambia considerablemente» con el tiempo) |
+| Susanti et al. (2022), *Mater. Today Proc.* 63:S55-S60, Tabla 1 | Yogyakarta (Indonesia); 4 g en 80 mL de agua; lavado con etanol | 200 °C, 24 h | 63.16 % |
+| | | 225 °C, 24 h | 57.44 % |
+
+Cenizas del crudo: 16.5 % tal cual con 6.1 % de humedad (Landázuri, Tabla 1a; 17.6 % b.s.) y 11.7 % (Susanti,
+citando a su grupo). Susanti et al. (2024), *Period. Polytech. Chem. Eng.* 68(1):23-34, repite el blanco sin ZnCl₂
+(63.16 y 57.4 %). La revisión de Salcedo-Puerto et al. (2025), *Renew. Sustain. Energy Rev.* 208:115048, Tabla 3, no
+recoge otros ensayos HTC de esta cáscara.
+
+**Contraste.** En base seca, con a_ret = 0.5, la curva general da 0.48, 0.44 y 0.41 donde se midió 0.66, 0.63 y
+0.57: 16-19 puntos bajo, como con Peneyra. A 210 °C el rendimiento ya es estable a las 2 h, así que el valor al que
+tiende la curva (y∞) es el término que falla.
+
+**Ajuste.** Con y₀ = 0.85, k_y = 0.45 y a_ret = 0.5 generales, y el rendimiento seco modelado como
+(1 − A)·Y_daf + a_ret·A con la ceniza de cada estudio, el y∞ de mínimos cuadrados con los tres puntos de 200-225 °C es
+**0.57** (residuos −0.03, −0.01 y +0.03). Con a_ret = 0 o 1 sale 0.67 o 0.47. El punto de 150 °C queda fuera del
+dominio y no se usa. Advertencias: Landázuri añade ácido cítrico (2 g/L) y Susanti trabaja a 24 h con lavado con
+etanol; ninguno mide entre 30 y 60 min. Como el ensayo de 210 °C es estable desde las 2 h, el ajuste fija el valor al
+que tiende la curva, no la caída a severidad baja, que sigue siendo la general.
+
+**Decisión.** El residuo puede traer su propio y∞ (propiedad `y_inf` del catálogo, editable en la interfaz como
+cualquier propiedad del residuo; vacío = el general). La cáscara de mazorca de cacao trae 0.57; los demás residuos
+siguen con 0.30. `d₁` no se recalibra: la densificación sigue la relación general ED = 1 + d₁(1 − Y)^d₂, así que un
+rendimiento mayor implica menos densificación, como en los ensayos.
+
+**Efecto en el caso de estudio** (cáscara de cacao en Ecuador, compromiso a 180 °C): Y_daf 0.678 → 0.763, EY
+0.760 → 0.826, LCC 407.4 → 393.8 USD/t seca, GWP 74.8 → 66.8 kg CO2-eq/t seca y ECOTOX 1 895 → 1 237 CTUe/t seca; la
+ruta directa no cambia (519.5 USD/t) y la humedad de cruce del LCC pasa de 79.9 a 79.4 %.
+
+Landázuri A. C., Prócel L. M., Caisaluisa O., Beltrán K., Holguín E., Yépez S., Orejuela-Escobar L. M., Guerrero V. H.,
+Herrera N., Taco R. (2023). *J. Clean. Prod.* 426:139044, doi:10.1016/j.jclepro.2023.139044.
+Susanti R. F., Wiratmadja R. G. R., Kristianto H., Arie A. A., Nugroho A. (2022). *Mater. Today Proc.* 63:S55-S60,
+doi:10.1016/j.matpr.2022.01.042.
+Susanti R. F., Wiratmadja R. G. R. D., Wanta K. C., Arie A. A., Kristianto H. (2024). *Period. Polytech. Chem. Eng.*
+68(1):23-34, doi:10.3311/PPch.22328.
+Salcedo-Puerto O., Mendoza-Martinez C., Vakkilainen E. (2025). *Renew. Sustain. Energy Rev.* 208:115048,
+doi:10.1016/j.rser.2024.115048.

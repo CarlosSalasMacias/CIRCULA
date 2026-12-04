@@ -426,3 +426,18 @@ def test_migracion_v1_sin_caudal():
     """Una configuración v1 sin caudal explícito usaba 1 000 kg/h tal como se recibe."""
     assert pipeline.merge_config({"config_version": 1})["process"]["feed_basis"] == "wet"
     assert pipeline.merge_config({"config_version": 2})["process"]["feed_basis"] == "dry"
+
+
+def test_y_inf_propio_del_residuo():
+    """La cáscara de cacao trae su y∞ (Landázuri 2023; Susanti 2022); el usuario puede cambiarlo y en los demás
+    residuos rige el general."""
+    from circula import catalog, model, pipeline
+    gen = catalog.PARAMS["y_inf"]["value"]
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": "cocoa_pod_husk"}}))
+    assert p["y_inf"] == 0.57
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": "cocoa_pod_husk", "overrides": {"y_inf": 0.4}}}))
+    assert p["y_inf"] == 0.4
+    p = model.build_params(pipeline.merge_config({"feedstock": {"id": "coffee_husk"}}))
+    assert p["y_inf"] == gen
+    e, _ = model.validate_feedstock({**catalog.FEEDSTOCKS["cocoa_pod_husk"]["props"], "y_inf": 1.2})
+    assert any("y∞" in x for x in e)
