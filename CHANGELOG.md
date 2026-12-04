@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **El resumen dice con qué calor externo se compara con la gasificación directa y qué cambia con la otra fuente.** Antes presentaba como incondicional la ventaja de costo del HTC. Cacao en Ecuador: con electricidad el HTC reduce el LCC (519.5 → 393.8 USD/t seca); con gas natural la ruta directa cuesta 338.7 y la comparación del LCC cambia de signo. Los resultados no cambian.
+
 - **Reactivos del efluente: la exclusión del ACV figura entre las limitaciones.** Métodos 2.1 ya la declaraba. Ahora la sección 4.4 cuantifica su peso en el LCC del compromiso y explica hacia dónde sesga los resultados: subestima los impactos de la ruta HTC, más cuanto mayor es η_tr, y favorece al HTC frente a la gasificación directa, que no genera efluente. En el cacao, los reactivos cuestan 30.51 USD/t seca, el 7.7 % del LCC, con η_tr = 0.928. No se añade un inventario porque el reactivo no está definido: su costo, 0.15 USD/kg de DQO, es un valor indicativo. No cambian los resultados.
 - **Ajustes del manuscrito tras una revisión anterior del caso del cacao.** No cambian los resultados:
   - El resumen dice «TRACI 2.1/2.2», como Métodos y la Figura 1.
