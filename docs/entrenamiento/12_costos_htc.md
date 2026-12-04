@@ -49,3 +49,36 @@ los casos de validación de energía y balances no cambian. El 0.03 anterior fig
 - Precio del hidrochar 103.08 €/t (Medina-Martos, Tabla 3) y emisiones de su combustión en estufa (Sec. 2.4.2.2, p. 6).
 - REVISAR de la extracción: el total «overnight» de la Tabla 6 de Conversano (1.47 / 1.77 M$) no coincide con la suma
   de filas (1.248 / 1.496 M$); el factor de Lang de Medina-Martos (Tabla 3) está vacío.
+
+## 5. Factor de instalación (`install_factor`: 2.0 → 3.1)
+
+El 2.0 anterior se citaba a Peters et al. (2003) como indicativo, pero ese libro no da un factor tan bajo para pasar
+del equipo entregado al capital fijo:
+
+| Fuente | Plantas de sólidos | Sólido-fluido | Fluidos |
+|---|---|---|---|
+| Towler y Sinnott (2022), cap. 7, factor de Lang | 3.1 | 3.63 | 4.74 |
+| Peters et al. (2003), Tabla 6-9 (capital fijo / equipo entregado) | 3.97 | 4.28 | 5.04 |
+| Peters et al. (2003), Tabla 6-10 (Lang revisado) | 4.0 | 4.3 | 5.0 |
+
+Se adopta 3.1, el valor más bajo de los publicados para plantas de sólidos, porque CIRCULA no añade aparte ingeniería,
+contingencia ni obra civil y la planta procesa una suspensión de sólidos. El rango del Monte Carlo (±20 %, 2.5-3.7)
+cubre la diferencia con el 3.63 de las plantas mixtas.
+
+Contraste del total, en el compromiso del caso de la cáscara de cacao en Ecuador (1 000 kg/h secos):
+
+| Partida | CIRCULA con 2.0 | CIRCULA con 3.1 | Literatura |
+|---|---|---|---|
+| HTC sin efluentes (reactor, intercambiador, filtro y secador) | 1.2-1.3 M USD | 1.9-2.0 M USD | Lucian y Fiori (2017): 1.77 M€ de inversión total con un reactor de 8 m³ (CIRCULA: 6.9-8.0 m³); el tratamiento del agua figura como costo de operación |
+| Gasificador y caldera (3.4-4.1 MWth) | 1.9-2.1 M USD | 3.0-3.3 M USD | Porcu et al. (2019): 9.86 M€ para la sección de gasificación de 5.23 MWth de gas, con obra civil y diseño |
+
+Con 2.0 el HTC queda por debajo de la planta de Lucian y Fiori, de reactor parecido, y con 3.1 queda en su orden. El
+gasificador sigue por debajo de Porcu et al. (2019) también con 3.1, así que el cambio no sobrestima el capital. Las
+cifras de Lucian y Fiori y de Porcu et al. son de 2017 y 2018 en euros, sin actualizar.
+
+Efecto en el caso de la cáscara de cacao en Ecuador: LCC del compromiso 351.7 → 407 USD/t seca y de la gasificación
+directa 471 → 520 USD/t seca; la humedad de cruce del LCC pasa de 79.6 a 79.9 %.
+
+Los costos de referencia de cada equipo (`capex_*_USD`) siguen indicativos: el siguiente paso es sustituirlos por
+correlaciones con fuente (Towler y Sinnott, 2022, cap. 7: filtro prensa, intercambiador, recipiente a presión,
+secador rotatorio).

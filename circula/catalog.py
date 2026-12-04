@@ -312,8 +312,16 @@ PARAMS = {
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
                     verified=True),
-    "install_factor": _p(2.0, "-", "Factor de instalación (equipo entregado a instalado)",
-                         "Installation factor", f"Peters et al. (2003), indicativo. {PENDING}", 0.20),
+    "install_factor": _p(3.1, "-", "Factor de instalación (equipo entregado a instalado)",
+                         "Installation factor",
+                         "Towler y Sinnott (2022), Chemical Engineering Design, 3.ª ed., cap. 7, "
+                         "doi:10.1016/b978-0-12-821179-3.00007-8: factor de Lang de plantas de procesamiento de "
+                         "sólidos, 3.1 (3.63 mixtas, 4.74 fluidos). Peters et al. (2003), Tablas 6-9 y 6-10, dan "
+                         "3.97-4.0 para sólidos. Contraste del total: Lucian y Fiori (2017), Energies 10:211, "
+                         "doi:10.3390/en10020211, invierten 1.77 M€ en una planta HTC con un reactor de 8 m³, parecido al "
+                         "de CIRCULA en el caso del cacao (6.9-8.0 m³), cuyo HTC sin efluentes queda en 1.2-1.3 M USD "
+                         "con 2.0 y 1.9-2.0 M USD con 3.1 (docs/entrenamiento/12_costos_htc.md §5)", 0.20,
+                         status="literature"),
     "capex_reactor_USD": _p(120000.0, "USD", "Reactor HTC (costo de referencia)", "HTC reactor (reference cost)",
                             _S_CAPEX, 0.30),
     "S_ref_reactor_m3": _p(1.0, "m³", "Reactor HTC (tamaño de referencia)", "HTC reactor (reference size)",
