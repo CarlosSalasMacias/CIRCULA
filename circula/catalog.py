@@ -307,8 +307,10 @@ PARAMS = {
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
-    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
-    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE),
+    # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
+    # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
+    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
+    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE, 1 / 3),
     "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
