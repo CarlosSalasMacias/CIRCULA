@@ -997,7 +997,11 @@ def _methods(R):
         f"semillas adicionales, con hipervolumen de referencia común. Las restricciones son la "
         f"aproximación del intercambiador, la coherencia del HHV del líquido, fracciones elementales del líquido ≥ 0, "
         f"HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión ≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang & Yoon, 1981) con pesos "
-        f"{nv(opt['topsis_weights'][0])} (LCC) y {nv(opt['topsis_weights'][1])} ({R['obj2']}). Con residuo húmedo, la "
+        f"{nv(opt['topsis_weights'][0])} (LCC) y {nv(opt['topsis_weights'][1])} ({R['obj2']}) y la normalización vectorial "
+        f"del método original, que divide cada objetivo por la norma euclídea de sus valores en el frente; así conserva las "
+        f"diferencias proporcionales, de modo que pesa más el objetivo que varía más en términos relativos. La "
+        f"normalización min-max, en cambio, lleva el recorrido de cada objetivo a 0-1 aunque sea pequeño respecto de su "
+        f"valor; la sección 3.4 compara ambas y otros dos juegos de pesos (0.75/0.25 y 0.25/0.75), sin reoptimizar. Con residuo húmedo, la "
         f"suspensión no puede ser más seca que el propio residuo ni recircular más agua de la que falta: el modelo usa "
         f"la razón efectiva Rw ≥ M/(1 − M) y la recirculación efectiva r ≤ 1 − M/[(1 − M)·Rw], y son estos valores "
         f"los que se informan."] + _obj2_text(R)))
@@ -1214,7 +1218,8 @@ def _results(R):
         f"{n(c['LCC'])} USD/{fu} y el {o2} {n(c[o2])} {ob['unit']}/{fu}; el rendimiento de hidrochar es "
         f"{n(c['Y_daf'], 3)} kg/kg daf, con densificación energética {n(c['ED'], 3)} y rendimiento energético "
         f"{n(c['EY'], 3)}. Por hora de operación, el compromiso cuesta {n(c['LCC_h'])} USD/h y emite "
-        f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h y no se contabiliza en el GWP.",
+        f"{n(c['GWP_h'])} kg CO₂-eq/h. El CO₂ biogénico es {n(c['CO2_bio_kg_h'])} kg/h y no se contabiliza en el GWP."
+        + _topsis_text(R),
         _flows_text(R)]))
     sec.append(("3.5 Incertidumbre (Monte Carlo)", [
         f"Con {R['mc']['n']} simulaciones, el LCC del compromiso tiene media {n(mc['LCC']['mean'])} USD/{fu}, "
@@ -1747,6 +1752,37 @@ def _guide(R):
             f"implicación práctica para el contexto local; (4) proponga el trabajo futuro, como calibración con datos "
             f"experimentales, USEtox u otros residuos. Sin citas ni resultados nuevos."])]
     return intro, disc, concl
+
+
+def _topsis_text(R):
+    """Sensibilidad del compromiso a la normalización y a los pesos de TOPSIS (pipeline.topsis_sensitivity)."""
+    ts = R.get("topsis_sens")
+    if not ts or len(R["front"]["F"]) < 2:
+        return ""
+    o2, fu = R["obj2"], _fu(R)
+    rows = ts["rows"]
+    if len({r["idx"] for r in rows}) == 1:
+        return " El compromiso es el mismo con normalización min-max y con pesos 0.75/0.25 o 0.25/0.75."
+    rr = ts["range_ratio"]
+    lab = {"vector": "vectorial", "minmax": "min-max"}
+
+    names = ("T", "t", "Rw", "ε", "r", "η_tr")
+    X = np.array([r["x"] for r in rows])
+    var = [j for j in range(X.shape[1]) if np.ptp(X[:, j]) > 0.01 * max(abs(X[:, j]).max(), 1e-12)]
+    fixed = [j for j in range(X.shape[1]) if j not in var]
+
+    def one(r):
+        return (f"{lab[r['normalization']]} {nv(r['weights'][0])}/{nv(r['weights'][1])}: LCC {n(r['f1'])} USD/{fu}, "
+                f"{o2} {n(r['f2'])}" + "".join(f", {names[j]} = {n(r['x'][j], 3)}" for j in var))
+    span = ("" if None in rr else
+            f" En el frente, el {o2} varía un factor {n(rr[1], 2)} y el LCC un factor {n(rr[0], 3)}.")
+    fx = [names[j] for j in fixed]
+    keep = (" En todos ellos se mantienen " + (", ".join(fx[:-1]) + " y " + fx[-1] if len(fx) > 1 else fx[0]) + "."
+            if fixed and var else "")
+    return (span + " El compromiso depende de la normalización y de los pesos de TOPSIS (normalización y pesos LCC/"
+            f"{o2}): " + "; ".join(one(r) for r in rows if not r["base"]) + ". Las cifras de este artículo corresponden "
+            "al compromiso con normalización vectorial y pesos iguales; las demás son puntos del mismo frente de "
+            "Pareto (Figure 2)." + keep)
 
 
 def _abstract(R):

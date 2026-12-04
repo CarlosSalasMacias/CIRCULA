@@ -214,6 +214,12 @@ mecanismos con base cualitativa en la literatura (todos `verified: false`):
 3. **η_tr como variable de decisión** (§6): más eficiencia reduce los residuales al agua (EP y ecotoxicidad) pero
    cuesta más, de forma no lineal. Esto genera el conflicto LCC–Ecotox/EP.
 
+TOPSIS usa la normalización vectorial de Hwang y Yoon (1981): divide cada objetivo por la norma euclídea de sus
+valores en el frente y conserva las diferencias proporcionales, así que pesa más el objetivo con mayor variación
+relativa (en el cacao de Ecuador, el ECOTOX varía un factor 13 en el frente y el LCC un factor 1.26).
+`pipeline.topsis_sensitivity` reelige el compromiso, sin reoptimizar, con normalización min-max y con pesos 0.75/0.25 y
+0.25/0.75; Resultados 3.4 informa de esos puntos.
+
 Con GWP como segundo objetivo el frente puede seguir siendo casi degenerado (el GWP del efluente crece con η_tr
 igual que el costo). `pipeline.run()` lo detecta (menos de 5 soluciones distintas, o un rango relativo de f1 o f2
 menor de 2 % a lo largo del frente), emite un aviso y escribe en Resultados que los objetivos no están en conflicto

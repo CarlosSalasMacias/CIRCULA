@@ -453,6 +453,20 @@ def test_amplitud_mc_propia_del_y_inf():
     assert pipeline.monte_carlo_at(cfg2, model.build_params(cfg2), xc, "ECOTOX")["pm"]["y_inf"] == 0.10
 
 
+def test_topsis_minmax_y_sensibilidad():
+    from circula import optimizer
+    F = np.array([[100.0, 10.0], [110.0, 2.0], [120.0, 1.0]])
+    # vectorial: domina el objetivo de mayor variación relativa (el segundo); min-max equilibra los recorridos
+    assert optimizer.topsis(F, [0.5, 0.5])[0] == 2
+    assert optimizer.topsis(F, [0.5, 0.5], normalization="minmax")[0] == 1
+    assert optimizer.topsis(F, [0.9, 0.1], normalization="minmax")[0] == 0
+    with pytest.raises(ValueError):
+        optimizer.topsis(F, [0.5, 0.5], normalization="otra")
+    ts = pipeline.topsis_sensitivity(F, np.zeros((3, 6)), [0.5, 0.5])
+    assert len(ts["rows"]) == 6 and sum(r["base"] for r in ts["rows"]) == 1
+    assert ts["range_ratio"][1] == pytest.approx(10.0)
+
+
 def test_escenario_de_fuente_de_calor_externo():
     # con la otra fuente de calor, ambas rutas se reevalúan en el mismo diseño; el HTC del caso del cacao no usa
     # calor externo, así que solo cambia la ruta directa
