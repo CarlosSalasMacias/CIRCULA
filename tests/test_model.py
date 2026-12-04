@@ -601,7 +601,11 @@ def test_tablas_en_ingles_sin_restos_en_espanol(sesion_cacao):
 def test_seccion_3_8_no_llama_conservadora_a_la_ruta_directa(sesion_cacao):
     from circula import report
     txt = _seccion(report._results(sesion_cacao.R), "3.8")
-    assert "desfavorable para la ruta directa (favorable al HTC)" in txt and "supuesto conservador" not in txt
+    assert "supuesto conservador" not in txt and "desfavorable para la ruta directa (favorable al HTC)" not in txt
+    # con la prensa, el texto dice quién gana con y sin pérdida y acota el costo de la prensa
+    pr = sesion_cacao.R["routes"]["press"]
+    assert "Con la pérdida supuesta" in txt and "sin pérdida," in txt
+    assert pr["rows"]["no_loss"]["capex_max_USD"] is None or "M USD" in txt
 
 
 def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):

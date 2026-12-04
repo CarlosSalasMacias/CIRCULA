@@ -844,6 +844,15 @@ def press_scenario(p, xc, obj2, comp_out):
     for k in keys:
         d = lambda f: float(np.asarray(ev(f)[k])[0]) - float(comp_out[k])   # noqa: E731
         f_eq[k] = float(_bisect(d, 0.0, 0.5)) if d(0.0) * d(0.5) < 0 else None
+    # sin costo de compra publicado para la prensa: CAPEX instalado máximo con el que la ruta directa con prensa sigue
+    # dando menos LCC que el HTC (anualizado con el CRF y el mantenimiento del caso); None si ya da más LCC sin prensa
+    from . import lcca
+    k_ann = float(lcca.crf(p["discount_rate"], p["lifetime_y"])) + float(p["maintenance_frac"])
+    for lab, f in (("base", float(p["press_solids_loss"])), ("no_loss", 0.0)):
+        Rv = ev(f)
+        fu_h = float(Rv["cost_total_USD_h"][0]) / float(Rv["LCC"][0])        # unidades funcionales por hora
+        gap = float(comp_out["LCC"]) - rows[lab]["LCC"]
+        rows[lab]["capex_max_USD"] = gap * fu_h * float(p["operating_h_y"]) / k_ann if gap > 0 else None
     return {"keys": list(keys), "rows": rows, "f_eq": f_eq, "moisture": float(p["press_moisture"]),
             "e_kWh_tDM": float(p["e_press_kWh_tDM"])}
 

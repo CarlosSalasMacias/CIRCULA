@@ -18,6 +18,14 @@ from . import cases, catalog, model, optimizer, plotting
 
 # Análogos citados en los supuestos del caso de estudio (catalog.CASE_ASSUMPTIONS); solo fuera de los casos de validación.
 CASE_REFERENCES = [
+    # análogos de la prensa de tornillo (Table S1): datos del resumen; DOI de Rolz y autores de Stepovoy y Scholz sin
+    # verificar en el texto completo
+    "Rolz, C., Menchú, J. F., de Arriola, M. C., & de Micheo, F. (1980). Pressing of coffee pulp. *Agricultural "
+    "Wastes, 2*(3), 207–214.",
+    "Scholz, V., et al. (2009). *Mechanische Entwässerung von Silage*. Kuratorium für Technik und Bauwesen in der "
+    "Landwirtschaft (KTBL).",
+    "Stepovoy, A. S., et al. (2026). Problems and prospective directions for improvement of beet pulp drying "
+    "technology. *Agro-industrial Technologies of the Central Russia*.",
     "Díaz Molina, N. A., Sosa Olivier, J. A., Laines Canepa, J. R., Solis Silvan, R., & Figueiras Jaramillo, D. A. "
     "(2024). Evaluation of the bioenergy potential of agricultural and agroindustrial waste generated in southeastern "
     "Mexico. *AIMS Energy, 12*(5), 984–1009. https://doi.org/10.3934/energy.2024046",
@@ -1064,24 +1072,46 @@ def _press_txt(R, short=False):
     if not pr:
         return ""
     c, fu, b, z = R["comp"]["out"], _fu(R), pr["rows"]["base"], pr["rows"]["no_loss"]
-    def lst(ks):
-        return ", ".join(ks[:-1]) + " y " + ks[-1] if len(ks) > 1 else ks[0]
-    eq = [f"el {k} si la pérdida supera el {n(100 * f, 2)} %" for k, f in pr["f_eq"].items() if f is not None]
+    rt = R["routes"]
+    ks = [k for k in pr["keys"] if k in rt["keys"]]
+
+    def lst(xs):
+        return ", ".join(xs[:-1]) + " y " + xs[-1] if len(xs) > 1 else xs[0]
+
+    def who(row):
+        h = [k for k in ks if c[k] < row[k]]
+        d = [k for k in ks if c[k] >= row[k]]
+        if not d:
+            return "el HTC da menos en los tres indicadores" if len(h) == 3 else "el HTC da menos en " + lst(h)
+        if not h:
+            return "la ruta directa da menos en los tres indicadores" if len(d) == 3 else "la ruta directa da menos en " + lst(d)
+        return "el HTC da menos en " + lst(h) + " y la ruta directa en " + lst(d)
+
+    eq = [f"el {k} si la pérdida supera el {n(100 * f, 2)} %" for k, f in pr["f_eq"].items() if f is not None and k in ks]
     if short:
-        return (f" Con una prensa de tornillo antes del secador de la ruta directa (torta con {n(100 * pr['moisture'], 2)} % "
-                f"de humedad), la comparación depende de la fracción de materia orgánica que se va con el líquido "
-                f"prensado, sin datos para este residuo" + (": el HTC es preferible en " + lst(eq) if eq else "") + ".")
-    t = (f"Escenario con prensa de tornillo antes del secador de la ruta directa, con valores análogos de otros residuos "
-         f"(Table S1): la torta sale con {n(100 * pr['moisture'], 2)} % de humedad, la prensa consume "
-         f"{pr['e_kWh_tDM']:g} kWh/t seca y el líquido prensado se trata como efluente con el η_tr del compromiso. "
+        return (f" Con una prensa de tornillo antes del secador de la ruta directa (valores análogos de otros residuos), "
+                f"{who(b)} con la pérdida supuesta de {n(100 * b['f'], 2)} % de la materia orgánica al líquido prensado, "
+                f"y {who(z)} sin pérdida: la comparación depende de esa pérdida, sin datos para este residuo.")
+    t = ("La comparación anterior supone que la ruta directa seca térmicamente toda la humedad, sin desaguado mecánico "
+         "previo. Escenario con prensa de tornillo antes del secador, con valores análogos de otros residuos (Table S1): "
+         f"la torta sale con {n(100 * pr['moisture'], 2)} % de humedad, la prensa consume {pr['e_kWh_tDM']:g} kWh/t seca "
+         "y el líquido prensado se trata como efluente con el η_tr del compromiso; como es jugo crudo, sin degradación "
+         "hidrotermal, su ecotoxicidad se caracteriza sin furanos. "
          f"Con la pérdida supuesta ({n(100 * b['f'], 2)} % de la materia orgánica seca al líquido), la ruta directa "
-         f"evapora {n(b['m_evap_kg_h'])} kg/h, necesita {n(b['Q_ext_MJ_h'])} MJ/h de calor externo y da "
-         + "; ".join(f"{k} {n(b[k])}" for k in pr["keys"])
-         + f" por {fu}; sin pérdida, " + "; ".join(f"{k} {n(z[k])}" for k in pr["keys"])
-         + f" (HTC: " + "; ".join(f"{k} {n(c[k])}" for k in pr["keys"]) + "). ")
-    t += ("El HTC es preferible en " + lst(eq) + ". " if eq else
-          "La preferencia no cambia entre 0 y 50 % de pérdida. ")
-    return t + "La pérdida al líquido prensado no está medida para este residuo y decide la comparación."
+         f"evapora {n(b['m_evap_kg_h'])} kg/h, cubre el secado con su propio vapor ({n(b['Q_ext_MJ_h'])} MJ/h de calor "
+         f"externo) y da " + "; ".join(f"{k} {n(b[k])}" for k in ks)
+         + f" por {fu}; sin pérdida, " + "; ".join(f"{k} {n(z[k])}" for k in ks)
+         + f" (HTC: " + "; ".join(f"{k} {n(c[k])}" for k in ks) + f"). Con la pérdida supuesta {who(b)}; sin "
+         f"pérdida, {who(z)}. Así, secar sin prensa desfavorece a la ruta directa en el calor de secado, pero la prensa "
+         "solo la favorece si la pérdida al líquido es pequeña: ")
+    t += ("el HTC es preferible en " + lst(eq) + ". " if eq else "la preferencia no cambia entre 0 y 50 % de pérdida. ")
+    cm = z.get("capex_max_USD")
+    if cm:
+        t += (f"El costo de compra de la prensa no se incluye por falta de un valor publicado: sin pérdida, la ruta "
+              f"directa con prensa sigue costando menos que el HTC mientras la prensa instalada cueste menos de "
+              f"{n(cm / 1e6, 3)} M USD; los umbrales de pérdida del LCC son, por tanto, cotas superiores. ")
+    return t + ("Los umbrales son deterministas y dependen además del η_tr aplicado al líquido prensado. La pérdida al "
+                "líquido prensado no está medida para este residuo y decide la comparación.")
 
 
 def _methods(R):
@@ -1272,8 +1302,8 @@ def _methods(R):
             "gasificación directa con el mismo residuo, ubicación, precios, red eléctrica, gasificador, quemador, caldera "
             "y supuestos de planta. El residuo seco pasa entero al gasificador (rendimiento 1 y densificación energética "
             "1, por lo que la eficiencia de gas frío es CGE₀); no hay gas HTC, suspensión, reactor, intercambiador ni "
-            "efluente, y todas las cenizas van al gasificador. Toda la humedad se seca térmicamente, sin desaguado "
-            "mecánico previo, hasta la misma humedad de alimentación que el hidrochar, "
+            "efluente, y todas las cenizas van al gasificador. En el caso base, toda la humedad se seca térmicamente, sin "
+            "desaguado mecánico previo (la sección 3.8 evalúa una prensa de tornillo), hasta la misma humedad de alimentación que el hidrochar, "
             + ("con el vapor de la caldera y, si no basta, con la misma fuente de calor externa que la ruta HTC"
                if p.get("heat_integration", "internal") != "none" else
                "con la misma fuente de calor externa que la ruta HTC (sin integración térmica, como en la ruta HTC)")
@@ -1587,10 +1617,11 @@ def _results(R):
             + f" (Table 6). La ruta directa evapora {n(st['m_evap_kg_h'])} kg/h de agua en el secador, frente a "
             f"{n(R['comp']['streams']['m_evap_kg_h'])} kg/h del hidrochar filtrado, y necesita {n(st['Q_ext_MJ_h'])} MJ/h "
             f"de calor externo (HTC: {n(R['comp']['streams']['Q_ext_MJ_h'])} MJ/h); no genera efluente.",
-            f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + ha_txt + " La ruta directa seca térmicamente toda la "
-            "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto desfavorable para la ruta directa (favorable al HTC) en "
-            "los residuos húmedos, y desplaza el cruce hacia humedades menores."]
-            + ([_press_txt(R)] if rt.get("press") else []) + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
+            f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + ha_txt]
+            + [_press_txt(R) if rt.get("press") else
+               "La ruta directa seca térmicamente toda la humedad, sin desaguado mecánico previo (por ejemplo, con prensa "
+               "de tornillo), lo que eleva su calor de secado en los residuos húmedos y desplaza el cruce hacia humedades "
+               "menores."] + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
     stm = R.get("steam")
     if stm:
         sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
