@@ -86,7 +86,7 @@ Supuestos de CIRCULA (el artículo no los reporta):
 | Disposición de cenizas | `lcca.ash_disposal_USD_t` | No incluida en el costo del artículo; valor por defecto de CIRCULA. |
 | Reactivos del efluente | `lcca.reagent_USD_kgCOD` | No incluidos en el costo del artículo; valor por defecto de CIRCULA. |
 | Tasa de descuento | `lcca.discount_rate` | El artículo no incluye CAPEX; valor por defecto de CIRCULA. |
-| Vida útil | `lcca.lifetime_y` | El artículo no incluye CAPEX; valor por defecto de CIRCULA. |
+| Vida útil | `lcca.lifetime_y` | El artículo no incluye CAPEX; valor por defecto de CIRCULA (20 años, Saba et al., 2019). |
 | Peso del LCC en TOPSIS | `optimization.topsis_w_lcc` | El método de selección del compromiso del artículo no se replica; CIRCULA usa TOPSIS con pesos iguales. |
 | Población NSGA-II | `optimization.pop` | Ajuste computacional de CIRCULA. |
 | Generaciones NSGA-II | `optimization.gens` | Ajuste computacional de CIRCULA. |
