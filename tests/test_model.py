@@ -481,3 +481,12 @@ def test_escenario_de_fuente_de_calor_externo():
     assert ha["Q_ext_MJ_h"]["direct"] > 0
     assert ha["direct"]["LCC"] < float(rd["LCC"][0])          # el gas es más barato que la electricidad en Ecuador
     assert len(ha["moisture"]["rows"]) == len(pl.MOISTURE_GRID)
+
+
+def test_limitacion_reactivos_del_efluente():
+    from circula import report
+    R = {"comp": {"cost_FU": {"effluent_reagents": 30.5}, "out": {"LCC": 393.8}, "x": [180, 30, 10, 0.38, 0.5, 0.928]},
+         "fu": "t dry feedstock", "routes": {"direct": {}}}
+    t = report._reagent_txt(R)
+    assert "excluidos del ACV" in t and "7.7" in t and "gasificación directa" in t
+    assert "gasificación directa" not in report._reagent_txt(dict(R, routes=None))

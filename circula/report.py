@@ -1741,8 +1741,8 @@ def _guide(R):
                "200-225 °C y tiempos de 2-24 h; véase Métodos 2.3), "
                if R["feedstock"]["props"].get("y_inf") not in (None, "") else
                "coeficientes de rendimiento sin calibrar con datos propios, ")
-            + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos y un solo módulo de "
-            "conversión" + (", y el óptimo en el límite del rango de " + _ab_txt(R) + ", sin datos del residuo por "
+            + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos, un solo módulo de "
+            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + ", sin datos del residuo por "
                             "debajo de ese límite" if R.get("active_bounds") else "") + "."])]
     concl = [
         ("5. Conclusiones", [
@@ -1752,6 +1752,18 @@ def _guide(R):
             f"implicación práctica para el contexto local; (4) proponga el trabajo futuro, como calibración con datos "
             f"experimentales, USEtox u otros residuos. Sin citas ni resultados nuevos."])]
     return intro, disc, concl
+
+
+def _reagent_txt(R):
+    """Limitación de 4.4: los reactivos del tratamiento del efluente tienen costo pero no inventario en el ACV."""
+    c = R["comp"]
+    rg, lcc = c["cost_FU"].get("effluent_reagents", 0.0), c["out"]["LCC"]
+    txt = ("reactivos del tratamiento del efluente excluidos del ACV (solo entran en el LCC"
+           + (f": {n(rg)} USD/{_fu(R)}, {n(100 * rg / lcc, 2)} % del LCC del compromiso, con η_tr = "
+              f"{n(c['x'][5], 3)}" if rg > 0 and lcc else "")
+           + "), lo que subestima los impactos de la ruta HTC, más cuanto mayor es η_tr"
+           + (", y favorece al HTC frente a la gasificación directa, que no genera efluente" if R.get("routes") else ""))
+    return txt
 
 
 def _topsis_text(R):
