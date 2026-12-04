@@ -50,6 +50,16 @@ CASE_REFERENCES = [
 ]
 
 REFERENCES = [
+    "Armendáriz, E., Andrián, L., Contreras, E., & Hirs, J. (2021). *Planificación y priorización ex ante de la "
+    "inversión pública en los países andinos* (Nota técnica IDB-TN-2171). Banco Interamericano de Desarrollo.",
+    "Castillo, J. G., & Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
+    "inversión: una aplicación para el Ecuador. *Revista de la CEPAL*, (134), 77–98.",
+    "Henderson, A. D., Niblick, B., Golden, H. E., & Bare, J. C. (2021). Modeling spatially resolved characterization "
+    "factors for eutrophication potential in life cycle assessment. *The International Journal of Life Cycle "
+    "Assessment, 26*(9), 1832–1846. https://doi.org/10.1007/s11367-021-01956-4",
+    "Ramirez, A. D., Rivela, B., Boero, A. J., Melendres, A. M., & Espinoza, S. (2015). Life cycle assessment of the "
+    "electricity network in Ecuador. *VI Conferencia Internacional de Análisis de Ciclo de Vida en Latinoamérica "
+    "(CILCA 2015)*.",
     "Bare, J. (2011). TRACI 2.0: The tool for the reduction and assessment of chemical and other environmental "
     "impacts 2.0. *Clean Technologies and Environmental Policy, 13*(5), 687–696. "
     "https://doi.org/10.1007/s10098-010-0338-9",
@@ -402,7 +412,7 @@ def _mc_cols(R, k):
         return ["fixed", "–", "–"]
     v, f = float(R["p"][k]), float(pm[k])
     lo, hi = sorted((v - abs(v) * f, v + abs(v) * f))
-    rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:g} %)"
+    rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:.3g} %)"
     rho = (lambda c: f"{float(sens.loc[k, c]):.2f}".replace("-0.00", "0.00") if sens is not None and k in sens.index and c in sens.columns else "–")
     return [rng, rho("LCC"), rho(R["obj2"])]
 
@@ -480,7 +490,11 @@ def _table_references(R, tables, known, extra=()):
             if text[max(0, m.start() - 2):m.start()] == ", ":    # cola de una lista de autores
                 continue
             c = m.group(1)
-            au = re.split(r"[ ,(]", c)[0]
+            if re.match(r"(?:U\.S\. EPA|Environmental Protection Agency)", c):   # misma entidad que «U.S. Environmental Protection Agency»
+                c = re.sub(r"^(?:U\.S\. EPA|Environmental Protection Agency)", "U.S. Environmental Protection Agency", c)
+                au = "U.S. Environmental Protection Agency"
+            else:
+                au = re.split(r"[ ,(]", c)[0]
             yr = re.search(r"(?:19|20)\d\d[a-z]?", c).group(0)
             key = (au, yr)
             if re.search(rf"(?:^|\n){re.escape(au)}[^\n]*?\({yr}", known_txt):
@@ -519,7 +533,7 @@ def _short_src(text):
             cites.append(c)
     if cites:
         return "; ".join(cites[:3])
-    if t.startswith("Precio indicativo"):
+    if t.startswith(("Precio indicativo", "Indicative price")):
         return "Generic indicative value"
     if "MODELO.md" in t:
         return "CIRCULA model documentation"
@@ -549,7 +563,7 @@ def _smark(status):
     """Estado de un parámetro de catalog.PARAMS para la columna «Source status» de la Table 2."""
     return {"verified": "Verified, primary source", "calibrated": "Calibrated with published data",
             "literature": "Literature, secondary source", "assumption": "Case-study assumption",
-            "calculated": "Calculated from published data",
+            "calculated": "Calculated from published data", "physical": "Physical property",
             "convention": "Model setting or convention"}.get(status, PENDING)
 
 
@@ -627,8 +641,10 @@ def make_tables(R):
         if k not in skip - {"ER"}:          # ER se repite en la S1 porque varía en el Monte Carlo
             src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
                                            cfg.get("location"), cfg["feedstock"]["id"])
-            rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])), pr["unit"],
-                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)] + _mc_cols(R, k))
+            rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])),
+                         catalog.unit_en(pr["unit"]),
+                         _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), catalog.source_en(src)), _smark(st)]
+                        + _mc_cols(R, k))
     gid = cfg["lca"]["grid"]
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
@@ -672,8 +688,9 @@ def make_tables(R):
         pr = catalog.PARAMS[k]
         src, st = catalog.param_origin(k, p[k], cfg.get("location"), cfg["feedstock"]["id"])
         rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
-        full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src))
-        rows.append([pr["label_en"], nv(p[k]), pr["unit"], _short_src(full2[-1]), _smark(st), rho("LCC"), rho(o2)])
+        full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), catalog.source_en(src)))
+        rows.append([pr["label_en"], nv(p[k]), catalog.unit_en(pr["unit"]), _short_src(full2[-1]), _smark(st),
+                     rho("LCC"), rho(o2)])
     T["table2_key_parameters"] = {
         "title": f"Table 2. Most influential parameters at the TOPSIS compromise (six largest |ρ| for LCC and for "
                  f"{o2}) and local price parameters",
@@ -899,15 +916,121 @@ def _y_inf_note_es(R):
                 f"general ({gen}) subestima esos rendimientos en 15-20 puntos. El ajuste tiene cuatro límites. Primero, "
                 f"los ensayos no son HTC en agua pura ni de 30-60 min: Landázuri et al. (2023) añadieron ácido cítrico "
                 f"(0.18 g en 90 mL) y trabajaron 2-6 h, y Susanti et al. (2022) lavaron la cáscara, mantuvieron 24 h y "
-                f"lavaron el hidrochar con etanol. Segundo, ninguno mide a la severidad del compromiso, de modo que el "
-                f"rendimiento a {R['comp']['x'][0]:.0f} °C y {R['comp']['x'][1]:.0f} min lo fijan y₀ y k_y generales, no el "
-                f"ajuste. Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
+                f"lavaron el hidrochar con etanol. Segundo, " + _yield_point_txt(R) + f"Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
                 f"todas y 0.67 si no queda ninguna), "
                 f"por lo que y∞ se muestrea con ±{n(100 * pm, 3)} % en el Monte Carlo; las cenizas de Susanti et al. "
                 f"(11.7 %) proceden de otra publicación. Cuarto, Landázuri et al. secaron la cáscara y el hidrochar a "
                 f"40 °C y la cáscara conserva 6.1 % de humedad; si el rendimiento publicado está en esa base, y∞ sería "
                 f"≈ 0.59.") if pm is not None else ""
     return f" El y∞ de este residuo lo aporta el usuario; el general es {gen}."
+
+
+# Grupos de parámetros inciertos para describir en 2.10 la amplitud realmente muestreada (R["mc"]["pm"]).
+# (etiqueta, claves, explícito): con «explícito» se nombra cada parámetro con su amplitud; si no, se da la amplitud más
+# común del grupo y se nombran las excepciones.
+_MC_GROUPS = [
+    ("precios y costos unitarios", ("electricity_USD_kWh", "biomass_USD_t", "transport_USD_tkm", "transport_fixed_USD_t",
+                                    "water_USD_m3", "natural_gas_USD_MJ", "labor_USD_worker_y", "ash_disposal_USD_t",
+                                    "reagent_USD_kgCOD", "install_factor", "maintenance_frac"), False),
+    ("costos de referencia de los equipos", ("capex_reactor_USD", "capex_hx_USD", "capex_gasifier_USD",
+                                             "capex_dryer_USD", "capex_effluent_USD"), False),
+    ("coeficientes de rendimiento y de proceso",
+     ("y0", "y_inf", "k_y", "g0", "g1", "a_ret", "d1", "d2", "n_ret", "s_ret", "cp_b", "U_HX", "f_loss", "cake_m_hi",
+      "cake_m_lo", "cake_k_f", "eta_dry", "eta_pump", "e_aux_kWh_t", "blower_kWh_kg", "ER", "CGE_0", "eta_b", "f_NOx",
+      "k_acc", "e_tr_kWh_kgCOD"), False),
+    ("factores de emisión de primer plano", ("ef_CH4_kg_TJ", "ef_N2O_kg_TJ", "ef_PM_kg_GJ", "ef_CO_kg_GJ"), True),
+    ("fracciones de especiación", ("f_furans", "f_phenolics"), True),
+    ("multiplicadores de la red y del segundo plano", ("grid_mult", "background_mult"), False),
+    ("parámetros financieros (tasa de descuento y vida útil)", ("discount_rate", "lifetime_y"), False),
+]
+_MC_NAMES = {"ef_CH4_kg_TJ": "CH₄", "ef_N2O_kg_TJ": "N₂O", "ef_PM_kg_GJ": "PM2.5", "ef_CO_kg_GJ": "CO",
+             "y_inf": "y∞", "CGE_0": "CGE₀", "e_tr_kWh_kgCOD": "e_tr", "f_NOx": "f_NOx"}
+
+
+def _amp(v):
+    """Amplitud ± como porcentaje sin ceros sobrantes (0.175 -> «17.5»)."""
+    return f"{100 * float(v):.4g}"
+
+
+def _list_es(items):
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def mc_amplitude_text(R):
+    """Descripción (2.10) de las amplitudes ± efectivamente muestreadas por el Monte Carlo, con las del residuo y las
+    fijadas por el usuario ya aplicadas (R["mc"]["pm"]), agrupadas por categoría."""
+    pm = R["mc"]["pm"]
+    done, parts = set(), []
+    groups = [(lab, [k for k in keys if k in pm], ex) for lab, keys, ex in _MC_GROUPS]
+    rest = [k for k in pm if not any(k in keys for _, keys, _ in _MC_GROUPS)]
+    if rest:
+        groups.append(("otros parámetros", rest, False))
+    for lab, ks, explicit in groups:
+        if not ks:
+            continue
+        done.update(ks)
+        by = {}
+        for k in ks:
+            by.setdefault(round(float(pm[k]), 6), []).append(_MC_NAMES.get(k, k))
+        if len(by) == 1:
+            parts.append(f"{lab} ±{_amp(next(iter(by)))} %")
+        elif explicit:
+            sub = [f"{_list_es(by[v])} ±{_amp(v)} %" for v in sorted(by, key=lambda v: -len(by[v]) * 1e3 - v)]
+            parts.append(f"{lab} ({_list_es(sub)})")
+        else:
+            mode = max(by, key=lambda v: (len(by[v]), -v))
+            exc = [f"{_list_es(by[v])} ±{_amp(v)} %" for v in sorted(by) if v != mode]
+            lo, hi = min(by), max(by)
+            parts.append(f"{lab} ±{_amp(mode)} %, con amplitud propia en {_list_es(exc)}"
+                         if hi != lo else f"{lab} ±{_amp(mode)} %")
+    own = ""
+    if "y_inf" in pm and abs(float(pm["y_inf"]) - float(catalog.PARAMS["y_inf"]["pm"])) > 1e-12:
+        own = (f" La amplitud de y∞ la fija el residuo (sección 2.3), no el valor general de "
+               f"±{_amp(catalog.PARAMS['y_inf']['pm'])} %.")
+    return "; ".join(parts) + "." + own
+
+
+def _yield_point_txt(R):
+    """Frase de 2.3 sobre el dato del residuo a la severidad del compromiso que el caso base no reproduce."""
+    ys = R.get("yield_scen")
+    if not ys:
+        return (f"ninguno mide a la severidad del compromiso, de modo que el rendimiento a {R['comp']['x'][0]:.0f} °C y "
+                f"{R['comp']['x'][1]:.0f} min lo fijan y₀ y k_y generales, no el ajuste. ")
+    pt = ys["point"]
+    return (f"el único dato a una severidad comparable a la del compromiso (log R₀ = {ys['logR0_comp']:.2f}) es el de "
+            f"Landázuri et al. (2023) a {pt['T_C']:.0f} °C y 2-6 h (log R₀ = {pt['logR0'][0]:.2f}-{pt['logR0'][1]:.2f}): "
+            f"{n(100 * pt['Y_meas'], 4)} % de rendimiento seco, frente a {n(100 * pt['Y_base'], 3)} % del modelo. Ni con "
+            f"y₀ = 1 la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
+            f"modelo subestima el rendimiento de este residuo a baja severidad. El dato puede estar sobrestimado (el "
+            f"hidrochar se secó a 40 °C y el ácido cítrico equivale al 3 % de la masa de cáscara), por lo que no entra en "
+            f"el caso base y se evalúa como escenario de rendimiento alto, con y₀ = {nv(ys['y0'])} e y∞ = {nv(ys['y_inf'])} "
+            f"reajustado con ese y₀ (sección 3.8). ")
+
+
+def _yield_scen_txt(R):
+    """Resultado del escenario de rendimiento alto (diseño de compromiso sin reoptimizar)."""
+    ys = R.get("yield_scen")
+    if not ys:
+        return ""
+    b, h, fu, rt = ys["base"], ys["high"], _fu(R), R.get("routes")
+    t = (f"Escenario de rendimiento alto (sección 2.3; y₀ = {nv(ys['y0'])}, y∞ = {nv(ys['y_inf'])}), en el diseño de "
+         f"compromiso sin reoptimizar: Y_daf pasa de {n(b['Y_daf'])} a {n(h['Y_daf'])} y EY de {n(b['EY'])} a "
+         f"{n(h['EY'])}; " + "; ".join(f"el {k} pasa de {n(b[k])} a {n(h[k])}" for k in ys["keys"]
+                                       if k not in ("Y_daf", "EY")) + f" por {fu}")
+    if rt:
+        o = rt["out"]
+        ks = [k for k in rt["keys"] if k in b]
+        flip = [k for k in ks if (b[k] < o[k]) != (h[k] < o[k])]
+        t += (f" (ruta directa: " + "; ".join(f"{k} {n(o[k])}" for k in ks) + "). "
+              + ("La comparación con la ruta directa cambia de signo en " + ", ".join(flip) + "." if flip else
+                 "La comparación con la ruta directa no cambia de signo, pero la diferencia se reduce: "
+                 + "; ".join(f"{k} {n(100 * (b[k] / o[k] - 1), 2)} % → {n(100 * (h[k] / o[k] - 1), 2)} %"
+                             for k in ks) + ".")
+              + " El rendimiento del residuo a baja severidad es la principal incertidumbre estructural de esa "
+                "comparación.")
+    else:
+        t += "."
+    return t
 
 
 def _press_txt(R, short=False):
@@ -1098,12 +1221,11 @@ def _methods(R):
     sec.append(("2.10 Incertidumbre y sensibilidad", [
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
-        f"como inciertos: precios ±20 %, factores de la red ±15 %, coeficientes de rendimiento ±10 %, costos de "
-        f"referencia ±30 % y fracciones de especiación f_furans y f_phenolics ±50 %, con f_acids = 1 − el resto. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
+        f"como inciertos. Cada amplitud ± es la fracción del valor tabulado que fija el semirrango de la triangular y es la "
+        f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
         f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
-        f"las siete categorías, con correlación total entre categorías; los factores de emisión de primer plano varían "
-        f"±30 % en CH₄, N₂O, PM2.5 y CO y ±10 % en f_NOx. La sensibilidad global es el coeficiente de correlación de rangos de "
+        f"las siete categorías, con correlación total entre categorías. La sensibilidad global es el coeficiente de correlación de rangos de "
         f"Spearman (1904) entre cada parámetro y los dos objetivos."]))
     sec.append(("2.11 Validación física", [
         "El caso base, situado en el punto medio de los rangos, todo el frente de Pareto y el compromiso pasan por un validador "
@@ -1441,9 +1563,9 @@ def _results(R):
             f"{n(R['comp']['streams']['m_evap_kg_h'])} kg/h del hidrochar filtrado, y necesita {n(st['Q_ext_MJ_h'])} MJ/h "
             f"de calor externo (HTC: {n(R['comp']['streams']['Q_ext_MJ_h'])} MJ/h); no genera efluente.",
             f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + ha_txt + " La ruta directa seca térmicamente toda la "
-            "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto conservador para "
-            "los residuos húmedos que desplaza el cruce hacia humedades menores."]
-            + ([_press_txt(R)] if rt.get("press") else [])))
+            "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto desfavorable para la ruta directa (favorable al HTC) en "
+            "los residuos húmedos, y desplaza el cruce hacia humedades menores."]
+            + ([_press_txt(R)] if rt.get("press") else []) + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
     stm = R.get("steam")
     if stm:
         sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
@@ -1844,8 +1966,9 @@ def _guide(R):
                if R["feedstock"]["props"].get("y_inf") not in (None, "") else
                "coeficientes de rendimiento sin calibrar con datos propios, ")
             + "especiación supuesta de los orgánicos residuales, costos de referencia indicativos, un solo módulo de "
-            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + ", sin datos del residuo por "
-                            "debajo de ese límite" if R.get("active_bounds") else "") + "."])]
+            "conversión, " + _reagent_txt(R) + (", y el óptimo en el límite del rango de " + _ab_txt(R) + (", con un solo dato del residuo por debajo de ese límite, que el modelo subestima (sección 2.3)"
+                            if R.get("yield_scen") else ", sin datos del residuo por debajo de ese límite")
+                            if R.get("active_bounds") else "") + "."])]
     concl = [
         ("5. Conclusiones", [
             f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
@@ -1954,7 +2077,25 @@ def _abstract_routes(R):
         t += "reduce " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in lo])
     if hi:
         t += (" pero " if lo else "") + "aumenta " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in hi])
-    return t + f", por {fu}."
+    ha = rt.get("heat_alt")
+    if not ha:
+        t += f", por {fu}."
+    else:
+        src = {"electricity": "electricidad", "natural_gas": "gas natural"}
+        t += f", por {fu}, con calor externo de {src.get(ha['base_source'], ha['base_source'])}."
+        flip = [k for k in rt["keys"] if (c[k] < o[k]) != (ha["htc"][k] < ha["direct"][k])]
+        alt = src.get(ha["source"], ha["source"])
+        if flip:
+            t += (f" Con {alt}, la comparación cambia de signo en " + lst([
+                f"el {k} (directa {n(ha['direct'][k])}, HTC {n(ha['htc'][k])})" for k in flip])
+                + ": esa preferencia depende de la fuente de calor externo.")
+        else:
+            t += f" Con {alt}, ningún indicador cambia de signo."
+    ys = R.get("yield_scen")
+    if ys and any(k in hi for k in ys["keys"]):
+        t += (" Con el rendimiento medido del residuo a baja severidad (escenario de rendimiento alto), "
+              + lst([f"el {k} del HTC baja a {n(ys['high'][k])}" for k in hi if k in ys["keys"]]) + ".")
+    return t
 
 
 def narrative_text(R):

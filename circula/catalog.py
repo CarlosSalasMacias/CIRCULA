@@ -71,11 +71,13 @@ MODELO = "docs/MODELO.md"
 STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos publicados",
                  "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar",
                  "assumption": "supuesto del caso de estudio",
-                 "convention": "ajuste o convención del modelo"}
+                 "convention": "ajuste o convención del modelo",
+                 "physical": "propiedad física"}
 STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
                     "literature": "literature value (secondary source)", "indicative": "indicative (pending)",
                     "assumption": "case-study assumption",
-                    "convention": "model setting or convention"}
+                    "convention": "model setting or convention",
+                    "physical": "physical property"}
 
 
 def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
@@ -88,7 +90,7 @@ _S_CAL = f"Supuesto de calibración ({MODELO}); contrastar con datos HTC del res
 _S_D1 = ("Calibrado con datos publicados: Urbanowska et al. (2020; ED = 23.63/19.74 = 1.197 a 200 °C y 270 min, Tabla 1, "
          "p. 5; d₁ = 0.44 por separado) y Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 a 260 °C y 180 min, Tabla 2, p. 5508; "
          "d₁ = 0.50 por separado); validación cruzada dejando un estudio fuera (docs/ENTRENAMIENTO.md §2.1, "
-         "docs/VALIDACION.md). Cifras extraídas pendientes de contraste con el PDF.")
+         "docs/VALIDACION.md). Cifras contrastadas con los PDF originales.")
 _S_ENG = f"Valor de ingeniería indicativo ({MODELO}). {PENDING}"
 _S_SPEC = ("Especiación informada por datos publicados (suma de fracciones = 1), NO calibrada con un ajuste: Urbanowska et "
            "al. (2020), Fig. 3 y Tabla 2 (ácido acético 0.65 g/L, fenoles ~0.035 g/L, sin furanos detectados) y Corvalán "
@@ -152,7 +154,7 @@ PARAMS = {
                         f"{MODELO} §3", verified=True),
     # --- energía y térmica (MODELO §4) ---
     "cp_w": _p(4.25, "kJ/kg·K", "Calor específico del agua (25-250 °C)", "Water specific heat (25-250 C)",
-               f"{MODELO} §4 (promedio 25-250 °C). {PENDING}"),
+               f"Propiedad física del agua, promedio 25-250 °C ({MODELO} §4)", status="physical"),
     "cp_b": _p(1.5, "kJ/kg·K", "Calor específico de la biomasa seca", "Dry biomass specific heat",
                _S_ENG, 0.10),
     "T0_C": _p(25.0, "°C", "Temperatura de referencia", "Reference temperature", f"{MODELO} §4", verified=True),
@@ -317,8 +319,10 @@ PARAMS = {
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
-    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
-    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_PRICE),
+    # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
+    # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
+    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
+    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_ENG, 1 / 3),
     "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
@@ -386,7 +390,7 @@ _COCOA_SRC = {**{k: _COCOA_VILLASANA for k in ("VM_pct", "FC_pct", "ash_pct", "C
 
 
 def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,
-        y_inf=None, y_inf_pm=None, prop_src=None):
+        y_inf=None, y_inf_pm=None, prop_src=None, yield_hi=None):
     # y_inf: rendimiento orgánico asintótico propio del residuo (kg/kg daf); None = el valor general de PARAMS
     # prop_src: fuente de cada propiedad cuando el residuo combina varios estudios ({propiedad: fuente}); la Table 1
     # cita en cada fila solo la suya. Las propiedades no listadas citan la fuente completa.
@@ -401,6 +405,8 @@ def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC
         d["mc_pm"] = {"y_inf": y_inf_pm}
     if y_inf is not None and "Rendimiento asintótico" in source:     # fuente propia del y∞ para las tablas
         d["prop_sources"] = {"y_inf": source[source.index("Rendimiento asintótico"):]}
+    if yield_hi:   # escenario de rendimiento alto (dato del residuo que el caso base no reproduce; ver report 2.3)
+        d["yield_scenario"] = dict(yield_hi)
     if prop_src:
         d.setdefault("prop_sources", {}).update(prop_src)
     return d
@@ -456,7 +462,9 @@ FEEDSTOCKS = {
                                   "0.47-0.67 si toda o ninguna ceniza queda en el hidrochar. docs/entrenamiento/14_cacao_y_arroz.md, "
                                   "18_densidad_cacao_raquis.md y 27_rendimiento_cacao_cafe.md"),
                           verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57,
-                          y_inf_pm=0.175, prop_src=_COCOA_SRC),
+                          y_inf_pm=0.175, prop_src=_COCOA_SRC,
+                          yield_hi={"y0": 0.999, "y_inf": 0.547, "T_C": 150.0, "t_min": (120.0, 240.0, 360.0),
+                                    "ash_pct": 17.6, "Y_meas": 0.9274}),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
@@ -661,11 +669,11 @@ _MX_ELEC = {"value": 0.1227, "verified": True, "source": (
     "ni IVA. Tipo de cambio FIX promedio de octubre de 2026 (Banxico, 22 días hábiles) = 18.434 MXN/USD")}
 
 _EC_TSD = {"value": 0.12, "verified": False, "source": (
-    "Castillo, J. G. y Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
-    "inversión: una aplicación para el Ecuador. Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
+    "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
+    "inversión: una aplicación para el Ecuador, Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
     "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "
     "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20. "
-    "Coinciden el BID (Armendáriz et al., 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
+    "Coinciden el BID (Armendáriz, Andrián, Contreras y Hirs, 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
     "y el perfil del proyecto público PROFECPIAM (sept-2024, Tabla 51: tasa de descuento 12,00 %). La Guía "
     "metodológica y la Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022) exigen VAN "
     "y TIR, pero no fijan la tasa")}
@@ -980,6 +988,61 @@ def regional_supply(cfg):
 OPTIONAL_KEYS = ("meta.location",)
 for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto declarado, no un valor «verificado»
     PARAMS[_n].update(source="Supuesto del caso de estudio: " + _txt + ".", verified=False, status="assumption")
+
+# ---------------------------------------------------------------------------------------------------------
+# Variantes en inglés para las Tablas 2 y S1 del manuscrito (la interfaz sigue en español). Las unidades y las
+# fuentes genéricas de este catálogo se traducen aquí; las fuentes con cita propia se dejan tal cual.
+# ---------------------------------------------------------------------------------------------------------
+UNIT_EN = {"h/año": "h/year", "años": "years", "trabajadores": "workers", "USD/año": "USD/year",
+           "1/(unidad logR0)": "1/(log R0 unit)", "kWh/kg DQO": "kWh/kg COD", "USD/kg DQO": "USD/kg COD",
+           "kWh/kg aire": "kWh/kg air", "kWh/t b.s.": "kWh/t d.b.", "USD/t b.h.": "USD/t w.b.",
+           "kW térmicos": "kW thermal", "kg/h evaporados": "kg/h evaporated"}
+
+CASE_ASSUMPTIONS_EN = {
+    "feed_kg_h": ("hypothetical reference plant of small commercial scale; the flow is set on a dry-solids basis so "
+                  "that feedstocks of different moisture are compared at the same dry-matter capacity, of the order "
+                  "of the 312.5 to 2 500 kg/h of the HTC techno-economic analyses (González-Arias et al., 2021; "
+                  "Lucian and Fiori, 2017); a very wet feedstock multiplies the as-received flow (Table 5); half and "
+                  "double the flow are analysed"),
+    "operating_h_y": ("continuous operation of 330 d/year, 24 h/d, with 35 d of maintenance shutdown, between the "
+                      "8 000 h/year of the HTC analyses (Lucian and Fiori, 2017; González-Arias et al., 2021) and the "
+                      "8 760 h/year of a gasification one (Kamaruzaman et al., 2024); it assumes a stockpile that "
+                      "decouples the plant from harvest seasonality, and a seasonal scenario of 4 000 h/year is "
+                      "analysed"),
+    "transport_km": "generic CIRCULA collection radius, converted to road distance with the tortuosity",
+    "biomass_USD_t": ("generic CIRCULA procurement cost for a feedstock without an established market, propagated "
+                      "with ±20 % in the Monte Carlo"),
+    "labor_workers": ("four operators in full-time equivalents, one per shift for continuous operation, as in Lucian "
+                      "and Fiori (2017) at 2 500 kg/h; González-Arias et al. (2021) use eight at 1 250 kg/h, so the "
+                      "personnel cost is a lower bound"),
+}
+# (texto en español, texto en inglés), de más largo a más corto
+_SOURCE_EN = sorted(
+    [(_S_D1, "Calibrated with published data: Urbanowska et al. (2020; ED = 23.63/19.74 = 1.197 at 200 °C and 270 min, "
+             "Table 1, p. 5; d₁ = 0.44 separately) and Mendecka et al. (2020; ED = 27.82/21.83 = 1.274 at 260 °C and "
+             "180 min, Table 2, p. 5508; d₁ = 0.50 separately); leave-one-study-out cross-validation "
+             "(docs/ENTRENAMIENTO.md §2.1, docs/VALIDACION.md). Figures checked against the original PDFs."),
+     (_S_CAL, f"Calibration assumption ({MODELO}); to be checked against HTC data for the feedstock. {PENDING}"),
+     (_S_ENG, f"Indicative engineering value ({MODELO}). {PENDING}"),
+     (_S_PRICE, f"Indicative price; replace with the local value. {PENDING}"),
+     (_S_CAPEX, f"Indicative reference cost (estimate class 4-5; Peters et al., 2003). {PENDING}"),
+     ("Propiedad física del agua, promedio 25-250 °C", "Physical property of water, 25-250 °C average")]
+    + [("Supuesto del caso de estudio: " + CASE_ASSUMPTIONS[k] + ".", "Case-study assumption: "
+        + CASE_ASSUMPTIONS_EN[k] + ".") for k in CASE_ASSUMPTIONS],
+    key=lambda t: -len(t[0]))
+
+
+def unit_en(unit):
+    """Unidad de un parámetro para las tablas en inglés."""
+    return UNIT_EN.get(unit, unit)
+
+
+def source_en(text):
+    """Fuente genérica del catálogo en inglés (las demás, con cita propia, se devuelven sin cambio)."""
+    t = str(text)
+    for es, en in _SOURCE_EN:
+        t = t.replace(es, en)
+    return t
 
 
 def _kind(key):

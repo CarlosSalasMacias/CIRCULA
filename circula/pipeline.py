@@ -717,6 +717,45 @@ def min_lcc_temperature(p, x1, obj2, lo):
 TOPSIS_SENS_WEIGHTS = ((0.5, 0.5), (0.75, 0.25), (0.25, 0.75))
 
 
+def _dry_yield(p, T, ts, A):
+    """Rendimiento seco medio del hidrochar (kg/kg seco) a la temperatura T (°C) y los tiempos ts (min), con la
+    curva del modelo y la retención de cenizas a_ret: (1 − A)·Y_daf + a_ret·A."""
+    ys = []
+    for t in ts:
+        sev = np.log10(t * np.exp((T - 100.0) / 14.75)) - 3.0
+        Y = float(np.clip(p["y_inf"] + (p["y0"] - p["y_inf"]) * np.exp(-p["k_y"] * sev), 1e-6, 0.999))
+        ys.append((1.0 - A) * Y + p["a_ret"] * A)
+    return float(np.mean(ys))
+
+
+def yield_scenario(cfg, p, xc, obj2):
+    """Escenario de rendimiento alto cuando el residuo del catálogo trae un dato medido que la curva del caso base no
+    reproduce (cáscara de cacao: 92.74 % a 150 °C y 2-6 h, Landázuri et al., 2023). Evalúa el diseño de compromiso
+    sin reoptimizar con y₀ e y∞ del escenario y compara el rendimiento seco modelado con el medido. None si el residuo
+    no trae escenario o el usuario cambió su y∞ o y₀."""
+    fsd = catalog.FEEDSTOCKS.get((cfg.get("feedstock") or {}).get("id")) or {}
+    sc = fsd.get("yield_scenario")
+    own = (fsd.get("props") or {}).get("y_inf")
+    if not sc or own is None or abs(float(p["y_inf"]) - float(own)) > 1e-12 \
+            or abs(float(p["y0"]) - float(catalog.PARAMS["y0"]["value"])) > 1e-12:
+        return None
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2, "Y_daf", "EY")))
+    X = np.asarray(xc, float)[None, :]
+    ph = dict(p, y0=float(sc["y0"]), y_inf=float(sc["y_inf"]))
+    Rb, Rh = model.evaluate(X, p), model.evaluate(X, ph)
+    A = float(sc["ash_pct"]) / 100.0
+    lr = [float(np.log10(t * np.exp((sc["T_C"] - 100.0) / 14.75))) for t in sc["t_min"]]
+    return {"y0": float(sc["y0"]), "y_inf": float(sc["y_inf"]), "keys": list(keys),
+            "base": {k: float(np.asarray(Rb[k])[0]) for k in keys},
+            "high": {k: float(np.asarray(Rh[k])[0]) for k in keys},
+            "feasible": bool(all(float(np.asarray(v).reshape(-1)[0]) <= 1e-9 for v in Rh["cons"].values())),
+            "point": {"T_C": float(sc["T_C"]), "t_min": [float(t) for t in sc["t_min"]],
+                      "logR0": [min(lr), max(lr)], "Y_meas": float(sc["Y_meas"]),
+                      "Y_base": _dry_yield(p, sc["T_C"], sc["t_min"], A),
+                      "Y_high": _dry_yield(ph, sc["T_C"], sc["t_min"], A)},
+            "logR0_comp": float(np.log10(xc[1] * np.exp((xc[0] - 100.0) / 14.75)))}
+
+
 def topsis_sensitivity(F, X, weights):
     """Compromiso del frente con ambas normalizaciones de TOPSIS (vectorial, la del caso, y min-max) y tres juegos de
     pesos (los del caso y 0.75/0.25, 0.25/0.75). Solo reelige un punto del frente: no reoptimiza."""
@@ -1164,6 +1203,7 @@ class Session:
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "objective_conflict": obj_conf, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
             "min_lcc_T": min_lcc_temperature(p, Xf[i1], obj2, lo), "front_water": front_water,
+            "yield_scen": yield_scenario(cfg, p, xc, obj2),
             "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2), "routes": routes, "topsis_sens": topsis_sens,
             "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
@@ -1308,6 +1348,7 @@ class Session:
                            "flows": R["comp"]["flows"]},
             "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"], "objective_conflict": R.get("objective_conflict"), "bound_effects": R.get("bound_effects"),
             "min_lcc_temperature": R.get("min_lcc_T"), "front_water": R.get("front_water"),
+            "yield_scenario": R.get("yield_scen"),
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
                             "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},
