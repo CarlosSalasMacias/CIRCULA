@@ -391,7 +391,9 @@ TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was 
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
                "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
                "official statistics with a documented, reproducible method, but no primary source reports the value "
-               "itself; "
+               "itself; «Model setting or convention» means a modelling choice, reference state or conservative default "
+               "of CIRCULA (e.g. reference temperature, conversion efficiency of electric heating) that does not "
+               "come from a measurement; "
                "«Literature, secondary source» means it comes from a review or compilation; «Indicative (assumption)» "
                "means an engineering or literature value that has not yet been cross-checked against a primary "
                "publication; it is treated as an assumption and, when marked as uncertain, propagated in the Monte "
@@ -462,6 +464,16 @@ def _short_src(text):
     return t if len(t) <= 60 else t[:57].rsplit(" ", 1)[0] + "…"
 
 
+def _share(x):
+    """Porcentaje de simulaciones sin redondear a 0 o 100 cuando no lo es exactamente (99.95, no 100)."""
+    x = float(x)
+    if x in (0.0, 100.0):
+        return n(x, 3)
+    if x > 99.5 or x < 0.5:
+        return f"{x:.2f}".rstrip("0").rstrip(".")
+    return n(x, 3)
+
+
 def _vmark(v):
     return "Verified, primary source" if v else PENDING
 
@@ -475,7 +487,8 @@ def _smark(status):
     """Estado de un parámetro de catalog.PARAMS para la columna «Source status» de la Table 2."""
     return {"verified": "Verified, primary source", "calibrated": "Calibrated with published data",
             "literature": "Literature, secondary source", "assumption": "Case-study assumption",
-            "calculated": "Calculated from published data"}.get(status, PENDING)
+            "calculated": "Calculated from published data",
+            "convention": "Model setting or convention"}.get(status, PENDING)
 
 
 def make_tables(R):
@@ -549,7 +562,7 @@ def make_tables(R):
     for k, pr in catalog.PARAMS.items():
         if k not in skip - {"ER"}:          # ER se repite en la S1 porque varía en el Monte Carlo
             src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
-                                           cfg.get("location"))
+                                           cfg.get("location"), cfg["feedstock"]["id"])
             rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])), pr["unit"],
                          _src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src), _smark(st)] + _mc_cols(R, k))
     gid = cfg["lca"]["grid"]
@@ -593,7 +606,7 @@ def make_tables(R):
     rows, full2 = [], []
     for k in keys:
         pr = catalog.PARAMS[k]
-        src, st = catalog.param_origin(k, p[k], cfg.get("location"))
+        src, st = catalog.param_origin(k, p[k], cfg.get("location"), cfg["feedstock"]["id"])
         rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
         full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), src))
         rows.append([pr["label_en"], nv(p[k]), pr["unit"], _short_src(full2[-1]), _smark(st), rho("LCC"), rho(o2)])
@@ -675,6 +688,9 @@ def make_tables(R):
             ctxt = "None in 10–90%"
             if cr is not None:
                 ctxt = n(cr, 3) + (f" ({n(mx['p2_5'], 3)}–{n(mx['p97_5'], 3)})" if mx.get("p2_5") is not None else "")
+                if mx.get("p2_5") is not None and mx.get("frac_with_crossover", 1) < 0.995:
+                    ctxt += (f"; crossover in {_share(100 * mx['frac_with_crossover'])}% of simulations, none in "
+                             "10–90% in the rest")
                 ctxt += "; HTC lower " + ("above" if mo["htc_better_above"][k] else "below")
                 if len(mo["crossings"][k]) > 1:
                     ctxt += f"; {len(mo['crossings'][k])} crossovers"
@@ -682,7 +698,7 @@ def make_tables(R):
             rows.append([lab, unit, n(R["comp"]["out"][k]),
                          f"{n(iv['htc'][k]['p2_5'])}–{n(iv['htc'][k]['p97_5'])}", n(rt["out"][k]),
                          f"{n(iv['direct'][k]['p2_5'])}–{n(iv['direct'][k]['p97_5'])}",
-                         n(100 * pk, 3) if pk == pk else "n.a.", ctxt])
+                         _share(100 * pk) if pk == pk else "n.a.", ctxt])
         T["table6_routes"] = {
             "title": "Table 6. HTC + gasification (TOPSIS compromise) versus direct gasification of the same feedstock",
             "columns": ["Indicator", "Unit", "HTC + gasification", "95% interval", "Direct gasification",
@@ -911,9 +927,11 @@ def _methods(R):
         f"Agency, 2022) para ácido acético ({n(catalog.TRACI['ECOTOX']['cf']['acetic_acid'])}), furfural "
         f"({n(catalog.TRACI['ECOTOX']['cf']['furfural'])}) y fenol ({n(catalog.TRACI['ECOTOX']['cf']['phenol'])}) "
         f"CTUe/kg, ponderados por la especiación f_acids = {n(p['f_acids'])}, f_furans = {n(p['f_furans'])} y "
-        f"f_phenolics = {n(p['f_phenolics'])}, calibradas con las medidas de Urbanowska et al. (2020), con ácidos orgánicos "
-        f"dominantes, fenoles ~5 % y sin furanos detectados, y Corvalán et al. (2021), con ácido acético 29.07 y fenol 1.95 kg/t; "
-        f"es una especiación de residuos de otro tipo y debe sustituirse por la medida del agua de proceso propia."]))
+        f"f_phenolics = {n(p['f_phenolics'])}. Es un supuesto, no un ajuste: lo orientan las medidas de Urbanowska et al. "
+        f"(2020), con ácidos orgánicos dominantes, fenoles ~5 % de lo cuantificado y sin furanos detectados, y de Corvalán et "
+        f"al. (2021), con ácido acético 29.07 y fenol 1.95 kg/t; la fracción de furanos es una cota supuesta, ya que no se "
+        f"detectaron. Ambas fracciones varían en el Monte Carlo (±100 % los furanos y ±50 % los fenólicos). Es una especiación "
+        f"de residuos de otro tipo y debe sustituirse por la medida del agua de proceso propia."]))
     sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
         f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado con efectos "
@@ -1188,12 +1206,24 @@ def _results(R):
         order = s.abs().sort_values(ascending=False).index[:3]
         top.append(f"para {'LCC' if out == 'LCC' else o2}: " + ", ".join(
             f"{catalog.PARAMS[k]['label'] if k in catalog.PARAMS else k} (ρ = {n(s[k], 3)})" for k in order))
+    _sens = R["sens"]
+    unv = {}            # parámetro indicativo → [(objetivo, ρ)] con |ρ| ≥ 0.2
+    for k in _sens.index:
+        if k in catalog.PARAMS and catalog.param_origin(k, R["p"].get(k), R["cfg"].get("location"),
+                                                        R["cfg"]["feedstock"]["id"])[1] == "indicative":
+            hits = [(o, float(_sens.loc[k, o])) for o in _sens.columns if abs(float(_sens.loc[k, o])) >= 0.2]
+            if hits:
+                unv[k] = sorted(hits, key=lambda t: -abs(t[1]))
+    unv = sorted(unv.items(), key=lambda kv: -abs(kv[1][0][1]))
+
+    def _lab(k):
+        lab = catalog.PARAMS[k]["label"]
+        return lab[:1].lower() + lab[1:] if not lab[1:2].isupper() else lab
     sec.append(("3.6 Sensibilidad global (Spearman)", [
         "Los tres parámetros con mayor |ρ| de Spearman son, " + "; ".join(top) + " (Figure 5)."
-        + (" Entre los parámetros con alta sensibilidad, no están verificados: " + "; ".join(
-            f"{catalog.PARAMS[d['parameter']]['label'].lower()} (ρ = {n(d['rho'], 3)} con {d['output']})"
-            for d in R["sens_unverified"]) + "; su fuente debe verificarse antes de interpretar el conflicto entre "
-           "objetivos." if R["sens_unverified"] else "")]))
+        + (" Los parámetros indicativos (supuestos sin contrastar con una fuente primaria) con |ρ| ≥ 0.2 son: "
+           + "; ".join(f"{_lab(k)} (" + " y ".join(f"ρ = {n(r, 3)} con {o}" for o, r in h) + ")" for k, h in unv)
+           + "; su fuente debe verificarse antes de interpretar el conflicto entre objetivos." if unv else "")]))
     sc = [] if R["cfg"].get("case_id") else (R.get("scale") or [])   # los casos de validación reproducen un artículo
     if sc:
         b = next((r for r in sc if r["label"] == "Caso base"), sc[0])
@@ -1229,7 +1259,7 @@ def _results(R):
             unit = f"USD/{fu}" if k == "LCC" else f"{catalog.CATEGORY_INFO[k]['unit']}/{fu}"
             word = "menor" if h < d else "mayor"
             pk = rt["p_htc_better"][k]
-            pr = (f" ({word} con HTC en el {n(100 * pk if h < d else 100 - 100 * pk, 3)} % de las simulaciones pareadas)"
+            pr = (f" ({word} con HTC en el {_share(100 * pk if h < d else 100 - 100 * pk)} % de las simulaciones pareadas)"
                   if pk == pk else "")
             return f"{nm(k)} es {n(h)} {unit} con HTC frente a {n(d)} con la gasificación directa{pr}"
 
@@ -1241,7 +1271,9 @@ def _results(R):
                  f"{n(cr, 3)} % de humedad")
             if mx.get("p2_5") is not None:
                 t += (f" (intervalo del 95 % de Monte Carlo {n(mx['p2_5'], 3)}–{n(mx['p97_5'], 3)} %; hay cruce en el "
-                      f"{n(100 * mx['frac_with_crossover'], 3)} % de las simulaciones)")
+                      f"{_share(100 * mx['frac_with_crossover'])} % de las simulaciones"
+                      + ("; en el resto no hay cruce entre 10 y 90 %, de modo que el intervalo solo describe las "
+                         "simulaciones con cruce" if mx["frac_with_crossover"] < 0.995 else "") + ")")
             if len(mo["crossings"][k]) > 1:
                 t += (f"; la diferencia cambia de signo {len(mo['crossings'][k])} veces, en "
                       + ", ".join(n(x["moisture_pct"], 3) for x in mo["crossings"][k]) + " %")
