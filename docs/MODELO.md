@@ -267,6 +267,10 @@ las demás categorías. La sensibilidad global usa el ρ de Spearman de cada par
   caso; el HTC en las variables de decisión del compromiso, sin reoptimizar. Cruces: cambios de signo en una malla de
   1 %, refinados por bisección, todos con su dirección; intervalo del 95 % repitiendo el cálculo en cada simulación de
   Monte Carlo. Se informa también la humedad desde la que la ruta directa necesita calor externo.
+- Escenario de fuente de calor externo (`pipeline.heat_source_scenario`): ambas rutas en el mismo diseño y la curva por
+  humedad, repetidas con la otra fuente (electricidad ↔ gas natural), sin Monte Carlo. Solo cambia la ruta que no cubre
+  su secado y su HTC con el vapor propio; en el cacao de Ecuador, con electricidad la directa cuesta más que el HTC y
+  con gas natural cuesta menos, así que la Table 6 y la Figura 6 muestran ambas fuentes.
 - La electricidad auxiliar de la ruta directa se asigna a la etapa de gasificación.
 - Limitaciones: la eficiencia de gas frío de la biomasa sin tratar es CGE₀, sin validar todavía con datos
   publicados de gasificación directa del mismo residuo; no se modela el desaguado mecánico previo ni la
