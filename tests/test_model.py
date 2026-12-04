@@ -530,6 +530,17 @@ def test_lcc_minimo_con_temperatura_interior():
     assert mt["lower"]["cake_moisture"] > mt["at"]["cake_moisture"]      # más severidad, torta más seca
 
 
+def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):
+    from circula import report as rp
+    R = {"comp": {"out": {"LCC": 393.8, "GWP": 66.8}}, "cfg": {"functional_unit": "1 t dry"},
+         "routes": {"keys": ["LCC", "GWP"], "out": {"LCC": 519.5, "GWP": 245.9},
+                    "heat_alt": {"source": "natural_gas", "base_source": "electricity",
+                                 "htc": {"LCC": 393.8, "GWP": 66.8}, "direct": {"LCC": 338.7, "GWP": 526.4}}}}
+    monkeypatch.setattr(rp, "_fu", lambda R: "t")
+    t = rp._abstract_routes(R)
+    assert "con calor externo de electricidad" in t and "Con gas natural, la comparación cambia de signo en el LCC" in t
+
+
 def test_escenario_rendimiento_alto_cacao():
     from circula import pipeline as pl
     cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})

@@ -1969,7 +1969,20 @@ def _abstract_routes(R):
         t += "reduce " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in lo])
     if hi:
         t += (" pero " if lo else "") + "aumenta " + lst([f"el {k} ({n(o[k])} → {n(c[k])})" for k in hi])
-    t += f", por {fu}."
+    ha = rt.get("heat_alt")
+    if not ha:
+        t += f", por {fu}."
+    else:
+        src = {"electricity": "electricidad", "natural_gas": "gas natural"}
+        t += f", por {fu}, con calor externo de {src.get(ha['base_source'], ha['base_source'])}."
+        flip = [k for k in rt["keys"] if (c[k] < o[k]) != (ha["htc"][k] < ha["direct"][k])]
+        alt = src.get(ha["source"], ha["source"])
+        if flip:
+            t += (f" Con {alt}, la comparación cambia de signo en " + lst([
+                f"el {k} (directa {n(ha['direct'][k])}, HTC {n(ha['htc'][k])})" for k in flip])
+                + ": esa preferencia depende de la fuente de calor externo.")
+        else:
+            t += f" Con {alt}, ningún indicador cambia de signo."
     ys = R.get("yield_scen")
     if ys and any(k in hi for k in ys["keys"]):
         t += (" Con el rendimiento medido del residuo a baja severidad (escenario de rendimiento alto), "
