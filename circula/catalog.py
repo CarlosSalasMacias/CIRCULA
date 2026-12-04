@@ -209,14 +209,21 @@ PARAMS = {
     "cake_m_hi": _p(0.70, "kg/kg", "Humedad de la torta a baja severidad (m_hi, b.h.)",
                     "Filter-cake moisture at low severity (m_hi, w.b.)", _S_FUNKE, 0.10),
     "cake_m_lo": _p(0.45, "kg/kg", "Humedad de la torta a alta severidad (m_lo, b.h.)",
-                    "Filter-cake moisture at high severity (m_lo, w.b.)", _S_FUNKE, 0.10),
+                    "Filter-cake moisture at high severity (m_lo, w.b.)",
+                    _S_FUNKE + " Contraste: hidrochar de digestato a 200 °C y 120 min con 45.4 % de humedad prensado a "
+                    "3 MPa y 37.1 % a 10 MPa (Pawlak-Kruczek et al. (2023), Energies 16:5102, doi:10.3390/en16135102, Tabla 3, p. 6); hidrochar de lodo con 36-38 % tras filtro prensa "
+                    "(Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135). El 0.45 del modelo es conservador.", 0.10),
     "cake_k_f": _p(0.6, "1/(unidad logR0)", "Constante de mejora del filtrado con la severidad (k_f)",
                    "Dewaterability gain constant (k_f)", _S_FUNKE, 0.10),
     "dried_moisture": _p(0.10, "kg/kg", "Humedad del hidrochar seco (b.h.)", "Dried hydrochar moisture (w.b.)",
                          f"{MODELO} §4", verified=True),
     "latent_MJ_kg": _p(2.6, "MJ/kg", "Energía de evaporación (incluye calentamiento)",
-                       "Evaporation energy (incl. heating)", f"{MODELO} §4. {PENDING}"),
-    "eta_dry": _p(0.80, "-", "Eficiencia del secador", "Dryer efficiency", _S_ENG, 0.10),
+                       "Evaporation energy (incl. heating)",
+                       f"{MODELO} §4. Contraste: con η del secador de 0.80 da 3.25 MJ/kg de agua evaporada; el secador de "
+                       "banda de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006 consume 850 kWh/t de agua evaporada (3.06 MJ/kg; Tabla 2, p. 135)."),
+    "eta_dry": _p(0.80, "-", "Eficiencia del secador", "Dryer efficiency",
+                  _S_ENG + " Contraste: el consumo resultante (2.6/0.80 = 3.25 MJ/kg) está en el orden del secador de "
+                  "banda de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006 (3.06 MJ/kg; Tabla 2, p. 135).", 0.10),
     "rho_slurry": _p(1000.0, "kg/m³", "Densidad de la suspensión", "Slurry density", f"{MODELO} §4",
                      verified=True),
     "eta_pump": _p(0.60, "-", "Eficiencia de la bomba de alta presión", "High-pressure pump efficiency",
@@ -227,7 +234,10 @@ PARAMS = {
     "fill_factor": _p(0.80, "-", "Factor de llenado del reactor", "Reactor fill factor", f"{MODELO} §8",
                       verified=True),
     "e_aux_kWh_t": _p(25.0, "kWh/t b.s.", "Electricidad de equipos auxiliares", "Auxiliary electricity",
-                      _S_ENG, 0.10),
+                      _S_ENG + " Contraste: molino, mezclador, decantador y bomba de recirculación de Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211 suman "
+                      "≈ 58 kW para 14 000 t secas/año y 8000 h/año, ≈ 33 kWh/t seca (Tabla 2, p. 9, y Tabla 1; cálculo "
+                      "propio, sin la bomba de alimentación, que CIRCULA calcula aparte, ni el soplante ni el peletizador).",
+                      0.10),
     "press_moisture": _p(0.70, "kg/kg", "Humedad de la torta tras la prensa de tornillo (ruta directa, escenario)",
                          "Screw-press cake moisture (direct route, scenario)", _S_PRESS, status="literature"),
     "press_solids_loss": _p(0.23, "kg/kg", "Fracción de la materia orgánica seca que sale con el líquido prensado",
@@ -273,9 +283,13 @@ PARAMS = {
                   "banco; Kulkarni et al., 2016, Tabla 3): quedan como sensibilidad, no como techo. Se excluye el lecho "
                   "burbujeante de Carmo-Calado et al. (2023): su CGE supera la conversión de carbono. Antes 0.82, que "
                   "corresponde a O2 + vapor (docs/entrenamiento/21_cge_aire.md)", status="literature"),
-    "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency", _S_ENG, 0.10),
+    "eta_b": _p(0.85, "-", "Eficiencia de la caldera/quemador", "Boiler/burner efficiency",
+                "Eficiencia de caldera de vapor de 85 % de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135; "
+                "caldera de combustión de lodo, aplicada aquí al quemador de gas de síntesis.", 0.10, status="literature"),
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
-                        "Overall air ratio (gasifier + burner)", f"{MODELO} (supuesto de CIRCULA v0.1). {PENDING}"),
+                        "Overall air ratio (gasifier + burner)",
+                        f"{MODELO} (supuesto de CIRCULA v0.1). Contraste: exceso de aire de 30 % (λ = 1.3) en la caldera "
+                        "de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135. {PENDING}"),
     "s_capt": _p(0.0, "-", "Captura de azufre en cenizas/ciclón", "Sulfur capture in ash/cyclone",
                  f"{MODELO} §5: sin captura por defecto", verified=True),
     "f_NOx": _p(0.20, "-", "Fracción del N del combustible convertida en NOx", "Fuel-N to NOx fraction",
@@ -370,7 +384,9 @@ PARAMS = {
                             "Effluent-treatment reagents",
                             (f"{MODELO} §6. Contraste: los químicos de Alkunaydiri et al. (2026, Tabla 5; 0.08-1.3 USD/m³ "
                              "con 14-17 kg/m³ de DQO eliminada) equivalen a 0.006-0.09 USD/kg DQO (cálculo propio), "
-                             "por debajo del valor de CIRCULA."), 0.20),
+                             "por debajo del valor de CIRCULA. Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211 pagan el vertido del agua de proceso a 13.7 €/t "
+                             "(§3.6.2, p. 12), ≈ 0.27 €/kg DQO con ~50 g/L (cálculo propio; DQO de 49-60 g/L en "
+                             "Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135)."), 0.20),
     # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
     # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
@@ -383,7 +399,9 @@ PARAMS = {
                            "Peters y Timmerhaus (1991, p. 203 y Tabla 25) dan 2-10 % del capital fijo (6 % de media) y "
                            "Bridgwater et al. (2002, p. 194) usan 2.5 % del costo total de planta. "
                            "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
-                           "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
+                           "(docs/entrenamiento/12_costos_htc.md). Otras plantas HTC: costos fijos de operación de 5 % de la inversión "
+                           "total (Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, §2.4.1, p. 136) y mantenimiento de 8 % del capital depreciable (Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211, "
+                           "§3.6.2, p. 12)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent",
                     f"Regla de los seis décimos: {_S_PT}, Ec. 1, p. 169, válida sin otra información y hasta un "
                     "intervalo de capacidad de diez veces; la Tabla 5 (p. 170) da 0.27-1.20 según el equipo",
