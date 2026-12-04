@@ -689,6 +689,26 @@ def bound_effects(p, xc, obj2, abnd, lo, hi):
     return rows
 
 
+TOPSIS_SENS_WEIGHTS = ((0.5, 0.5), (0.75, 0.25), (0.25, 0.75))
+
+
+def topsis_sensitivity(F, X, weights):
+    """Compromiso del frente con ambas normalizaciones de TOPSIS (vectorial, la del caso, y min-max) y tres juegos de
+    pesos (los del caso y 0.75/0.25, 0.25/0.75). Solo reelige un punto del frente: no reoptimiza."""
+    F, X = np.asarray(F, float), np.asarray(X, float)
+    w0 = tuple(float(v) for v in np.asarray(weights, float) / np.sum(weights))
+    rows = []
+    for norm in ("vector", "minmax"):
+        for w in dict.fromkeys((w0,) + TOPSIS_SENS_WEIGHTS):
+            i, _ = optimizer.topsis(F, w, normalization=norm)
+            rows.append({"normalization": norm, "weights": [float(w[0]), float(w[1])], "idx": int(i),
+                         "f1": float(F[i, 0]), "f2": float(F[i, 1]), "x": [float(v) for v in X[i]],
+                         "base": norm == "vector" and w == w0})
+    rel = (F.max(axis=0) - F.min(axis=0)) / np.where(F.min(axis=0) != 0, np.abs(F.min(axis=0)), 1.0)
+    return {"rows": rows, "range_ratio": [float(F.max(axis=0)[j] / F.min(axis=0)[j]) if F.min(axis=0)[j] > 0
+                                          else None for j in range(F.shape[1])], "range_rel": [float(v) for v in rel]}
+
+
 def steam_credit_scenario(p, xc, obj2, with_direct):
     """Escenario de expansión del sistema: LCC, GWP, segundo objetivo y vapor exportado de cada ruta en el diseño de
     compromiso, sin crédito y con crédito por el vapor exportado (sustituye vapor de una caldera de gas natural,
@@ -984,6 +1004,7 @@ class Session:
         idx, closeness = optimizer.topsis(Ff, w)
         i1, i2 = int(np.argmin(Ff[:, 0])), int(np.argmin(Ff[:, 1]))
         xc = Xf[idx]
+        topsis_sens = topsis_sensitivity(Ff, Xf, w)
         Rc = model.evaluate(xc[None, :], p)
         bal_c = model.check_balances(Rc)
         ref = Ff.max(axis=0) + 0.1 * (Ff.max(axis=0) - Ff.min(axis=0)) + 1e-12
@@ -1062,7 +1083,7 @@ class Session:
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "objective_conflict": obj_conf, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
             "validation": validation,
-            "scale": scale_scenarios(cfg, xc, obj2), "routes": routes,
+            "scale": scale_scenarios(cfg, xc, obj2), "routes": routes, "topsis_sens": topsis_sens,
             "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
         }
         sens_unv = []        # dependencia del resultado de parámetros no verificados (|ρ| alto)
@@ -1190,6 +1211,7 @@ class Session:
             "case_id": R["cfg"].get("case_id"),
             "case_modified": bool(R["validation"]["modified"]) if R["validation"] else False,
             "validation": R["validation"],
+            "topsis_sensitivity": R.get("topsis_sens"),
             "direct_route": R.get("routes"),
             "steam_credit_scenario": R.get("steam"),
             "functional_unit": R["fu"], "objective2": R["obj2"],
