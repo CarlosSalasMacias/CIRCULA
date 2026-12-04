@@ -309,8 +309,10 @@ PARAMS = {
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
                             "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
-    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE),
-    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_ENG),
+    # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
+    # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
+    "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
+    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_ENG, 1 / 3),
     "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
@@ -378,7 +380,7 @@ _COCOA_SRC = {**{k: _COCOA_VILLASANA for k in ("VM_pct", "FC_pct", "ash_pct", "C
 
 
 def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,
-        y_inf=None, y_inf_pm=None, prop_src=None):
+        y_inf=None, y_inf_pm=None, prop_src=None, yield_hi=None):
     # y_inf: rendimiento orgánico asintótico propio del residuo (kg/kg daf); None = el valor general de PARAMS
     # prop_src: fuente de cada propiedad cuando el residuo combina varios estudios ({propiedad: fuente}); la Table 1
     # cita en cada fila solo la suya. Las propiedades no listadas citan la fuente completa.
@@ -393,6 +395,8 @@ def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC
         d["mc_pm"] = {"y_inf": y_inf_pm}
     if y_inf is not None and "Rendimiento asintótico" in source:     # fuente propia del y∞ para las tablas
         d["prop_sources"] = {"y_inf": source[source.index("Rendimiento asintótico"):]}
+    if yield_hi:   # escenario de rendimiento alto (dato del residuo que el caso base no reproduce; ver report 2.3)
+        d["yield_scenario"] = dict(yield_hi)
     if prop_src:
         d.setdefault("prop_sources", {}).update(prop_src)
     return d
@@ -448,7 +452,9 @@ FEEDSTOCKS = {
                                   "0.47-0.67 si toda o ninguna ceniza queda en el hidrochar. docs/entrenamiento/14_cacao_y_arroz.md, "
                                   "18_densidad_cacao_raquis.md y 27_rendimiento_cacao_cafe.md"),
                           verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57,
-                          y_inf_pm=0.175, prop_src=_COCOA_SRC),
+                          y_inf_pm=0.175, prop_src=_COCOA_SRC,
+                          yield_hi={"y0": 0.999, "y_inf": 0.547, "T_C": 150.0, "t_min": (120.0, 240.0, 360.0),
+                                    "ash_pct": 17.6, "Y_meas": 0.9274}),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
