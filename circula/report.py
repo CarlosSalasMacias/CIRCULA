@@ -402,7 +402,7 @@ def _mc_cols(R, k):
         return ["fixed", "–", "–"]
     v, f = float(R["p"][k]), float(pm[k])
     lo, hi = sorted((v - abs(v) * f, v + abs(v) * f))
-    rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:g} %)"
+    rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:.3g} %)"
     rho = (lambda c: f"{float(sens.loc[k, c]):.2f}".replace("-0.00", "0.00") if sens is not None and k in sens.index and c in sens.columns else "–")
     return [rng, rho("LCC"), rho(R["obj2"])]
 

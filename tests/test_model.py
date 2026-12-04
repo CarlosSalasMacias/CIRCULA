@@ -443,6 +443,20 @@ def test_y_inf_propio_del_residuo():
     assert any("y∞" in x for x in e)
 
 
+def test_mc_muestrea_tasa_de_descuento_y_vida_util():
+    """La tasa y la vida útil son inciertas: triangulares 8-12-16 % y 10-15-20 años en el caso de Ecuador."""
+    cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 60}})
+    p = model.build_params(cfg)
+    assert p["discount_rate"] == 0.12 and p["lifetime_y"] == 15.0
+    xc = [180.0, 30.0, 7.5, 0.5, 0.2, 0.8]
+    mc = pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")
+    assert {"discount_rate", "lifetime_y"} <= set(mc["unc_names"])
+    for k, lo, hi in (("discount_rate", 0.08, 0.16), ("lifetime_y", 10.0, 20.0)):
+        v = np.asarray(mc["samples"][k])
+        assert v.std() > 0 and v.min() >= lo - 1e-12 and v.max() <= hi + 1e-12
+        assert k in mc["sens"].index
+
+
 def test_amplitud_mc_propia_del_y_inf():
     cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 50}})
     p = model.build_params(cfg)

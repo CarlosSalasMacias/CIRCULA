@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **El Monte Carlo muestrea la tasa de descuento y la vida útil.** Antes eran fijas, aunque el CAPEX anualizado es ~32 % del LCC del cacao. Ahora son inciertas con ±1/3 relativo (`pm` = 1/3 en `catalog.PARAMS`): sobre los valores de Ecuador dan triangulares de 8-12-16 % (moda 12 %) y 10-15-20 años (moda 15). El factor de recuperación de capital acepta vidas útiles no enteras. Los parámetros inciertos pasan de 50 a 52 (el texto de 2.10 los cuenta solo) y ambos figuran en la Tabla S1 con su rango y su ρ de Spearman; el rango de la Tabla S1 se redondea a 3 cifras significativas (±33.3 %). **Cambian los intervalos del Monte Carlo del cacao:** LCC 349.2-463.8 USD/t seca (antes 352.7-460.7); ρ de Spearman con el LCC: tasa +0.38, vida útil −0.21. Los valores deterministas no cambian.
 - **Reactivos del efluente: la exclusión del ACV figura entre las limitaciones.** Métodos 2.1 ya la declaraba. Ahora la sección 4.4 cuantifica su peso en el LCC del compromiso y explica hacia dónde sesga los resultados: subestima los impactos de la ruta HTC, más cuanto mayor es η_tr, y favorece al HTC frente a la gasificación directa, que no genera efluente. En el cacao, los reactivos cuestan 30.51 USD/t seca, el 7.7 % del LCC, con η_tr = 0.928. No se añade un inventario porque el reactivo no está definido: su costo, 0.15 USD/kg de DQO, es un valor indicativo. No cambian los resultados.
 - **Ajustes del manuscrito tras una revisión anterior del caso del cacao.** No cambian los resultados:
   - El resumen dice «TRACI 2.1/2.2», como Métodos y la Figura 1.
