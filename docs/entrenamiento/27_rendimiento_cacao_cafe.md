@@ -97,6 +97,15 @@ dominio y no se usa. Advertencias: Landázuri añade ácido cítrico (2 g/L) y S
 etanol; ninguno mide entre 30 y 60 min. Como el ensayo de 210 °C es estable desde las 2 h, el ajuste fija el valor al
 que tiende la curva, no la caída a severidad baja, que sigue siendo la general.
 
+**Revisión independiente (2026-12-04).** Tres precisiones que ahora recoge Métodos 2.3:
+- Base del 65.77 % de Landázuri: la cáscara y el hidrochar se secaron a 40 °C y la cáscara conserva 6.1 % de humedad
+  (Tabla 1a). Aquí las cenizas se pasaron a base seca (17.6 %), pero el rendimiento se tomó como seco; si está en la
+  base de 6.1 % de humedad, y∞ sale ≈ 0.59. El efecto es pequeño y se declara.
+- Las cenizas de Susanti (11.7 %) son de otra publicación, no medidas por ellos, y la cáscara se lavó antes del ensayo.
+- El Monte Carlo muestreaba y∞ con ±10 % (0.513-0.627), menos que la incertidumbre del propio ajuste según la retención
+  de cenizas (0.47-0.67). El residuo trae ahora su propia amplitud, ±17.5 % (0.470-0.670), mientras el valor sea el
+  del catálogo y el usuario no fije otra.
+
 **Decisión.** El residuo puede traer su propio y∞ (propiedad `y_inf` del catálogo, editable en la interfaz como
 cualquier propiedad del residuo; vacío = el general). La cáscara de mazorca de cacao trae 0.57; los demás residuos
 siguen con 0.30. `d₁` no se recalibra: la densificación sigue la relación general ED = 1 + d₁(1 − Y)^d₂, así que un

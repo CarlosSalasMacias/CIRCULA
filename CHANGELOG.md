@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Limitaciones del ajuste del cacao en el manuscrito y resumen con el borde y la comparación de rutas.** La revisión independiente del caso del cacao encontró que las advertencias del ajuste de y∞ estaban solo en la documentación:
+  - Métodos 2.3 declara cuatro límites del ajuste: los ensayos no son en agua pura ni de 30-60 min (ácido cítrico en Landázuri et al., 2023; 24 h y lavados en Susanti et al., 2022); el rendimiento a la severidad del compromiso lo fijan y₀ y k_y generales; y∞ depende de la retención de cenizas (0.47-0.67), y las cenizas de Susanti proceden de otra publicación; y la base del rendimiento de Landázuri es ambigua (≈ 0.59 si incluye el 6.1 % de humedad).
+  - **Cambian los intervalos del Monte Carlo del cacao:** y∞ se muestrea con ±17.5 % (0.470-0.670), la incertidumbre del propio ajuste, en lugar del ±10 % general, mientras el valor sea el del catálogo. Intervalo del 95 %: LCC 352.7-460.7 USD/t seca y ECOTOX 889.6-1 694 CTUe/t seca. Los valores deterministas no cambian.
+  - El resumen dice si el compromiso queda en el límite de algún rango de decisión y cómo se compara con la gasificación directa en cada indicador. Discusión 4.4 nombra esas limitaciones (y₀ y k_y sin calibrar para el residuo, óptimo en el borde) en lugar de «coeficientes de rendimiento sin calibrar».
 - **Normalización de TOPSIS declarada y sensibilidad del compromiso.** El compromiso usa la normalización vectorial del método original, que Métodos no mencionaba. Con objetivos de variación relativa muy distinta (cacao en Ecuador: el ECOTOX varía un factor 13 en el frente y el LCC un factor 1.26), esa normalización pesa más el ECOTOX. Ahora:
   - Métodos la declara y explica la diferencia con la min-max.
   - Resultados 3.4 da el compromiso con normalización min-max y con pesos 0.75/0.25 y 0.25/0.75, sin reoptimizar, y qué variables de decisión cambian (`pipeline.topsis_sensitivity`, también en results.json). Cacao: con min-max 0.5/0.5, LCC 349.9 USD/t seca y ECOTOX 4 549 CTUe/t seca, frente a 393.8 y 1 237 con la vectorial.
