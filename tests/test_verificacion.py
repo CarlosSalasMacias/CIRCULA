@@ -175,8 +175,11 @@ def test_parametros_calibrados_y_su_estado():
     assert P["d1"]["value"] == 0.47 and P["d1"]["status"] == "calibrated" and not P["d1"]["verified"]
     assert "Urbanowska" in P["d1"]["source"] and "Mendecka" in P["d1"]["source"]
     assert (P["f_acids"]["value"], P["f_furans"]["value"], P["f_phenolics"]["value"]) == (0.90, 0.05, 0.05)
-    for k in ("f_acids", "f_furans", "f_phenolics"):        # informada por datos (literatura), no calibrada con un ajuste
-        assert P[k]["status"] == "literature" and "4-8 %" in P[k]["source"] and "3-piridinol" in P[k]["source"]
+    for k in ("f_acids", "f_furans", "f_phenolics"):        # informada por datos, no calibrada con un ajuste
+        assert "4-8 %" in P[k]["source"] and "3-piridinol" in P[k]["source"]
+    # f_acids = 1 − el resto (dato de literatura); furanos y fenólicos son supuestos (los furanos no se detectaron)
+    assert P["f_acids"]["status"] == "literature"
+    assert P["f_furans"]["status"] == P["f_phenolics"]["status"] == "indicative"
     assert P["f_furans"]["pm"] == 1.0 and P["f_phenolics"]["pm"] == 0.5
     assert P["e_tr_kWh_kgCOD"]["value"] == 1.2 and P["e_tr_kWh_kgCOD"]["pm"] == 0.7
     assert "0.33" in P["e_tr_kWh_kgCOD"]["source"] and "Lombardi" in P["e_tr_kWh_kgCOD"]["source"]
@@ -185,7 +188,7 @@ def test_parametros_calibrados_y_su_estado():
     bg = catalog.BACKGROUND
     assert bg["truck"]["factors"]["GWP"] == 0.13 and bg["natural_gas"]["factors"]["GWP"] == 0.067
     assert bg["truck"]["literature_cats"] == ["GWP"] and "Taskhiri" in bg["natural_gas"]["source"]
-    assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative", "assumption"}
+    assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative", "assumption", "convention"}
     assert catalog.STATUS_LABELS["calibrated"] == "calibrado con datos publicados"
     cat = pipeline.Session().catalog()
     assert {"d1", "f_acids", "tortuosity"} <= set(cat["backed_params"])
@@ -235,3 +238,18 @@ def test_main_escribe_validacion_md(tmp_path):
     for s in ("## 1. Balances y proceso", "## 2. Jerarquía de etapas críticas", "## 3. LCCA", "## 4. Reproducibilidad",
               "MAPE", "validación cruzada", "independientes de d₁", "sin dato publicado comparable", "Gómez et al. (2019)", "Owsianiak et al. (2016)", "Golecha", "Wang", "indicativas"):
         assert s in txt, s
+
+
+def test_estado_de_fuente_por_residuo_y_convenciones():
+    # y∞ propio del cacao: fuente del residuo y estado calibrado; el general sigue indicativo
+    src, st = catalog.param_origin("y_inf", 0.57, "EC", "cocoa_pod_husk")
+    assert st == "calibrated" and "Landázuri" in src and "Susanti" in src
+    assert catalog.param_origin("y_inf", 0.40, "EC", "cocoa_pod_husk")[1] == "indicative"
+    assert catalog.param_origin("y_inf", 0.30, None, "coffee_husk")[1] == "indicative"
+    # ajustes del modelo: convención, no «verificado»; los factores del IPCC siguen verificados
+    P = catalog.PARAMS
+    for k in ("eta_el", "ER", "C_char_max", "ash_km", "dH_r_MJ_kg"):
+        assert P[k]["status"] == "convention" and P[k]["verified"]
+    assert P["ef_CH4_kg_TJ"]["status"] == "verified"
+    from circula import report
+    assert report._share(99.95) == "99.95" and report._share(100.0) == "100" and report._share(0.05) == "0.05"

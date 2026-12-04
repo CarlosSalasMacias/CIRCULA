@@ -2,7 +2,7 @@
 
 Este documento es la especificación que implementa `circula/model.py`, `lca.py` y `lcca.py`. También es la base
 del apartado *Materials and Methods* que genera `report.py`. Cada coeficiente tiene una clave en
-`catalog.PARAMS` con valor por defecto, unidad, fuente y estado (`status`: `verified`, `calibrated` = «calibrado con datos publicados», `literature` = valor de literatura de fuente secundaria o `indicative` = pendiente de verificar; `verified` es verdadero solo para el primero). Véase §12 y [ENTRENAMIENTO.md](ENTRENAMIENTO.md).
+`catalog.PARAMS` con valor por defecto, unidad, fuente y estado (`status`: `verified`, `calibrated` = «calibrado con datos publicados», `literature` = valor de literatura de fuente secundaria, `convention` = ajuste o convención del modelo o `indicative` = pendiente de verificar; `verified` es verdadero para el primero y para las convenciones). Véase §12 y [ENTRENAMIENTO.md](ENTRENAMIENTO.md).
 
 ## Diferencia con el estudio de referencia
 
@@ -282,7 +282,10 @@ las demás categorías. La sensibilidad global usa el ρ de Spearman de cada par
 
 Cada parámetro de `catalog.PARAMS` tiene un `status`: **verified** (contrastado con la fuente primaria), **calibrated**
 («calibrado con datos publicados» del entrenamiento: `d1`), **literature** (valor informado por la literatura: los parámetros de
-transporte de Golecha y Gan, 2016, y la especiación `f_acids`, `f_furans`, `f_phenolics`) o **indicative** (pendiente de verificar; es lo
-único que el pipeline señala con el aviso «verified = false»). La interfaz lo muestra en la ayuda de cada campo y en la tarjeta del
+transporte de Golecha y Gan, 2016, y `f_acids`), **convention** (ajuste o convención del modelo sin medida detrás, como la
+temperatura de referencia o la eficiencia del calentamiento eléctrico; `verified` es verdadero porque no espera una fuente externa)
+o **indicative** (pendiente de verificar, incluidas `f_furans` y `f_phenolics`; es lo único que el pipeline señala con el aviso
+«verified = false»). Un valor propio del residuo que este trae verificado (el y∞ del cacao) sale con la fuente del residuo y el
+estado **calibrated**. La interfaz lo muestra en la ayuda de cada campo y en la tarjeta del
 caso («Parámetros del modelo calibrados con datos publicados»); el borrador, en la columna «Verified» de la Table 2. Las verificaciones
 (MAPE, jerarquía de etapas, LCCA) están en [VALIDACION.md](VALIDACION.md) y se regeneran con `python run_cli.py --verificar`.
