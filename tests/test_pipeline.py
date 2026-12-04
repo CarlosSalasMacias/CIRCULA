@@ -696,3 +696,17 @@ def test_recirculacion_un_solo_mecanismo():
     o = model.evaluate(X, p)
     assert o["Y_daf"][0] == o["Y_daf"][1] and o["EY"][0] == o["EY"][1]
     assert o["E_char_MJ_h"][1] > o["E_char_MJ_h"][0] and o["DOC_kg_h"][1] < o["DOC_kg_h"][0]
+
+
+def test_factor_de_instalacion_con_fuente():
+    """install_factor = factor de Lang de plantas de sólidos (Towler y Sinnott, 2022) y escala todo el CAPEX."""
+    import numpy as np
+    from circula import catalog, model, pipeline
+    pr = catalog.PARAMS["install_factor"]
+    assert pr["value"] == 3.1 and pr["status"] == "literature" and "Towler" in pr["source"]
+    X = np.array([[200.0, 60.0, 8.0, 0.5, 0.0, 0.8]])
+    caps = []
+    for f in (2.0, 3.1):
+        p = model.build_params(pipeline.merge_config({"params": {"install_factor": f}}))
+        caps.append(float(model.evaluate(X, p)["capex_total_USD"][0]))
+    assert abs(caps[1] / caps[0] - 3.1 / 2.0) < 1e-9

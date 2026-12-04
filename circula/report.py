@@ -104,6 +104,9 @@ REFERENCES = [
     "Taskhiri, M. S., Jeswani, H., Geldermann, J., & Azapagic, A. (2019). Optimising cascaded utilisation of wood "
     "resources considering economic and environmental aspects. *Computers & Chemical Engineering, 124*, 302–316. "
     "https://doi.org/10.1016/j.compchemeng.2019.01.004",
+    "Towler, G., & Sinnott, R. (2022). Capital cost estimating. In *Chemical engineering design: Principles, "
+    "practice and economics of plant and process design* (3rd ed., pp. 239–278). Butterworth-Heinemann. "
+    "https://doi.org/10.1016/b978-0-12-821179-3.00007-8",
     "Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., … "
     "Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural "
     "digestate using membrane separation. *Energies, 13*(1), 262. https://doi.org/10.3390/en13010262",
@@ -902,7 +905,8 @@ def _methods(R):
         f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %, n = {n(p['lifetime_y'])} años). El "
         f"CAPEX de cinco equipos, que son reactor HTC, intercambiador, gasificador y caldera, filtro y secador y planta de "
         f"efluentes, sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
-        f"de {n(p['install_factor'])} (Peters et al., 2003). Los costos de referencia son indicativos."]))
+        f"de {n(p['install_factor'])}, el factor de Lang de las plantas de procesamiento de sólidos (Towler y Sinnott, 2022). "
+        f"Los costos de referencia de los equipos son indicativos."]))
     sec.append(("2.9 Optimización multiobjetivo y selección del compromiso", [
         f"Las seis variables de decisión son la temperatura ({nv(b['T_htc_C'][0])}–{nv(b['T_htc_C'][1])} °C), el tiempo "
         f"({nv(b['t_htc_min'][0])}–{nv(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
