@@ -696,6 +696,24 @@ def bound_effects(p, xc, obj2, abnd, lo, hi):
     return rows
 
 
+def min_lcc_temperature(p, x1, obj2, lo):
+    """El extremo de menor LCC del frente con la temperatura interior: lo compara con el mismo diseño a la temperatura
+    mínima del dominio, para que 3.3 no generalice la dirección «menor severidad» del compromiso. None si en ese
+    extremo la temperatura ya está en su límite inferior (a menos de 1 °C)."""
+    j = list(model.DECISION_NAMES).index("T_htc_C")
+    if float(x1[j]) - float(lo[j]) < 1.0:
+        return None
+    x2 = np.array(x1, float)
+    x2[j] = float(lo[j])
+    Rv = model.evaluate(np.vstack([np.asarray(x1, float), x2]), dict(p))
+    fu = np.asarray(Rv["fu_per_h"], float)
+
+    def row(i):
+        return {"T": float((x1 if i == 0 else x2)[j]), "LCC": float(Rv["LCC"][i]), obj2: float(Rv[obj2][i]),
+                "cake_moisture": float(Rv["cake_moisture"][i]), "Q_dry_MJ_FU": float(Rv["Q_dry_MJ_h"][i] / fu[i])}
+    return {"x": [float(v) for v in x1], "at": row(0), "lower": row(1)}
+
+
 TOPSIS_SENS_WEIGHTS = ((0.5, 0.5), (0.75, 0.25), (0.25, 0.75))
 
 
@@ -1009,6 +1027,13 @@ class Session:
         conv = {"seeds": [seed + k for k in range(n_seeds + 1)], "hv": hvs, "hv_ref": ref_c,
                 "hv_rel_variation": float((max(hvs) - min(hvs)) / np.mean(hvs)) if np.mean(hvs) > 0 else None}
         abnd = active_bounds(Xf, lo, hi)
+        # agua de reposición en el frente: si es nula, r está en su límite físico (agua del circuito = humedad del
+        # residuo + agua recirculada) y subir R_w es lo que abre margen para recircular más licor
+        mu = np.asarray(Rf["W_mu_kg_h"], float) / np.maximum(np.asarray(Rf["W_kg_h"], float), 1e-12)
+        jw, jr = model.DECISION_NAMES.index("water_ratio"), model.DECISION_NAMES.index("water_recycle")
+        front_water = {"n": int(len(Xf)), "n_zero_makeup": int(np.sum(mu < 1e-3)),
+                       "Rw": [float(Xf[:, jw].min()), float(Xf[:, jw].max())],
+                       "r": [float(Xf[:, jr].min()), float(Xf[:, jr].max())]}
         # muestra uniforme del espacio de decisión (semilla derivada) para medir el conflicto entre objetivos
         Xs = lo + (hi - lo) * np.random.default_rng(seed + 1).random((2000, len(lo)))
         feas = cons(Xs) <= 0
@@ -1110,6 +1135,7 @@ class Session:
                    "n_used": mcr["n_used"], "seed": seed + 1, "paired": paired},
             "sens": sens, "unverified": unverified, "degeneracy": deg, "convergence": conv,
             "active_bounds": abnd, "objective_conflict": obj_conf, "bound_effects": bound_effects(p, xc, obj2, abnd, lo, hi),
+            "min_lcc_T": min_lcc_temperature(p, Xf[i1], obj2, lo), "front_water": front_water,
             "validation": validation,
             "scale": scale_scenarios(cfg, xc, obj2), "routes": routes, "topsis_sens": topsis_sens,
             "steam": None if cfg.get("case_id") else steam_credit_scenario(p, xc, obj2, routes is not None),
@@ -1253,6 +1279,7 @@ class Session:
                            "cost_FU": R["comp"]["cost_FU"], "capex_USD": R["comp"]["capex_USD"],
                            "flows": R["comp"]["flows"]},
             "degeneracy": R["degeneracy"], "convergence": R["convergence"], "active_bounds": R["active_bounds"], "objective_conflict": R.get("objective_conflict"), "bound_effects": R.get("bound_effects"),
+            "min_lcc_temperature": R.get("min_lcc_T"), "front_water": R.get("front_water"),
             "nsga2": {k: R["nsga"][k] for k in ("evaluations", "pop", "gens", "n_feasible_front", "hv")},
             "monte_carlo": {"n": R["mc"]["n"], "infeasible_frac": R["mc"]["infeasible_frac"],
                             "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},

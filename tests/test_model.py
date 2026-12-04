@@ -481,3 +481,27 @@ def test_escenario_de_fuente_de_calor_externo():
     assert ha["Q_ext_MJ_h"]["direct"] > 0
     assert ha["direct"]["LCC"] < float(rd["LCC"][0])          # el gas es más barato que la electricidad en Ecuador
     assert len(ha["moisture"]["rows"]) == len(pl.MOISTURE_GRID)
+
+
+def test_referencias_citadas_y_fuentes_por_fila():
+    from circula import report
+    zeng = "Zeng, M., Ge, Z., Ma, Y., Zha, Z., & Zhang, H. (2021). On-line analysis. *X, 1*, 1."
+    assert not report._cited(zeng, "Con aire, c_ED = 0 (Gunarathne et al., 2014).")
+    assert report._cited(zeng, "pendientes positivas con vapor (Zeng et al., 2021).")
+    assert report._cited("Ma et al. (2015). BioResources 10:2888.", "TLUD (Ma et al., 2015)")
+    assert not report._cited("Ma et al. (2015). BioResources 10:2888.", "Zeng, M., Ge, Z., Ma, Y. (2021)\nMa sin año")
+    assert report._cited("International Organization for Standardization. (2006a). ISO 14040.", "según ISO 14040:2006")
+    src = catalog.FEEDSTOCKS["cocoa_pod_husk"]["prop_sources"]
+    assert src["moisture_pct"].startswith("Díaz Molina") and src["C_pct"].startswith("Villasana")
+    assert "Jekayinfa" in src["bulk_density_kg_m3"] and "Landázuri" in src["y_inf"]
+
+
+def test_lcc_minimo_con_temperatura_interior():
+    from circula import pipeline as pl
+    cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})
+    p = model.build_params(cfg)
+    lo = [180.0, 30.0, 5.0, 0.0, 0.0, 0.5]
+    assert pl.min_lcc_temperature(p, [180.4, 30.0, 5.0, 0.0, 0.0095, 0.5], "ECOTOX", lo) is None
+    mt = pl.min_lcc_temperature(p, [194.4, 30.0, 5.0, 0.0, 0.0095, 0.5], "ECOTOX", lo)
+    assert mt["lower"]["T"] == 180.0 and mt["at"]["T"] == pytest.approx(194.4)
+    assert mt["lower"]["cake_moisture"] > mt["at"]["cake_moisture"]      # más severidad, torta más seca
