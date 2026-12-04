@@ -292,7 +292,7 @@ def test_precios_ecuador():
     assert pipeline.merge_config({"location": "MX"})["lcca"]["discount_rate"] == 0.10   # TSD de la SHCP
     # Ecuador: tasa administrativa de 12 % documentada por la Revista de la CEPAL; dato indicativo (sin norma oficial)
     assert pipeline.merge_config({"location": "EC"})["lcca"]["discount_rate"] == 0.12
-    assert catalog.param_origin("discount_rate", 0.12, "EC")[1] == "indicative"
+    assert catalog.param_origin("discount_rate", 0.12, "EC")[1] == "literature"   # Castillo y Zhangallimbay (2021)
     # mano de obra de Ecuador: costo mínimo legal por trabajador (SBU 2026)
     W = 12 * 482
     assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72

@@ -383,9 +383,9 @@ _COCOA_VILLASANA = ("Villasana et al. (2023), ACS Omega 8:37610-37621, doi:10.10
 _COCOA_SRC = {**{k: _COCOA_VILLASANA for k in ("VM_pct", "FC_pct", "ash_pct", "C_pct", "H_pct", "O_pct", "N_pct",
                                                "S_pct", "HHV_MJ_kg")},
               "moisture_pct": ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, "
-                               "Tabla 6 (residuo fresco, 83.20 ± 0.77 %)"),
+                               "Tabla 6 (residuo fresco, 83.20 ± 0.77 %; muestras de Tabasco, México: no se halló una medida de Ecuador)"),
               "bulk_density_kg_m3": ("Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
-                                     "Cuadro 3 (cáscara molida y secada al aire, Tabasco); Jekayinfa y Enweremadu (2026), "
+                                     "Cuadro 3 (cáscara molida y secada al aire, Tabasco, México; no se halló una medida de Ecuador); Jekayinfa y Enweremadu (2026), "
                                      "Biofuels 17(2):286-306, doi:10.1080/17597269.2025.2524905, Tabla 1 (260 kg/m3, "
                                      "cáscara cruda molida)")}
 
@@ -669,7 +669,7 @@ _MX_ELEC = {"value": 0.1227, "verified": True, "source": (
     "distribución + capacidad en 12 meses sobre 7920 h/año con carga constante. Sin cargo fijo mensual, días festivos "
     "ni IVA. Tipo de cambio FIX promedio de octubre de 2026 (Banxico, 22 días hábiles) = 18.434 MXN/USD")}
 
-_EC_TSD = {"value": 0.12, "verified": False, "source": (
+_EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador, Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
     "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "

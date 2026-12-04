@@ -1033,7 +1033,7 @@ def _yield_point_txt(R):
     return (f"el único dato a una severidad comparable a la del compromiso (log R₀ = {ys['logR0_comp']:.2f}) es el de "
             f"Landázuri et al. (2023) a {pt['T_C']:.0f} °C y 2-6 h (log R₀ = {pt['logR0'][0]:.2f}-{pt['logR0'][1]:.2f}): "
             f"{n(100 * pt['Y_meas'], 4)} % de rendimiento seco, frente a {n(100 * pt['Y_base'], 3)} % del modelo. Ni con "
-            f"y₀ = 1 la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
+            f"y₀ ≈ 1 ({nv(ys['y0'])}, con y∞ reajustado) la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
             f"modelo subestima el rendimiento de este residuo a baja severidad. El dato puede estar sobrestimado (el "
             f"hidrochar se secó a 40 °C y el ácido cítrico equivale al 3 % de la masa de cáscara), por lo que no entra en "
             f"el caso base y se evalúa como escenario de rendimiento alto, con y₀ = {nv(ys['y0'])} e y∞ = {nv(ys['y_inf'])} "
@@ -1243,7 +1243,7 @@ def _methods(R):
         f"τ = {n(p['tortuosity'])} y k_rt = {2 if p['transport_roundtrip'] else 1}; el año de los USD no se declara y no se aplica "
         f"actualización por inflación. El mantenimiento es el {n(100 * p['maintenance_frac'])} % del "
         f"CAPEX por año (Medina-Martos et al., 2020). El CAPEX se anualiza con el factor de recuperación de capital "
-        f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %, n = {n(p['lifetime_y'])} años). El "
+        f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %{_rate_cite(R)}, n = {n(p['lifetime_y'])} años). El "
         f"CAPEX de cinco equipos, que son reactor HTC, intercambiador, gasificador y caldera, filtro y secador y planta de "
         f"efluentes, sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
         f"de {n(p['install_factor'])}, el factor de Lang de las plantas de procesamiento de sólidos (Towler y Sinnott, 2022). "
@@ -1277,7 +1277,7 @@ def _methods(R):
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones con semilla {R['mc']['seed']} en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos. Cada amplitud ± es la fracción del valor tabulado que fija el semirrango de la triangular y es la "
-        f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
+        f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. y₀ e y∞ se ajustaron juntos pero se muestrean de forma independiente, lo que ignora su correlación y puede ensanchar el intervalo del rendimiento. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
         f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías. La sensibilidad global es el coeficiente de correlación de rangos de "
@@ -1432,7 +1432,8 @@ def _results(R):
         f"con umbral de 0.1 %, y el de energía {n(max(bal['base']['energy_error_pct'], bal['front']['energy_error_pct'], bal['compromise']['energy_error_pct']), 3)} %, "
         f"con umbral de 1 %. En el compromiso, las entradas de masa suman {n(R['comp']['streams']['mass_in_kg_h'])} kg/h "
         f"y las salidas {n(R['comp']['streams']['mass_out_kg_h'])} kg/h; las de energía, "
-        f"{n(R['comp']['streams']['energy_in_MJ_h'])} y {n(R['comp']['streams']['energy_out_MJ_h'])} MJ/h."]))
+        f"{n(R['comp']['streams']['energy_in_MJ_h'])} y {n(R['comp']['streams']['energy_out_MJ_h'])} MJ/h."
+        + _hhv_dev_txt(R)]))
     hs = []
     for cat in catalog.CATEGORIES:
         s, pct = _dominant(R, cat)
@@ -2033,9 +2034,48 @@ def _guide(R):
             f"Indicaciones: (1) responda al objetivo con la cifra principal: compromiso con LCC = {n(c['LCC'])} "
             f"USD/{fu} y {o2} = {n(c[o2])} {ob['unit']}/{fu}; (2) señale el punto crítico ambiental, "
             f"{catalog.STAGE_LABELS_ES[s_gwp].lower()}, y el parámetro más influyente, {lab(t1)}; (3) indique la "
-            f"implicación práctica para el contexto local; (4) proponga el trabajo futuro, como calibración con datos "
+            f"implicación práctica para el contexto local" + _concl_routes_hint(R) + f"; (4) proponga el trabajo futuro, como calibración con datos "
             f"experimentales, USEtox u otros residuos. Sin citas ni resultados nuevos."])]
     return intro, disc, concl
+
+
+def _hhv_dev_txt(R):
+    """3.1: el cierre es exacto por construcción (el líquido cierra el balance); la comprobación independiente es la
+    desviación entre el HHV implícito del líquido y el de su composición (sección 2.11)."""
+    st = R["comp"]["streams"]
+    if "HHV_coh_err" not in st or not st.get("HHV_liq_MJ_kg"):
+        return ""
+    return (" El cierre es exacto por construcción, porque el líquido disuelto se obtiene por diferencia; la "
+            f"comprobación independiente es la coherencia de su HHV: en el compromiso, el implícito en el balance es "
+            f"{n(st['HHV_liq_MJ_kg'])} MJ/kg y el de su composición elemental {n(st['HHV_liq_comp_MJ_kg'])} MJ/kg, una "
+            f"desviación de {n(100 * st['HHV_coh_err'], 2)} % (tolerancia {n(100 * R['p']['tol_HHV_liq'])} %).")
+
+
+def _rate_cite(R):
+    """Cita de la tasa de descuento local en 2.8 (autor-año de su fuente, si la ubicación la trae)."""
+    src, _ = catalog.param_origin("discount_rate", R["p"]["discount_rate"], R["cfg"].get("location"))
+    m = re.match(r"([A-ZÁÉÍÓÚ][^()]*?) \((\d{4})\)", str(src))
+    return f", tasa usada en la evaluación de proyectos públicos según {m.group(1)} ({m.group(2)})" if m else ""
+
+
+def _concl_routes_hint(R):
+    """Indicación para Conclusiones: la comparación con la ruta directa depende de los escenarios de 3.8."""
+    rt = R.get("routes")
+    if not rt:
+        return ""
+    conds = []
+    ha = rt.get("heat_alt")
+    if ha:
+        src = {"electricity": "electricidad", "natural_gas": "gas natural"}
+        conds.append(f"con calor externo de {src.get(ha['base_source'], ha['base_source'])}")
+    if rt.get("press"):
+        conds.append("sin prensa de tornillo antes del secador de la ruta directa")
+    if R.get("yield_scen"):
+        conds.append("con el rendimiento del caso base")
+    if not conds:
+        return ""
+    return (", y formule la comparación con la gasificación directa como condicionada: vale " + ", ".join(conds)
+            + " (sección 3.8)")
 
 
 def _reagent_txt(R):
@@ -2152,8 +2192,13 @@ def _abstract_routes(R):
             t += f" Con {alt}, ningún indicador cambia de signo."
     ys = R.get("yield_scen")
     if ys and any(k in hi for k in ys["keys"]):
-        t += (" Con el rendimiento medido del residuo a baja severidad (escenario de rendimiento alto), "
-              + lst([f"el {k} del HTC baja a {n(ys['high'][k])}" for k in hi if k in ys["keys"]]) + ".")
+        ks_ = [k for k in hi if k in ys["keys"]]
+        still = [k for k in ks_ if ys["high"][k] > o[k]]
+        t += (" Con un rendimiento más alto a baja severidad, acotado por el único dato medido del residuo aunque "
+              "inferior a él (escenario de rendimiento alto), "
+              + lst([f"el {k} del HTC baja a {n(ys['high'][k])}" for k in ks_])
+              + (", aún por encima de la ruta directa (" + lst([f"{n(o[k])}" for k in still]) + ")" if still else "")
+              + ".")
     return t
 
 
