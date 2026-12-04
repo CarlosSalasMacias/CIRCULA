@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Vida útil de la planta: 15 → 20 años** (Saba et al., 2019; Bagheri y Wetterlund, 2023). En el cacao, el LCC del compromiso baja de 393.8 a 382.5 USD/t seca y el de la ruta directa de 519.5 a 510.5; el umbral de CAPEX de efluentes con ósmosis inversa sube de 6.44 a 6.89 M USD. El Monte Carlo muestrea la vida útil en 13.3-20-26.7 años.
 - **Parámetros: fuentes de Bagheri y Wetterlund (2023), Lucian y Fiori (2017) y Pawlak-Kruczek et al. (2023).** Eficiencia de caldera 0.85 con fuente; contraste para humedad de la torta, secador, electricidad auxiliar, razón de aire, mantenimiento y reactivos. Los resultados no cambian.
 - **Fig. 6 y Table S1: forma.** La Fig. 6 marca con rombo hueco los cruces con la otra fuente de calor externo (cacao con gas natural: LCC 89.7 %, GWP 75.3 % de humedad). La Table S1 da en inglés las etiquetas, unidades y fuentes genéricas del segundo plano y de la incertidumbre. Los resultados no cambian.
 - **Limitación cuantificada: CAPEX de efluentes con ósmosis inversa.** La sección 4.4 escala el CAPEX de Alkunaydiri et al. (2026) a la carga de DQO del compromiso. Cacao en Ecuador: 4.5-15.9 M USD en lugar de 1.38 M; LCC 470.9-755.7 USD/t seca frente a 519.5 de la ruta directa; el HTC deja de costar menos por encima de 6.44 M USD. Los resultados del caso base no cambian.
