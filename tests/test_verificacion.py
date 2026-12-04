@@ -188,7 +188,7 @@ def test_parametros_calibrados_y_su_estado():
     bg = catalog.BACKGROUND
     assert bg["truck"]["factors"]["GWP"] == 0.13 and bg["natural_gas"]["factors"]["GWP"] == 0.067
     assert bg["truck"]["literature_cats"] == ["GWP"] and "Taskhiri" in bg["natural_gas"]["source"]
-    assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative", "assumption", "convention"}
+    assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative", "assumption", "convention", "physical"}
     assert catalog.STATUS_LABELS["calibrated"] == "calibrado con datos publicados"
     cat = pipeline.Session().catalog()
     assert {"d1", "f_acids", "tortuosity"} <= set(cat["backed_params"])
