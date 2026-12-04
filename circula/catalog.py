@@ -121,6 +121,34 @@ PRESS_LOSS_ANALOGS = (0.05, 0.15, 0.226)
 
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
+_S_PT = "Peters y Timmerhaus (1991, 4.ª ed.; costos de enero de 1990)"
+_S_CX_REACTOR = (f"Costo de compra indicativo (clase 4-5), escalado con n = 0.6. Contraste: Lucian y Fiori (2017, Tabla 4, p. 11) "
+                 "dan 436 051 € de 2015 para un reactor HTC de 8 m³ diseñado a 50 bar, costo de módulo (compra, instalación, "
+                 "transporte, seguros e impuestos); CIRCULA da 0.38 M USD de compra y 1.18 M USD "
+                 "instalado (×3.1, que añade edificios y servicios) para 6.9 m³ en el caso del cacao (cálculo propio). "
+                 f"{_S_PT}, Tabla 5 (p. 170), da n = 0.56 para reactores de acero inoxidable a 300 psi. Sin costo publicado "
+                 "del reactor a la escala y presión de CIRCULA.")
+_S_CX_HX = (f"Costo de compra indicativo (clase 4-5): 2 000 USD/m². Contraste: {_S_PT}, ejemplo de las pp. 636-638, "
+            "34 USD/ft² (≈ 370 USD/m²) de 1990 para un intercambiador de cabezal flotante de 126 ft², valor que el propio "
+            "texto califica de bajo; n = 0.44-0.60 entre 100 y 400 ft² (Tabla 5, p. 170). Pesa ≈ 1 % del CAPEX del caso del "
+            "cacao.")
+_S_CX_GAS = ("Costo de compra indicativo (clase 4-5) del gasificador y la caldera. Contraste del total instalado: el módulo "
+             "de combustión en lecho fluidizado con caldera de Bridgwater et al. (2002, Ec. 19, p. 212) cuesta "
+             "481·E^0.80 kECU de 2000 de costo total de planta (169 % del costo directo, Tabla 4), con E en MW térmicos del "
+             "combustible preparado; para los 4.36 MW del caso del cacao son 1.56 M ECU de 2000, ≈ 3.2 M actualizados "
+             "con el CEPCI (≈ 394 en 2000 y ≈ 800 en 2024, valores no contrastados aquí; cálculo propio, sin cambio de "
+             "moneda), frente a 3.41 M USD instalados en CIRCULA: del mismo orden. Bridgwater et al. no dan "
+             "rango de validez de la correlación.")
+_S_CX_DRY = ("Costo de compra indicativo (clase 4-5). Lucian y Fiori (2017, Tabla 4) dan 131 535 € de 2015 para el secador "
+             "adiabático de aire de su planta HTC, sin la capacidad de evaporación; "
+             f"{_S_PT} no dan costos de secadores por agua evaporada. {PENDING}")
+_S_CX_EFF = ("Costo de compra indicativo (clase 4-5). Contraste: Alkunaydiri et al. (2026, Tabla 5) estiman 9-32 M USD de "
+             "CAPEX (cinco esquemas con biorreactor de membrana u oxidación avanzada y ósmosis inversa) para 700 m³/d de "
+             "lixiviado con 17 050 mg/L de DQO (Tabla 2); escalado con n = 0.6 a la carga de DQO del caso del cacao "
+             "(156 kg/h frente a 497) da 4.5-16 M USD, frente a 1.38 M USD instalados en CIRCULA (cálculo propio): el "
+             "valor de CIRCULA puede subestimar el CAPEX si el vertido exige ósmosis inversa. Lucian y Fiori (2017, "
+             "Tabla 6) envían en cambio el agua a una depuradora municipal por 13.7 €/t, sin CAPEX propio.")
+
 
 PARAMS = {
     # --- entradas de planta (mapeadas a la configuración) ---
@@ -290,7 +318,14 @@ PARAMS = {
                          (f"{MODELO} §6 (destrucción de DQO; ultrafiltración y oxidación). Cota inferior de referencia: la "
                           "ósmosis inversa de tres etapas de Lombardi et al. (2023, Tabla 2, p. 188) consume ≈ 0.33 kWh/kg de "
                           "DQO separada (cálculo propio; solo concentra la DQO, el retenido sigue necesitando gestión). "
-                          f"La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). {PENDING}"), 0.70),
+                          "La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). Depuración biológica municipal: "
+                          "0.53 kWh/kg (Mielcarek et al., 2025, 8 años de una planta polaca) y 1.81 kWh/kg de media en "
+                          "1 215 plantas chinas con 249 mg/L de DQO (Li et al., 2021, Tabla 2); lixiviado con 17 g/L: "
+                          "0.06-0.7 kWh/kg con biorreactor de membrana y ósmosis inversa (Alkunaydiri et al., 2026, "
+                          "Tablas 4-5; cálculo propio). La oxidación electroquímica con ánodo de diamante dopado con boro "
+                          "consume decenas de kWh/kg (según la página de un fabricante; no contrastado con la fuente "
+                          "primaria), un orden de magnitud por encima. El valor de CIRCULA corresponde a un tratamiento "
+                          "biológico, no a una oxidación avanzada."), 0.70),
     "f_acids": _p(0.90, "-", "Fracción de ácidos orgánicos (acético) en los orgánicos residuales",
                   "Organic-acid fraction of residual organics (acetic acid)", _S_SPEC, status="literature"),
     "f_furans": _p(0.05, "-", "Fracción de furanos (furfural) en los orgánicos residuales",
@@ -329,7 +364,10 @@ PARAMS = {
                              "Remuneración, beneficios de ley y aportes del empleador. " + _S_PRICE, 0.20),
     "ash_disposal_USD_t": _p(25.0, "USD/t", "Disposición de cenizas", "Ash disposal cost", _S_PRICE, 0.20),
     "reagent_USD_kgCOD": _p(0.15, "USD/kg DQO", "Reactivos del tratamiento de efluentes",
-                            "Effluent-treatment reagents", f"{MODELO} §6. {PENDING}", 0.20),
+                            "Effluent-treatment reagents",
+                            (f"{MODELO} §6. Contraste: los químicos de Alkunaydiri et al. (2026, Tabla 5; 0.08-1.3 USD/m³ "
+                             "con 14-17 kg/m³ de DQO eliminada) equivalen a 0.006-0.09 USD/kg DQO (cálculo propio), "
+                             "por debajo del valor de CIRCULA."), 0.20),
     # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
     # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
@@ -339,40 +377,44 @@ PARAMS = {
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
                            "Biomass Bioenergy 209:108904, doi:10.1016/j.biombioe.2025.108904, Tabla 5 (p. 6): O&M 5 % del TPC, "
                            "que incluye operación (la mano de obra va aparte en labor_workers × labor_USD_worker_y). "
+                           "Peters y Timmerhaus (1991, p. 203 y Tabla 25) dan 2-10 % del capital fijo (6 % de media) y "
+                           "Bridgwater et al. (2002, p. 194) usan 2.5 % del costo total de planta. "
                            "Ambas son plantas HTC de lodo de 7.5-10 kt/año, de escala similar a la de referencia "
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
-    "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
+    "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent",
+                    f"Regla de los seis décimos: {_S_PT}, Ec. 1, p. 169, válida sin otra información y hasta un "
+                    "intervalo de capacidad de diez veces; la Tabla 5 (p. 170) da 0.27-1.20 según el equipo",
                     verified=True),
     "install_factor": _p(3.1, "-", "Factor de instalación (equipo entregado a instalado)",
                          "Installation factor",
                          "Towler y Sinnott (2022), Chemical Engineering Design, 3.ª ed., cap. 7, "
                          "doi:10.1016/b978-0-12-821179-3.00007-8: factor de Lang de plantas de procesamiento de "
-                         "sólidos, 3.1 (3.63 mixtas, 4.74 fluidos). Peters et al. (2003), Tablas 6-9 y 6-10, dan "
-                         "3.97-4.0 para sólidos. Contraste del total: Lucian y Fiori (2017), Energies 10:211, "
+                         "sólidos, 3.1 (3.63 mixtas, 4.74 fluidos). Peters y Timmerhaus (1991, 4.ª ed., Tabla 18, "
+                         "p. 184) dan 3.9 para sólidos y 4.1 para sólido-fluido (capital fijo sobre equipo entregado). Contraste del total: Lucian y Fiori (2017), Energies 10:211, "
                          "doi:10.3390/en10020211, invierten 1.77 M€ en una planta HTC con un reactor de 8 m³, parecido al "
                          "de CIRCULA en el caso del cacao (6.9-8.0 m³), cuyo HTC sin efluentes queda en 1.2-1.3 M USD "
                          "con 2.0 y 1.9-2.0 M USD con 3.1 (docs/entrenamiento/12_costos_htc.md §5)", 0.20,
                          status="literature"),
     "capex_reactor_USD": _p(120000.0, "USD", "Reactor HTC (costo de referencia)", "HTC reactor (reference cost)",
-                            _S_CAPEX, 0.30),
+                            _S_CX_REACTOR, 0.30),
     "S_ref_reactor_m3": _p(1.0, "m³", "Reactor HTC (tamaño de referencia)", "HTC reactor (reference size)",
-                           _S_CAPEX),
+                           _S_CX_REACTOR),
     "capex_hx_USD": _p(20000.0, "USD", "Intercambiador (costo de referencia)",
-                       "Heat exchanger (reference cost)", _S_CAPEX, 0.30),
+                       "Heat exchanger (reference cost)", _S_CX_HX, 0.30),
     "S_ref_hx_m2": _p(10.0, "m²", "Intercambiador (tamaño de referencia)", "Heat exchanger (reference size)",
-                      _S_CAPEX),
+                      _S_CX_HX),
     "capex_gasifier_USD": _p(300000.0, "USD", "Gasificador y caldera (costo de referencia)",
-                             "Gasifier + boiler (reference cost)", _S_CAPEX, 0.30),
+                             "Gasifier + boiler (reference cost)", _S_CX_GAS, 0.30),
     "S_ref_gasifier_kW": _p(500.0, "kW térmicos", "Gasificador y caldera (tamaño de referencia)",
-                            "Gasifier + boiler (reference size)", _S_CAPEX),
+                            "Gasifier + boiler (reference size)", _S_CX_GAS),
     "capex_dryer_USD": _p(150000.0, "USD", "Filtro y secador (costo de referencia)",
-                          "Filter + dryer (reference cost)", _S_CAPEX, 0.30),
+                          "Filter + dryer (reference cost)", _S_CX_DRY, 0.30),
     "S_ref_dryer_kg_h": _p(500.0, "kg/h evaporados", "Filtro y secador (tamaño de referencia)",
-                           "Filter + dryer (reference size)", _S_CAPEX),
+                           "Filter + dryer (reference size)", _S_CX_DRY),
     "capex_effluent_USD": _p(150000.0, "USD", "Planta de efluentes (costo de referencia)",
-                             "Effluent plant (reference cost)", _S_CAPEX, 0.30),
+                             "Effluent plant (reference cost)", _S_CX_EFF, 0.30),
     "S_ref_effluent_m3_h": _p(1.0, "m³/h", "Planta de efluentes (tamaño de referencia)",
-                              "Effluent plant (reference size)", _S_CAPEX),
+                              "Effluent plant (reference size)", _S_CX_EFF),
     # --- multiplicadores de segundo plano (Monte Carlo) ---
     "grid_mult": _p(1.0, "-", "Multiplicador de los factores de la red eléctrica", "Grid factor multiplier",
                     "Incertidumbre de la red (±15 %, MODELO §11)", 0.15, verified=True),

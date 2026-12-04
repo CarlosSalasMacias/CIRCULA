@@ -60,6 +60,17 @@ CASE_REFERENCES = [
 ]
 
 REFERENCES = [
+    "Alkunaydiri, A. A. M., Mu'azu, N. D., & Jagaba, A. H. (2026). Techno-economic assessment of integrated "
+    "wastewater technologies for sustainable treatment of highly loaded landfill leachate using GPS-X. "
+    "*Bioengineering, 13*(3), 359. https://doi.org/10.3390/bioengineering13030359",
+    "Bridgwater, A. V., Toft, A. J., & Brammer, J. G. (2002). A techno-economic comparison of power production by "
+    "biomass fast pyrolysis with gasification and combustion. *Renewable and Sustainable Energy Reviews, 6*, 181–248. "
+    "https://doi.org/10.1016/S1364-0321(01)00010-7",
+    "Li, J., Tang, W. Z., & Gu, L. (2021). Energy efficiency assessment of China wastewater treatment plants by unit "
+    "energy consumption per kg COD removed. *Environmental Technology*. https://doi.org/10.1080/09593330.2021.1969596",
+    "Mielcarek, A., Lubińska, R., Rodziewicz, J., & Janczukowicz, W. (2025). Energy efficiency assessment of "
+    "wastewater treatment plants: Analyzing energy consumption and biogas recovery potential. *Energies, 18*(19), "
+    "5277. https://doi.org/10.3390/en18195277",
     "Armendáriz, E., Andrián, L., Contreras, E., & Hirs, J. (2021). *Planificación y priorización ex ante de la "
     "inversión pública en los países andinos* (Nota técnica IDB-TN-2171). Banco Interamericano de Desarrollo.",
     "Castillo, J. G., & Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
@@ -141,6 +152,8 @@ REFERENCES = [
     "Guerrero, V. H., Herrera, N., & Taco, R. (2023). Valorization of ripe banana peels and cocoa pod husk hydrochars "
     "as green sustainable \u201clow loss\u201d dielectric materials. *Journal of Cleaner Production, 426*, 139044. "
     "https://doi.org/10.1016/j.jclepro.2023.139044",
+    "Peters, M. S., & Timmerhaus, K. D. (1991). *Plant design and economics for chemical engineers* (4th ed.). "
+    "McGraw-Hill.",
     "Peters, M. S., Timmerhaus, K. D., & West, R. E. (2003). *Plant design and economics for chemical engineers* "
     "(5th ed.). McGraw-Hill.",
     "Spearman, C. (1904). The proof and measurement of association between two things. *The American Journal of "
@@ -252,8 +265,8 @@ EQUATIONS = [
     ("LCCA", "c_tr = FC + β · τ · d · k_rt", "Feedstock transport cost (USD/t)", "Adapted",
      "Golecha and Gan (2016, Table 2 and Eq. 23); CIRCULA adds the fixed cost FC, a constant τ and the round-trip "
      "factor k_rt"),
-    ("LCCA", "C = C_ref (S/S_ref)ⁿ", "Equipment capital cost by scaling", "Published", "Peters et al. (2003)"),
-    ("LCCA", "CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1]", "Capital recovery factor", "Published", "Peters et al. (2003)"),
+    ("LCCA", "C = C_ref (S/S_ref)ⁿ", "Equipment capital cost by scaling", "Published", "Peters and Timmerhaus (1991)"),
+    ("LCCA", "CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1]", "Capital recovery factor", "Published", "Peters and Timmerhaus (1991)"),
     ("LCCA", "O&M = f_m · CAPEX;  labor = N_w · c_w / production", "Maintenance and labor", "Published",
      "f_m from Medina-Martos et al. (2020); labor is a definition"),
     ("Decision", "C*_i = d⁻_i / (d⁺_i + d⁻_i), vector normalization", "TOPSIS closeness to the ideal solution",

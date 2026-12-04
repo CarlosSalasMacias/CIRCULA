@@ -683,3 +683,20 @@ def test_textos_revision_3(sesion_cacao):
     assert "se muestrean de forma independiente" in _seccion(report._methods(R), "2.10")
     ab = report._abstract_routes(R)
     assert "rendimiento medido" not in ab
+
+
+def test_fuentes_capex_contrastadas():
+    from circula import catalog, report
+    P = catalog.PARAMS
+    assert "Bridgwater et al. (2002, Ec. 19" in P["capex_gasifier_USD"]["source"]
+    assert "Lucian y Fiori (2017, Tabla 4" in P["capex_reactor_USD"]["source"]
+    assert "Alkunaydiri et al. (2026" in P["capex_effluent_USD"]["source"]
+    assert "Tabla 18" in P["install_factor"]["source"] and "Tablas 6-9" not in P["install_factor"]["source"]
+    assert "Ec. 1, p. 169" in P["capex_exp"]["source"]
+    for k in ("capex_reactor_USD", "capex_gasifier_USD", "capex_effluent_USD", "capex_hx_USD", "reagent_USD_kgCOD"):
+        assert catalog.PENDING not in P[k]["source"]
+    assert all("Peters et al. (2003)" not in r[-1] for r in report.EQUATIONS) if hasattr(report, "EQUATIONS") else True
+    refs = " ".join(report.REFERENCES)
+    for doi in ("10.1016/S1364-0321(01)00010-7", "10.3390/bioengineering13030359", "10.3390/en18195277",
+                "10.1080/09593330.2021.1969596"):
+        assert doi in refs
