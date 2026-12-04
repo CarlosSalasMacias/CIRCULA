@@ -221,11 +221,14 @@ def test_raquis_diaz_molina_y_pendiente_cge_de_zeng():
     ed = np.array(hhv_s) / hhv_s[0] - 1
     lo = np.polyfit(ed, np.array(cge), 1)[0]
     hi = np.polyfit(ed[:4], np.array(cge[:4]), 1)[0]
+    assert 0.25 <= lo < hi                              # con vapor y calor externo la pendiente es positiva
     c = catalog.PARAMS["c_ED_CGE"]
-    # intervalo de Monte Carlo 0-0.5: límite superior dentro de las pendientes con vapor de Zeng; límite inferior 0 (aire);
-    # sigue indicativo: no hay ninguna CGE con aire de un hidrochar y su biomasa cruda
-    assert c["status"] == "indicative" and c["pm"] == 1.0
-    assert abs(c["value"] * (1 - c["pm"])) < 1e-12 and lo < c["value"] * (1 + c["pm"]) < hi
+    # con aire no hay ventaja: Gunarathne et al. (2014) 70-80 % frente a 76 % (pellets crudos); Umeda et al. (2019,
+    # Tablas 2 y 3) 48.4 % crudo frente a 43.6 % carbonizado a 800 °C y 81.4 frente a 81.2 % a 1 000 °C
+    umeda = {800: (48.4, 43.6), 1000: (81.4, 81.2)}
+    assert all(car <= raw for raw, car in umeda.values()) and 70 <= 76 <= 80
+    assert c["value"] == 0.0 and c["status"] == "literature" and c["pm"] is None
+    assert "Umeda" in c["source"] and "Gunarathne" in c["source"]
 
 
 def test_cge_con_aire_cerone_kulkarni_guerrero():

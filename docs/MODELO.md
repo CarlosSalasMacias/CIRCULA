@@ -113,10 +113,12 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 - Hidrochar seco al gasificador, con aire y ER = 0.3 (parámetro). Aire estequiométrico (kg/kg char, fracciones
   másicas): `A_st = 11.53 C + 34.34 (H − O/8) + 4.32 S`.
 - Energía química del gas de síntesis: `E_syn = CGE · m_char · HHV_char`, con la eficiencia de gas frío
-  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60 (±15 %), c_ED = 0.25
-  (intervalo 0-0.5), acotada a [0.4, 0.70]. La forma funcional es un supuesto de CIRCULA (Gunarathne et al., 2014).
-  CGE_0 y el techo salen de CGE medidas con aire en gasificadores autotérmicos (estado «literatura»); c_ED sigue
-  indicativo y va de 0 (la biomasa torrefactada no mejora la CGE con aire + vapor ni con O2 + N2) a 0.5 (pendiente con vapor de Zeng et al., 2021). Detalle en
+  dependiente de la calidad del hidrochar: `CGE = CGE_0 + c_ED · (ED − 1)`, CGE_0 = 0.60 (±15 %), c_ED = 0 por
+  defecto, acotada a [0.4, 0.70]. CGE_0 y el techo salen de CGE medidas con aire en gasificadores autotérmicos
+  (estado «literatura»). c_ED = 0 porque, con aire, ningún sólido carbonizado da más CGE que su biomasa cruda
+  (Gunarathne et al., 2014: 70-80 % frente a 76 %; Umeda et al., 2019: 48.4 → 43.6 % a 800 °C y 81.4 → 81.2 % a
+  1 000 °C); las pendientes positivas solo aparecen con vapor y calor externo (Zeng et al., 2021). El término se
+  conserva como opción. Detalle en docs/entrenamiento/22_hidrochar_vs_crudo.md y
   docs/entrenamiento/21_cge_aire.md.
 - El gas de síntesis se quema y genera vapor: `Q_steam = η_b · E_syn` (η_b = 0.85).
 - Prioridad de uso: `Q_steam` cubre primero `Q_htc + Q_dry`. Si falta calor, se cubre con la fuente externa
@@ -208,7 +210,7 @@ recirculación), porque la electricidad del tratamiento de efluentes domina ambo
 mecanismos con base cualitativa en la literatura (todos `verified: false`):
 
 1. **Deshidratabilidad dependiente de la severidad** (§3): la baja severidad exige más secado.
-2. **CGE dependiente de ED** (§5): la alta severidad puede producir un hidrochar más gasificable (pendiente indicativa, de 0 a 0.5).
+2. **CGE dependiente de ED** (§5): opción para un hidrochar más gasificable; desactivada por defecto (c_ED = 0) porque las medidas con aire no la respaldan.
 3. **η_tr como variable de decisión** (§6): más eficiencia reduce los residuales al agua (EP y ecotoxicidad) pero
    cuesta más, de forma no lineal. Esto genera el conflicto LCC–Ecotox/EP.
 

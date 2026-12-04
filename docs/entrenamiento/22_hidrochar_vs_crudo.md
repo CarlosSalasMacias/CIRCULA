@@ -66,3 +66,21 @@ Channiwala y Parikh: ED ≈ 1.023 para el alerce y 1.043 para el maíz.
   conversión o al H2, no a la CGE.
 - `c_ED_CGE` = 0.25 ± 100 % sigue igual. El hueco no se cierra: falta una CGE con aire de un hidrochar y su biomasa
   cruda en el mismo gasificador autotérmico.
+
+## Actualización: dos medidas con aire cierran el hueco (`c_ED_CGE`: 0.25 ± 100 % → 0)
+
+- **Gunarathne et al. (2014)**, Energy Fuels 28:1992-2002. Hidrochar de residuo de cervecería (HTC a 210-215 °C,
+  unas 4 h, rendimiento ~67 %) en un gasificador updraft piloto con aire precalentado a 900 °C (37-50 kg/h). CGE de
+  70-80 %, máximo 80 % con el ER más bajo (resumen y p. 1999; Tabla 6). Los pellets sin pretratar de un estudio
+  previo del mismo grupo dieron 76 % y unos 6 MJ/Nm³ (p. 1999; la frase no lleva número de referencia). El
+  intervalo del hidrochar contiene el valor del crudo.
+- **Umeda et al. (2019)**, Biomass Bioenergy 126:142-149. Cedro carbonizado en seco (300-400 °C, 60 min), lecho fijo
+  de laboratorio con aire. A 800 °C y ER = 0.2 (Tabla 2): CGE 48.4 % crudo, 43.6, 31.4 y 29.9 % a 300, 350 y 400 °C
+  (el texto dice 44.5 % para CAR-300; la tabla, 43.6). A 1 000 °C (Tabla 3): 81.4 % frente a 81.2 %. A 600 °C:
+  24.2 frente a 26.6 %. Es torrefacción seca, no HTC, pero mide lo mismo: un sólido de mayor densidad energética
+  frente a su biomasa cruda, con aire.
+
+Con aire, ningún sólido carbonizado da una CGE claramente mayor que su biomasa cruda: la diferencia es nula o negativa,
+salvo a 600 °C, donde ambas son muy bajas. Las pendientes positivas (Zeng et al., 2021) se midieron con vapor y calor
+externo. Por eso `c_ED_CGE` pasa a 0 (estado «literatura»), sin rango de Monte Carlo; el término se conserva como
+opción. Efecto en el caso de la cáscara de cacao en Ecuador: ver CHANGELOG.

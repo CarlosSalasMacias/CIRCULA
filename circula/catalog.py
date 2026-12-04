@@ -192,18 +192,19 @@ PARAMS = {
                 "doi:10.15376/biores.10.2.2888-2902; Carmona et al., 2024, Heliyon 10:e34781, doi:10.1016/j.heliyon.2024.e34781). "
                 "0.60 ± 15 % cubre 0.51-0.69. CGE en PCI en las fuentes; en PCS la diferencia es ≲ 2 % "
                 "(docs/entrenamiento/21_cge_aire.md)", 0.15, status="literature"),
-    "c_ED_CGE": _p(0.25, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
-                   "Juicio dentro del intervalo de la literatura, 0-0.5 (0.25 ± 100 %); sigue indicativo porque no hay ninguna medida con aire de un hidrochar y su biomasa cruda. Límite inferior, con aire + vapor u O2 + N2: el pretratamiento seco no sube la CGE (eucalipto "
-                   "torrefactado frente a crudo, aire + vapor, 0.670 frente a 0.675 con ED = 1.12; Cerone et al., 2016, "
-                   "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; pino torrefactado 0.52 frente a 0.66 en lecho fluidizado; "
-                   "Kulkarni et al., 2016, Renew. Energy 93:460-468, doi:10.1016/j.renene.2016.03.006, Tabla 5). Límite superior, "
-                   "con vapor y calor externo: hidrochar de álamo frente a crudo, pendiente 0.25-0.77 (Zeng et al., 2021, "
-                   "Bioresour. Technol. 342:126009, doi:10.1016/j.biortech.2021.126009, Tablas 1-2). Con torrefacción húmeda y vapor en un ensayo limitado por la cinética "
-                   "(0.5 g, 30 min, horno eléctrico), la CGE sube 5-8 puntos a 900 °C con ED de solo 1.02-1.04, por "
-                   "reactividad y no por densificación: pendiente aparente de 1.9-9.1, fuera de este modelo (Fan et al., "
-                   "2017, Energy Fuels 31(12):13647-13654, doi:10.1021/acs.energyfuels.7b01785, Tablas 1 y 3). "
-                   "docs/entrenamiento/21_cge_aire.md y 22_hidrochar_vs_crudo.md",
-                   1.0),
+    "c_ED_CGE": _p(0.0, "-", "Aumento de la CGE por unidad de ED − 1", "CGE gain per unit of (ED - 1)",
+                   "Sin ventaja del hidrochar: ninguna medida con aire de un sólido carbonizado y su biomasa cruda da "
+                   "una CGE mayor. Gunarathne et al. (2014), Energy Fuels 28:1992-2002, doi:10.1021/ef402342e (hidrochar "
+                   "de residuo de cervecería, HTC a 210-215 °C, updraft piloto con aire precalentado a 900 °C): CGE "
+                   "70-80 % (p. 1999 y Tabla 6), frente al 76 % de pellets sin pretratar del mismo grupo (p. 1999, sin "
+                   "referencia). Umeda et al. (2019), Biomass Bioenergy 126:142-149, doi:10.1016/j.biombioe.2019.05.002 "
+                   "(cedro carbonizado en seco, lecho fijo de laboratorio con aire, ER = 0.2): 48.4 % crudo frente a "
+                   "43.6, 31.4 y 29.9 % carbonizado a 300, 350 y 400 °C a 800 °C (Tabla 2); 81.4 frente a 81.2 % a "
+                   "1 000 °C (Tabla 3). Con aire + vapor, la madera torrefactada tampoco mejora (Cerone et al., 2016, "
+                   "doi:10.1021/acs.energyfuels.6b00126, Tabla 3; Kulkarni et al., 2016, doi:10.1016/j.renene.2016.03.006, "
+                   "Tabla 5). Las pendientes positivas solo aparecen con vapor y calor externo (Zeng et al., 2021, "
+                   "doi:10.1016/j.biortech.2021.126009: 0.25-0.77), fuera de un gasificador autotérmico con aire. "
+                   "docs/entrenamiento/21_cge_aire.md y 22_hidrochar_vs_crudo.md", status="literature"),
     "CGE_min": _p(0.40, "-", "CGE mínima", "Minimum CGE", f"{MODELO} §5", verified=True),
     "CGE_max": _p(0.70, "-", "CGE máxima", "Maximum CGE",
                   "Máximo de las CGE medidas con aire en gasificadores autotérmicos: 0.69 (almendra, aire + vapor; Cerone y "
