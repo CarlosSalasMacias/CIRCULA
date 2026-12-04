@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 import io
+import math
 import re
 
 import numpy as np
@@ -18,12 +19,13 @@ from . import cases, catalog, model, optimizer, plotting
 
 # Análogos citados en los supuestos del caso de estudio (catalog.CASE_ASSUMPTIONS); solo fuera de los casos de validación.
 CASE_REFERENCES = [
-    # análogos de la prensa de tornillo (Table S1): datos del resumen; DOI de Rolz y autores de Stepovoy y Scholz sin
-    # verificar en el texto completo
+    # análogos de la prensa de tornillo (Table S1) y costo de referencia; Stepovoy solo verificado en el resumen
+    "Ozturk, A. B., Jakovljevic, N., Semaan, G., & Kumar, G. (2025). Spent coffee grains (SCG) to biofuels: A "
+    "comparative techno-economic evaluation for hydrogen and methane production. *Biomass and Bioenergy, 202*, 108220. "
+    "https://doi.org/10.1016/j.biombioe.2025.108220",
     "Rolz, C., Menchú, J. F., de Arriola, M. C., & de Micheo, F. (1980). Pressing of coffee pulp. *Agricultural "
-    "Wastes, 2*(3), 207–214.",
-    "Scholz, V., et al. (2009). *Mechanische Entwässerung von Silage*. Kuratorium für Technik und Bauwesen in der "
-    "Landwirtschaft (KTBL).",
+    "Wastes, 2*, 207–214. https://doi.org/10.1016/0141-4607(80)90017-7",
+    "Scholz, V., Daries, W., & Rinder, R. (2009). Mechanische Entwässerung von Silage. *Landtechnik, 64*(5), 333–335.",
     "Stepovoy, A. S., et al. (2026). Problems and prospective directions for improvement of beet pulp drying "
     "technology. *Agro-industrial Technologies of the Central Russia*.",
     "Díaz Molina, N. A., Sosa Olivier, J. A., Laines Canepa, J. R., Solis Silvan, R., & Figueiras Jaramillo, D. A. "
@@ -1091,7 +1093,8 @@ def _press_txt(R, short=False):
     if short:
         return (f" Con una prensa de tornillo antes del secador de la ruta directa (valores análogos de otros residuos), "
                 f"{who(b)} con la pérdida supuesta de {n(100 * b['f'], 2)} % de la materia orgánica al líquido prensado, "
-                f"y {who(z)} sin pérdida: la comparación depende de esa pérdida, sin datos para este residuo.")
+                f"y {who(z)} sin pérdida: la comparación depende de esa pérdida, sin datos para este residuo (los análogos dan "
+                f"{100 * catalog.PRESS_LOSS_ANALOGS[0]:.0f}-{100 * catalog.PRESS_LOSS_ANALOGS[2]:.0f} %).")
     t = ("La comparación anterior supone que la ruta directa seca térmicamente toda la humedad, sin desaguado mecánico "
          "previo. Escenario con prensa de tornillo antes del secador, con valores análogos de otros residuos (Table S1): "
          f"la torta sale con {n(100 * pr['moisture'], 2)} % de humedad, la prensa consume {pr['e_kWh_tDM']:g} kWh/t seca "
@@ -1105,11 +1108,27 @@ def _press_txt(R, short=False):
          f"pérdida, {who(z)}. Así, secar sin prensa desfavorece a la ruta directa en el calor de secado, pero la prensa "
          "solo la favorece si la pérdida al líquido es pequeña: ")
     t += ("el HTC es preferible en " + lst(eq) + ". " if eq else "la preferencia no cambia entre 0 y 50 % de pérdida. ")
+    lo, hi, rz = catalog.PRESS_LOSS_ANALOGS
+    t += (f"Los análogos acotan esa pérdida: {100 * lo:.0f}-{100 * hi:.0f} % de la materia seca de ensilajes en "
+          f"prensas de tornillo (Scholz et al., 2009) y {n(100 * rz, 3)} % de los sólidos de pulpa de café en una prensa "
+          "hidráulica sin pretratamiento (Rolz et al., 1980); el valor supuesto es el más desfavorable para la prensa. ")
+    win = [k for k, f in pr["f_eq"].items() if k in ks and (f is None or f > hi) and c[k] >= z[k]]
+    if win:
+        t += (f"Con las pérdidas medidas en prensas de tornillo (≤ {100 * hi:.0f} %), la ruta directa con prensa da "
+              f"menos {lst(win)} que el HTC. ")
     cm = z.get("capex_max_USD")
     if cm:
-        t += (f"El costo de compra de la prensa no se incluye por falta de un valor publicado: sin pérdida, la ruta "
-              f"directa con prensa sigue costando menos que el HTC mientras la prensa instalada cueste menos de "
-              f"{n(cm / 1e6, 3)} M USD; los umbrales de pérdida del LCC son, por tanto, cotas superiores. ")
+        (q1, q2), (c1, c2) = catalog.PRESS_COST_REF["kg_h"], catalog.PRESS_COST_REF["USD"]
+        ex = math.log(c2 / c1) / math.log(q2 / q1)
+        F = float(model.feed_rates(R["p"])[1])
+        est = c1 * (F / q1) ** ex * float(R["p"]["install_factor"])
+        t += (f"El costo de la prensa no entra en el LCC: sin pérdida, la ruta directa con prensa sigue costando menos "
+              f"que el HTC mientras la prensa instalada cueste menos de {n(cm / 1e6, 3)} M USD. Como orden de magnitud, "
+              f"las dos prensas de tornillo de Ozturk et al. (2025; {n(q1 / 1e3, 3)} y {n(q2 / 1e3, 3)} t/h, "
+              f"{n(c1 / 1e6, 3)} y {n(c2 / 1e6, 3)} M USD de compra, biblioteca de SuperPro) escaladas a "
+              f"{n(F / 1e3, 3)} t/h tal como se recibe (exponente {n(ex, 2)}, fuera de su rango) e instaladas con el "
+              f"factor {n(float(R['p']['install_factor']), 2)} dan ≈ {n(est / 1e6, 2)} M USD; los umbrales de pérdida del LCC "
+              "son, por tanto, cotas superiores. ")
     return t + ("Los umbrales son deterministas y dependen además del η_tr aplicado al líquido prensado. La pérdida al "
                 "líquido prensado no está medida para este residuo y decide la comparación.")
 

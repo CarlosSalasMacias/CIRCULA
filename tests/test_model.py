@@ -606,6 +606,19 @@ def test_seccion_3_8_no_llama_conservadora_a_la_ruta_directa(sesion_cacao):
     pr = sesion_cacao.R["routes"]["press"]
     assert "Con la pérdida supuesta" in txt and "sin pérdida," in txt
     assert pr["rows"]["no_loss"]["capex_max_USD"] is None or "M USD" in txt
+    # análogos verificados en el texto completo: rango de pérdida y costo de referencia de la prensa
+    assert "Scholz et al., 2009" in txt and "Rolz et al., 1980" in txt and "5-15 %" in txt
+    assert pr["rows"]["no_loss"]["capex_max_USD"] is None or "Ozturk et al. (2025" in txt
+
+
+def test_referencias_prensa_completas():
+    from circula import catalog, report
+    refs = " ".join(report.CASE_REFERENCES)
+    assert "KTBL" not in refs and "Landtechnik, 64*(5), 333–335" in refs
+    assert "10.1016/0141-4607(80)90017-7" in refs and "10.1016/j.biombioe.2025.108220" in refs
+    assert catalog.PARAMS["press_solids_loss"]["status"] == "literature"
+    assert "22.6 %" in catalog.PARAMS["press_solids_loss"]["source"]
+    assert catalog.PENDING not in catalog.PARAMS["press_moisture"]["source"]
 
 
 def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):
