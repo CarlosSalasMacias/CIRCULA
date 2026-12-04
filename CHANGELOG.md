@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Reactivos del efluente: la exclusión del ACV figura entre las limitaciones.** Métodos 2.1 ya la declaraba. Ahora la sección 4.4 cuantifica su peso en el LCC del compromiso y explica hacia dónde sesga los resultados: subestima los impactos de la ruta HTC, más cuanto mayor es η_tr, y favorece al HTC frente a la gasificación directa, que no genera efluente. En el cacao, los reactivos cuestan 30.51 USD/t seca, el 7.7 % del LCC, con η_tr = 0.928. No se añade un inventario porque el reactivo no está definido: su costo, 0.15 USD/kg de DQO, es un valor indicativo. No cambian los resultados.
 - **Ajustes del manuscrito tras una revisión anterior del caso del cacao.** No cambian los resultados:
   - El resumen dice «TRACI 2.1/2.2», como Métodos y la Figura 1.
   - Referencias lista solo las obras que cita el manuscrito. Las que solo cita el material suplementario (por ejemplo, Carmona et al., 2024, y Ma et al., 2015, en la Tabla S1) pasan a una lista propia al final de ese documento. Siete citas que salían abreviadas (Villasana, Díaz Molina, Estrada-Botello, Jekayinfa y Enweremadu, Jenkins y Sutherland, Ramirez 2019 y 2020) salen ahora completas en APA, verificadas en Crossref. Bare (2012) y Peters et al. (2003) pierden la marca «[verificar]».
