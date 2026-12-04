@@ -455,3 +455,19 @@ def test_topsis_minmax_y_sensibilidad():
     ts = pipeline.topsis_sensitivity(F, np.zeros((3, 6)), [0.5, 0.5])
     assert len(ts["rows"]) == 6 and sum(r["base"] for r in ts["rows"]) == 1
     assert ts["range_ratio"][1] == pytest.approx(10.0)
+
+
+def test_escenario_de_fuente_de_calor_externo():
+    # con la otra fuente de calor, ambas rutas se reevalúan en el mismo diseño; el HTC del caso del cacao no usa
+    # calor externo, así que solo cambia la ruta directa
+    from circula import pipeline as pl
+    cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})
+    p = model.build_params(cfg)
+    xc = [180.0, 30.0, 7.5, 0.5, 0.2, 0.8]
+    ha = pl.heat_source_scenario(cfg, p, xc, "ECOTOX")
+    assert ha["base_source"] == "electricity" and ha["source"] == "natural_gas"
+    X = np.asarray(xc, float)[None, :]
+    rd = model.evaluate(X, dict(p, route="direct"))
+    assert ha["Q_ext_MJ_h"]["direct"] > 0
+    assert ha["direct"]["LCC"] < float(rd["LCC"][0])          # el gas es más barato que la electricidad en Ecuador
+    assert len(ha["moisture"]["rows"]) == len(pl.MOISTURE_GRID)

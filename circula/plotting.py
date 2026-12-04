@@ -625,6 +625,10 @@ def fig_routes(routes, fu):
             d = np.array([r[f"direct_{k}"] for r in mo["rows"]])
             ax.plot(M, h, color=c_htc, lw=1.3, marker="o", ms=2.5, label="HTC + gasification")
             ax.plot(M, d, color=c_dir, lw=1.3, marker="s", ms=2.5, ls="--", label="Direct gasification")
+            ha = routes.get("heat_alt")
+            if ha:
+                ax.plot(M, [r[f"direct_{k}"] for r in ha["moisture"]["rows"]], color=c_dir, lw=0.9, ls="-.")
+                ax.plot(M, [r[f"htc_{k}"] for r in ha["moisture"]["rows"]], color=c_htc, lw=0.9, ls="-.")
             if routes.get("case_moisture_pct") is not None:
                 ax.axvline(routes["case_moisture_pct"], color="0.45", lw=0.7, ls=":")
             mc = mo["crossover_pct"].get(k)
@@ -637,7 +641,11 @@ def fig_routes(routes, fu):
                    plt.Line2D([0], [0], color=c_dir, lw=1.3, marker="s", ms=2.5, ls="--", label="Direct gasification"),
                    plt.Line2D([0], [0], color="0.45", lw=0.7, ls=":", label="Case moisture"),
                    plt.Line2D([0], [0], color="0.15", marker="D", ms=4.5, lw=0, label="Crossover")]
-        fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False, fontsize=7)
+        ha = routes.get("heat_alt")
+        if ha:
+            handles.append(plt.Line2D([0], [0], color="0.3", lw=0.9, ls="-.", label=(
+                "Natural-gas" if ha["source"] == "natural_gas" else "Electric") + " external heat (both routes)"))
+        fig.legend(handles=handles, loc="outside lower center", ncol=3 if ha else 4, frameon=False, fontsize=7)
     return fig
 
 
