@@ -443,6 +443,20 @@ def test_y_inf_propio_del_residuo():
     assert any("y∞" in x for x in e)
 
 
+def test_mc_muestrea_tasa_de_descuento_y_vida_util():
+    """La tasa y la vida útil son inciertas: triangulares 8-12-16 % y 10-15-20 años en el caso de Ecuador."""
+    cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 60}})
+    p = model.build_params(cfg)
+    assert p["discount_rate"] == 0.12 and p["lifetime_y"] == 15.0
+    xc = [180.0, 30.0, 7.5, 0.5, 0.2, 0.8]
+    mc = pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")
+    assert {"discount_rate", "lifetime_y"} <= set(mc["unc_names"])
+    for k, lo, hi in (("discount_rate", 0.08, 0.16), ("lifetime_y", 10.0, 20.0)):
+        v = np.asarray(mc["samples"][k])
+        assert v.std() > 0 and v.min() >= lo - 1e-12 and v.max() <= hi + 1e-12
+        assert k in mc["sens"].index
+
+
 def test_amplitud_mc_propia_del_y_inf():
     cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 50}})
     p = model.build_params(cfg)
@@ -525,3 +539,20 @@ def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):
     monkeypatch.setattr(rp, "_fu", lambda R: "t")
     t = rp._abstract_routes(R)
     assert "con calor externo de electricidad" in t and "Con gas natural, la comparación cambia de signo en el LCC" in t
+
+
+def test_escenario_rendimiento_alto_cacao():
+    from circula import pipeline as pl
+    cfg = pl.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}})
+    p = model.build_params(cfg)
+    xc = [180.0, 30.0, 10.0, 0.38, 0.50, 0.93]
+    ys = pl.yield_scenario(cfg, p, xc, "ECOTOX")
+    pt = ys["point"]
+    # el dato de Landázuri et al. (2023) a 150 °C queda en la severidad del compromiso y la curva no lo alcanza
+    assert pt["logR0"][0] < ys["logR0_comp"] < pt["logR0"][1]
+    assert pt["Y_base"] < pt["Y_high"] < pt["Y_meas"]
+    assert ys["high"]["Y_daf"] > ys["base"]["Y_daf"] and ys["high"]["ECOTOX"] < ys["base"]["ECOTOX"]
+    # sin escenario para otros residuos ni si el usuario cambia y∞
+    assert pl.yield_scenario(pl.merge_config({"feedstock": {"id": "cocoa_pod_husk",
+                             "overrides": {"y_inf": 0.5}}}), model.build_params(pl.merge_config(
+                             {"feedstock": {"id": "cocoa_pod_husk", "overrides": {"y_inf": 0.5}}})), xc, "ECOTOX") is None
