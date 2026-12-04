@@ -50,7 +50,7 @@ misma capacidad de materia seca.
 **Rendimiento de hidrochar orgánico** (base seca sin cenizas, un paso por el reactor), función exponencial
 decreciente de la severidad:
 `Y_daf = y_inf + (y_0 − y_inf) · exp(−k_y · (log R0 − 3)) + b_r · r`
-con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y **b_r = 0** (calibrables). En el rango por defecto,
+con valores por defecto y_0 = 0.85, y_inf = 0.30, k_y = 0.45 y **b_r = 0** (calibrables). El residuo puede traer su propio y_inf (propiedad del catálogo, editable en la interfaz); la cáscara de mazorca de cacao trae 0.57, ajustado a Landázuri et al. (2023) y Susanti et al. (2022) ([entrenamiento/27_rendimiento_cacao_cafe.md](entrenamiento/27_rendimiento_cacao_cafe.md) §4). En el rango por defecto,
 Y_daf ≈ 0.43–0.68, coherente con el 50–60 % de rendimiento másico del estudio de referencia.
 La recirculación actúa sobre el hidrochar solo mediante la reabsorción `r · k_acc` de los orgánicos disueltos (§6):
 el aumento de rendimiento que se observa al recircular procede de esos mismos orgánicos, así que un `b_r` distinto

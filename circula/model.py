@@ -73,6 +73,9 @@ def validate_feedstock(props):
         return [f"Faltan propiedades del residuo: {', '.join(miss)}."], warns
     M, VM, FC, A = (float(props[k]) for k in ("moisture_pct", "VM_pct", "FC_pct", "ash_pct"))
     C, H, N, S = (float(props[k]) for k in ("C_pct", "H_pct", "N_pct", "S_pct"))
+    yi = props.get("y_inf")
+    if yi not in (None, "") and not 0.0 <= float(yi) < 1.0:
+        errs.append(f"El rendimiento asintótico del residuo (y∞ = {yi}) debe estar entre 0 y 1 kg/kg daf.")
     O = props.get("O_pct")
     if not (0 <= M < 95):
         errs.append(f"La humedad ({M:g} %) debe estar entre 0 y 95 %. Revise la humedad del residuo.")
@@ -127,6 +130,8 @@ def build_params(cfg):
     fs = catalog.get_feedstock(cfg["feedstock"]["id"])
     props = dict(fs["props"])
     props.update({k: v for k, v in (cfg["feedstock"].get("overrides") or {}).items()})
+    if props.get("y_inf") in (None, ""):      # sin valor propio del residuo: rige el y∞ general
+        props.pop("y_inf", None)
     p.update(props)
     grid = dict(catalog.get_grid(cfg["lca"]["grid"])["props"])
     grid.update({k: v for k, v in (cfg["lca"].get("grid_overrides") or {}).items() if v is not None})

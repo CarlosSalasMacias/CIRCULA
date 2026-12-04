@@ -115,7 +115,8 @@ PARAMS = {
     # --- HTC: rendimiento y producto (MODELO §3) ---
     "y0": _p(0.85, "kg/kg daf", "Rendimiento orgánico del hidrochar a baja severidad (y₀)",
              "Hydrochar yield at low severity (y0)", _S_CAL, 0.10),
-    "y_inf": _p(0.30, "kg/kg daf", "Rendimiento orgánico asintótico (y∞)", "Asymptotic hydrochar yield (y_inf)",
+    "y_inf": _p(0.30, "kg/kg daf", "Rendimiento orgánico asintótico (y∞; general, salvo que el residuo traiga el suyo)",
+                "Asymptotic hydrochar yield (y_inf; general, unless the feedstock has its own)",
                 _S_CAL, 0.10),
     "k_y": _p(0.45, "1/(unidad logR0)", "Constante de caída del rendimiento (k_y)",
               "Yield decay constant (k_y)", _S_CAL, 0.10),
@@ -359,11 +360,13 @@ PARAMS = {
 _FS_SRC = f"{PENDING} (Phyllis2/literatura)"
 
 
-def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None):
+def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,
+        y_inf=None):
+    # y_inf: rendimiento orgánico asintótico propio del residuo (kg/kg daf); None = el valor general de PARAMS
     d = {"name": name, "name_en": name_en,
          "props": {"moisture_pct": moisture, "VM_pct": vm, "FC_pct": fc, "ash_pct": ash,
                    "C_pct": c, "H_pct": h, "O_pct": o, "N_pct": n, "S_pct": s,
-                   "HHV_MJ_kg": hhv, "bulk_density_kg_m3": rho},
+                   "HHV_MJ_kg": hhv, "bulk_density_kg_m3": rho, "y_inf": y_inf},
          "source": source, "verified": False}
     if verified_props:     # verificación por propiedad (las no listadas siguen pendientes)
         d["verified_props"] = list(verified_props)
@@ -411,9 +414,15 @@ FEEDSTOCKS = {
                                   "al aire: Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
                                   "Cuadro 3 (Tabasco); Jekayinfa y Enweremadu (2026), Biofuels 17(2):286-306, "
                                   "doi:10.1080/17597269.2025.2524905, Tabla 1, miden 260 (0.26 g/cm3) en la cáscara cruda molida; no "
-                                  "interviene en los cálculos. docs/entrenamiento/14_cacao_y_arroz.md y "
-                                  "18_densidad_cacao_raquis.md"),
-                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
+                                  "interviene en los cálculos. Rendimiento asintótico del hidrochar y∞ = 0.57 kg/kg daf, "
+                                  "ajustado por mínimos cuadrados (con y₀, k_y y a_ret generales) a los rendimientos medidos "
+                                  "en base seca de la cáscara de mazorca: Landázuri et al. (2023), J. Clean. Prod. 426:139044, "
+                                  "doi:10.1016/j.jclepro.2023.139044, p. 5 (CCN-51 de Ecuador, 210 °C, media de 2-6 h: "
+                                  "65.77 %; cenizas 16.5 %, Tabla 1a), y Susanti et al. (2022), Mater. Today Proc. 63:S55-S60, "
+                                  "doi:10.1016/j.matpr.2022.01.042, Tabla 1 (200 y 225 °C, 24 h: 63.16 y 57.44 %); "
+                                  "0.47-0.67 si toda o ninguna ceniza queda en el hidrochar. docs/entrenamiento/14_cacao_y_arroz.md, "
+                                  "18_densidad_cacao_raquis.md y 27_rendimiento_cacao_cafe.md"),
+                          verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3", "y_inf"], y_inf=0.57),
     "coffee_husk": _fs("Cascarilla de café", "Coffee husk", 9.06, 77.09, 19.36, 3.55,
                        46.41, 6.33, 40.86, 2.66, 0.19, 215.0, hhv=18.5,
                        source=("Setter et al. (2020), Ind. Crops Prod. 154:112731, doi:10.1016/j.indcrop.2020.112731 "
@@ -972,7 +981,8 @@ def _build_fields():
         ("O_pct", "O (b.s.)", "%", 0, 100), ("N_pct", "N (b.s.)", "%", 0, 20),
         ("S_pct", "S (b.s.)", "%", 0, 20),
         ("HHV_MJ_kg", "HHV (b.s.; vacío = Channiwala y Parikh)", "MJ/kg", 5, 35),
-        ("bulk_density_kg_m3", "Densidad aparente", "kg/m³", 10, 1500)]
+        ("bulk_density_kg_m3", "Densidad aparente", "kg/m³", 10, 1500),
+        ("y_inf", "Rendimiento asintótico del hidrochar, y∞ (vacío = el general del modelo, salvo que el residuo traiga el suyo)", "kg/kg daf", 0, 0.85)]
     for k, lab, u, lo, hi in prop_meta:
         F.append(_f(f"feedstock.overrides.{k}", "feedstock", lab, u, "number", None,
                     "Se rellena con el residuo elegido; edite para usar sus propios datos.",
