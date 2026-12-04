@@ -170,6 +170,7 @@ git push origin v0.1.0
 - [docs/ENTRENAMIENTO.md](docs/ENTRENAMIENTO.md): diseño del entrenamiento y la validación (papel de cada estudio, ajustes, verificaciones).
 - [docs/VALIDACION.md](docs/VALIDACION.md): resultados de las verificaciones (generado con `python run_cli.py --verificar`).
 - [docs/REFERENCIAS.md](docs/REFERENCIAS.md): referencias metodológicas (APA 7).
+- [docs/LITERATURA_CONSULTADA.md](docs/LITERATURA_CONSULTADA.md): literatura revisada para fijar y contrastar los parámetros (173 referencias; las que tienen DOI, verificadas en Crossref).
 
 ## Cómo citar
 

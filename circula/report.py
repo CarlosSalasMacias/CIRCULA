@@ -104,9 +104,15 @@ REFERENCES = [
     "Taskhiri, M. S., Jeswani, H., Geldermann, J., & Azapagic, A. (2019). Optimising cascaded utilisation of wood "
     "resources considering economic and environmental aspects. *Computers & Chemical Engineering, 124*, 302–316. "
     "https://doi.org/10.1016/j.compchemeng.2019.01.004",
+    "Towler, G., & Sinnott, R. (2022). Capital cost estimating. In *Chemical engineering design: Principles, "
+    "practice and economics of plant and process design* (3rd ed., pp. 239–278). Butterworth-Heinemann. "
+    "https://doi.org/10.1016/b978-0-12-821179-3.00007-8",
     "Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., … "
     "Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural "
     "digestate using membrane separation. *Energies, 13*(1), 262. https://doi.org/10.3390/en13010262",
+    "Umeda, K., Nakamura, S., Lu, D., & Yoshikawa, K. (2019). Biomass gasification employing low-temperature "
+    "carbonization pretreatment for tar reduction. *Biomass and Bioenergy, 126*, 142–149. "
+    "https://doi.org/10.1016/j.biombioe.2019.05.002",
     "U.S. Environmental Protection Agency. (2003). *Compilation of air pollutant emission factors (AP-42), Volume I, "
     "Section 1.6: Wood residue combustion in boilers*. https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-compilation-air-emissions-factors-stationary-sources",
     "U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other "
@@ -171,9 +177,11 @@ EQUATIONS = [
      "Combustion stoichiometry"),
     ("Gasification", "CGE = CGE₀ + c_ED (ED − 1), bounded to [CGE_min, CGE_max];  E_syn = CGE · E_char",
      "Cold-gas efficiency as a function of hydrochar quality", "CIRCULA",
-     "Functional form of CIRCULA, based qualitatively on Gunarathne et al. (2014); CGE₀ and the ceiling from air "
-     "gasification in autothermal gasifiers (Cerone et al., 2016; Cerone and Zimbardi, 2018; Carmo-Calado et al., "
-     "2023); c_ED between 0 (Kulkarni et al., 2016) and 0.5 (Zeng et al., 2021)"),
+     "Functional form of CIRCULA; CGE₀ and the ceiling from air gasification in autothermal gasifiers (Cerone et "
+     "al., 2016; Cerone and Zimbardi, 2018; Carmo-Calado et al., 2023); c_ED = 0 by default, since no carbonized "
+     "solid beats its raw biomass with air (Gunarathne et al., 2014; Umeda et al., 2019; Kulkarni et al., 2016); "
+     "positive slopes only with "
+     "steam and external heat (Zeng et al., 2021)"),
     ("Gasification", "Q_steam = η_b · E_syn", "Steam raised in the boiler", "Balance", "Energy balance; η_b is indicative"),
     ("Gasification", "SO₂ = 2 S (1 − s_capt);  NOx = (46/14) N · f_NOx",
      "Combustion emissions of SO₂ and NOx (as NO₂)", "Balance", "Stoichiometry; f_NOx is an indicative engineering value"),
@@ -854,7 +862,7 @@ def _methods(R):
         f"aire global λ = {n(p['lambda_burner'])}. El rango habitual de ER con aire, 0.20-0.34, es coherente con "
         f"Pandey et al. (2019). La energía del gas es E_syn = CGE · E_hidrochar, "
         f"con CGE = CGE₀ + c_ED·(ED − 1), CGE₀ = {n(p['CGE_0'])} y c_ED = {n(p['c_ED_CGE'])}, acotada a "
-        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]. Esta forma funcional es supuesta por CIRCULA y está motivada cualitativamente por Gunarathne et al. (2014). CGE₀ y el techo corresponden a CGE medidas con aire en gasificadores autotérmicos (Cerone et al., 2016; Cerone y Zimbardi, 2018; Carmo-Calado et al., 2023). El valor de c_ED es indicativo y va de 0, porque la biomasa torrefactada no mejora la CGE (Kulkarni et al., 2016), a 0.5, dentro de la pendiente medida con vapor por Zeng et al. (2021). El vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
+        f"[{n(p['CGE_min'])}, {n(p['CGE_max'])}]. CGE₀ y el techo corresponden a CGE medidas con aire en gasificadores autotérmicos (Cerone et al., 2016; Cerone y Zimbardi, 2018; Carmo-Calado et al., 2023). {'Con aire, ningún sólido carbonizado supera la CGE de su biomasa cruda (Gunarathne et al., 2014; Umeda et al., 2019; Kulkarni et al., 2016), así que c_ED = 0. ' if p['c_ED_CGE'] == 0 else 'El término c_ED·(ED − 1) es una opción del usuario: con aire no se ha medido una CGE de hidrochar mayor que la de su biomasa cruda (Gunarathne et al., 2014; Umeda et al., 2019), y las pendientes positivas solo aparecen con vapor y calor externo (Zeng et al., 2021). '}El vapor generado es η_b · E_syn (η_b = {n(p['eta_b'])}). {'El vapor cubre primero el calor del HTC y del secado; el déficit' if p['heat_integration'] == 'internal' else 'Sin integración del calor (heat_integration = none), todo el calor del HTC y del secado proviene de la fuente externa y todo el vapor se exporta como producto; el calor externo'} "
         f"se cubre con {heat}; el excedente se exporta "
         f"{'y se acredita como sustitución de una caldera de gas natural' if p['steam_credit'] else 'sin acreditarse'}"
         f"{' (la sección 3.9 compara ambos casos)' if not R['cfg'].get('case_id') else ''}. "
@@ -902,7 +910,8 @@ def _methods(R):
         f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %, n = {n(p['lifetime_y'])} años). El "
         f"CAPEX de cinco equipos, que son reactor HTC, intercambiador, gasificador y caldera, filtro y secador y planta de "
         f"efluentes, sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
-        f"de {n(p['install_factor'])} (Peters et al., 2003). Los costos de referencia son indicativos."]))
+        f"de {n(p['install_factor'])}, el factor de Lang de las plantas de procesamiento de sólidos (Towler y Sinnott, 2022). "
+        f"Los costos de referencia de los equipos son indicativos."]))
     sec.append(("2.9 Optimización multiobjetivo y selección del compromiso", [
         f"Las seis variables de decisión son la temperatura ({nv(b['T_htc_C'][0])}–{nv(b['T_htc_C'][1])} °C), el tiempo "
         f"({nv(b['t_htc_min'][0])}–{nv(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
