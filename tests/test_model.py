@@ -444,14 +444,14 @@ def test_y_inf_propio_del_residuo():
 
 
 def test_mc_muestrea_tasa_de_descuento_y_vida_util():
-    """La tasa y la vida útil son inciertas: triangulares 8-12-16 % y 10-15-20 años en el caso de Ecuador."""
+    """La tasa y la vida útil son inciertas: triangulares 8-12-16 % y 13.3-20-26.7 años en el caso de Ecuador."""
     cfg = pipeline.merge_config({"location": "EC", "feedstock": {"id": "cocoa_pod_husk"}, "uncertainty": {"n_mc": 60}})
     p = model.build_params(cfg)
-    assert p["discount_rate"] == 0.12 and p["lifetime_y"] == 15.0
+    assert p["discount_rate"] == 0.12 and p["lifetime_y"] == 20.0
     xc = [180.0, 30.0, 7.5, 0.5, 0.2, 0.8]
     mc = pipeline.monte_carlo_at(cfg, p, xc, "ECOTOX")
     assert {"discount_rate", "lifetime_y"} <= set(mc["unc_names"])
-    for k, lo, hi in (("discount_rate", 0.08, 0.16), ("lifetime_y", 10.0, 20.0)):
+    for k, lo, hi in (("discount_rate", 0.08, 0.16), ("lifetime_y", 40 / 3, 80 / 3)):
         v = np.asarray(mc["samples"][k])
         assert v.std() > 0 and v.min() >= lo - 1e-12 and v.max() <= hi + 1e-12
         assert k in mc["sens"].index
@@ -593,7 +593,7 @@ def test_tablas_en_ingles_sin_restos_en_espanol(sesion_cacao):
             assert r[2] not in ("trabajadores", "USD/año", "1/(unidad logR0)", "kWh/kg DQO", "USD/kg DQO", "años")
             assert not str(r[3]).startswith(("Valor de ingeniería indicativo", "Supuesto del caso de estudio"))
     s1 = {r[0]: r for r in T["table2_inventory_cost"]["rows"]}
-    assert s1["Plant lifetime"][2] == "years" and s1["Plant lifetime"][3].startswith("Indicative engineering value")
+    assert s1["Plant lifetime"][2] == "years" and "Saba et al. (2019)" in s1["Plant lifetime"][3]
     assert s1["Water specific heat (25-250 C)"][4] == "Physical property"
     assert "Cifras extraídas" not in s1["Energy densification coefficient (d1)"][3]
 

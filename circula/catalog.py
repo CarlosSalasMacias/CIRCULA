@@ -387,10 +387,14 @@ PARAMS = {
                              "por debajo del valor de CIRCULA. Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211 pagan el vertido del agua de proceso a 13.7 €/t "
                              "(§3.6.2, p. 12), ≈ 0.27 €/kg DQO con ~50 g/L (cálculo propio; DQO de 49-60 g/L en "
                              "Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135)."), 0.20),
-    # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 15 años) da los rangos triangulares
-    # 8-12-16 % y 10-15-20 años; el CAPEX anualizado es ~32 % del LCC. El CRF admite n real.
+    # Monte Carlo con pm = 1/3: sobre el valor del caso del cacao (12 %, 20 años) da los rangos triangulares
+    # 8-12-16 % y 13.3-20-26.7 años. El CRF admite n real.
     "discount_rate": _p(0.08, "-", "Tasa de descuento", "Discount rate", _S_PRICE, 1 / 3),
-    "lifetime_y": _p(15.0, "años", "Vida útil de la planta", "Plant lifetime", _S_ENG, 1 / 3),
+    "lifetime_y": _p(20.0, "años", "Vida útil de la planta", "Plant lifetime",
+                     "Vida útil de 20 años en las evaluaciones económicas de plantas HTC de Saba et al. (2019), "
+                     "Energies 12:630, doi:10.3390/en12040630 (Tabla 3, p. 8), y de Bagheri y Wetterlund (2023), "
+                     "Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006 (§2.4.1, p. 136)",
+                     1 / 3, status="literature"),
     "maintenance_frac": _p(0.05, "-", "Mantenimiento anual (fracción del CAPEX)", "Annual maintenance (CAPEX fraction)",
                            "Medina-Martos et al. (2020), J. Clean. Prod. 277:122930, doi:10.1016/j.jclepro.2020.122930, Tabla 3 "
                            "(p. 6): 5 % del ISBL, solo mantenimiento (fuente principal). Coherente con Conversano et al. (2026), "
