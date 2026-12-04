@@ -278,7 +278,8 @@ PARAMS = {
                             _S_GOL.format("β = 0.20 USD/t·km"), 0.20, status="literature"),
     "transport_fixed_USD_t": _p(4.29, "USD/t", "Costo fijo de transporte por tonelada (FC)",
                                 "Fixed transport cost per tonne (FC)",
-                                _S_GOL.format("FC = 4.29 USD/t (carga y descarga; Jenkins y Sutherland, 2014)"), 0.20,
+                                _S_GOL.format("FC = 4.29 USD/t, carga y descarga, de Jenkins y Sutherland (2014), Forest Policy and "
+                                              "Economics 38:32-39, doi:10.1016/j.forpol.2013.08.004"), 0.20,
                                 status="literature"),
     "tortuosity": _p(1.35, "-", "Tortuosidad de la red vial (τ)", "Road-network tortuosity (tau)",
                      ("Golecha y Gan (2016), Tabla 2, p. 325: τ₀ = 1.35 cerca de la planta (en el artículo decrece con el "
@@ -313,8 +314,16 @@ PARAMS = {
                            "(docs/entrenamiento/12_costos_htc.md)", 0.20, status="literature"),
     "capex_exp": _p(0.6, "-", "Exponente de la regla de escala", "Cost scaling exponent", f"{MODELO} §8",
                     verified=True),
-    "install_factor": _p(2.0, "-", "Factor de instalación (equipo entregado a instalado)",
-                         "Installation factor", f"Peters et al. (2003), indicativo. {PENDING}", 0.20),
+    "install_factor": _p(3.1, "-", "Factor de instalación (equipo entregado a instalado)",
+                         "Installation factor",
+                         "Towler y Sinnott (2022), Chemical Engineering Design, 3.ª ed., cap. 7, "
+                         "doi:10.1016/b978-0-12-821179-3.00007-8: factor de Lang de plantas de procesamiento de "
+                         "sólidos, 3.1 (3.63 mixtas, 4.74 fluidos). Peters et al. (2003), Tablas 6-9 y 6-10, dan "
+                         "3.97-4.0 para sólidos. Contraste del total: Lucian y Fiori (2017), Energies 10:211, "
+                         "doi:10.3390/en10020211, invierten 1.77 M€ en una planta HTC con un reactor de 8 m³, parecido al "
+                         "de CIRCULA en el caso del cacao (6.9-8.0 m³), cuyo HTC sin efluentes queda en 1.2-1.3 M USD "
+                         "con 2.0 y 1.9-2.0 M USD con 3.1 (docs/entrenamiento/12_costos_htc.md §5)", 0.20,
+                         status="literature"),
     "capex_reactor_USD": _p(120000.0, "USD", "Reactor HTC (costo de referencia)", "HTC reactor (reference cost)",
                             _S_CAPEX, 0.30),
     "S_ref_reactor_m3": _p(1.0, "m³", "Reactor HTC (tamaño de referencia)", "HTC reactor (reference size)",
@@ -400,7 +409,8 @@ FEEDSTOCKS = {
                                   "fresco, 83.20 ± 0.77 %: Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, "
                                   "doi:10.3934/energy.2024046, Tabla 6. Densidad aparente 270 kg/m3 de la cáscara molida y secada "
                                   "al aire: Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
-                                  "Cuadro 3 (Tabasco); Jekayinfa y Enweremadu (2026) miden 260 en cáscara molida; no "
+                                  "Cuadro 3 (Tabasco); Jekayinfa y Enweremadu (2026), Biofuels 17(2):286-306, "
+                                  "doi:10.1080/17597269.2025.2524905, Tabla 1, miden 260 (0.26 g/cm3) en la cáscara cruda molida; no "
                                   "interviene en los cálculos. docs/entrenamiento/14_cacao_y_arroz.md y "
                                   "18_densidad_cacao_raquis.md"),
                           verified_props=_BFL_COMP + ["moisture_pct", "bulk_density_kg_m3"]),
@@ -639,7 +649,9 @@ _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "servicios públicos de agua potable y saneamiento ambiental relacionados con el agua, Registro Oficial Edición "
     "Especial 1866, 12-ene-2022, art. 57 a): subcategoría industrial, cargo variable 1.50 USD/m³ (bloque único) y "
     "cargo fijo 1.75 USD/mes. Sin el saneamiento (50 % de la facturación del consumo, que llevaría a 2.25 USD/m³). "
-    "Indicativo: la tarifa es de cada cantón (Santa Lucía, 2016: 1.25 USD/m³ sobre 30 m³/mes; EPMAPS Quito, pliego "
+    "Indicativo: la tarifa es de cada cantón (Santa Lucía (2016), Ordenanza que regula la provisión y servicio de agua "
+    "potable y alcantarillado del cantón Santa Lucía, sancionada el 25-oct-2016; art. 34 c), industrial: 1.25 USD/m³ "
+    "sobre 30 m³/mes; EPMAPS Quito, pliego "
     "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
     "38.6 % del consumo, 1.00 USD/m³)")}
 _EC_ASH = {"value": 29.15, "verified": False, "source": (
