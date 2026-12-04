@@ -118,6 +118,9 @@ _S_PRESS = ("Análogos de otros residuos, sin datos de la cáscara de cacao; cif
 PRESS_COST_REF = {"kg_h": (30321.0, 48600.0), "USD": (758000.0, 1106000.0)}
 # Pérdida de materia seca al líquido en los análogos (Scholz et al., 2009: 5-15 %; Rolz et al., 1980: 22.6 %).
 PRESS_LOSS_ANALOGS = (0.05, 0.15, 0.226)
+# CAPEX de depuración con ósmosis inversa (Alkunaydiri et al., 2026, Tablas 2 y 5): 9-32 M USD para 700 m³/d de
+# lixiviado con 17 050 mg/L de DQO (497 kg/h). Solo para acotar en 4.4 el CAPEX de efluentes si el vertido la exige.
+EFF_RO_REF = {"COD_kg_h": 700.0 * 17.05 / 24.0, "USD": (9.0e6, 32.0e6)}
 
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"

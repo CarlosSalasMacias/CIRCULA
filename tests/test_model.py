@@ -700,3 +700,15 @@ def test_fuentes_capex_contrastadas():
     for doi in ("10.1016/S1364-0321(01)00010-7", "10.3390/bioengineering13030359", "10.3390/en18195277",
                 "10.1080/09593330.2021.1969596"):
         assert doi in refs
+
+
+def test_limitacion_efluentes_osmosis_inversa(sesion_cacao):
+    from circula import catalog, report
+    R = sesion_cacao.R
+    t = report._eff_ro_txt(R)
+    c = R["comp"]
+    ce, cod = c["capex_USD"]["effluent_plant"], c["streams"]["COD_gen_kg_h"]
+    lo = catalog.EFF_RO_REF["USD"][0] * (cod / catalog.EFF_RO_REF["COD_kg_h"]) ** R["p"]["capex_exp"]
+    assert lo > ce                                   # con ósmosis inversa el CAPEX de efluentes sube
+    assert "ósmosis inversa" in t and "Alkunaydiri et al., 2026" in t and "ruta directa" in t
+    assert t in _seccion(report._guide(R)[1], "4.4")     # figura en las limitaciones de 4.4
