@@ -821,6 +821,33 @@ def direct_route(cfg, p, xc, obj2, comp_out, comp_ok):
             "samples": mc["samples"]}
 
 
+def press_scenario(p, xc, obj2, comp_out):
+    """Escenario con prensa de tornillo antes del secador de la ruta directa, en el diseño de compromiso y con la fuente
+    de calor del caso. La torta sale con press_moisture y una fracción press_solids_loss de la materia orgánica seca va
+    al líquido prensado, que se trata como efluente con el η_tr del compromiso. Como no hay datos de esa pérdida para el
+    residuo, se evalúa también sin pérdida y se busca, para cada indicador, la pérdida a la que la ruta directa con
+    prensa iguala al HTC (None si no se cruzan en 0-0.5). Determinista."""
+    keys = tuple(dict.fromkeys(ROUTE_KEYS + (obj2,)))
+    X = np.asarray(xc, float)[None, :]
+    if float(p["moisture_pct"]) / 100.0 <= float(p["press_moisture"]):
+        return None
+
+    def ev(f):
+        return model.evaluate(X, dict(p, route="direct", press=True, press_solids_loss=f))
+    rows = {}
+    for lab, f in (("base", float(p["press_solids_loss"])), ("no_loss", 0.0)):
+        Rv = ev(f)
+        rows[lab] = {"f": f, **{k: float(np.asarray(Rv[k])[0]) for k in keys},
+                     **{k: float(np.asarray(Rv[k])[0]) for k in ("m_evap_kg_h", "Q_ext_MJ_h", "Q_exp_MJ_h", "W_eff_kg_h",
+                                                                 "COD_gen_kg_h")}}
+    f_eq = {}
+    for k in keys:
+        d = lambda f: float(np.asarray(ev(f)[k])[0]) - float(comp_out[k])   # noqa: E731
+        f_eq[k] = float(_bisect(d, 0.0, 0.5)) if d(0.0) * d(0.5) < 0 else None
+    return {"keys": list(keys), "rows": rows, "f_eq": f_eq, "moisture": float(p["press_moisture"]),
+            "e_kWh_tDM": float(p["e_press_kWh_tDM"])}
+
+
 def heat_source_scenario(cfg, p, xc, obj2):
     """Escenario con la otra fuente de calor externo (electricidad ↔ gas natural): ambas rutas en el diseño de
     compromiso (sin reoptimizar) a la humedad del caso y la curva de humedad con sus cruces. El calor externo
@@ -1128,6 +1155,7 @@ class Session:
             routes["moisture"] = moisture_curve(cfg, xc, obj2, samples=routes.pop("samples"))
             routes["case_moisture_pct"] = float(p["moisture_pct"])
             routes["heat_alt"] = heat_source_scenario(cfg, p, xc, obj2)
+            routes["press"] = press_scenario(p, xc, obj2, _pt(Rc, 0))
             if not routes["balance"]["closed"]:
                 warnings.append("La ruta de gasificación directa incumple el validador físico: "
                                 + " ".join(routes["balance"]["messages"]))

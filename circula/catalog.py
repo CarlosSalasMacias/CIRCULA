@@ -104,6 +104,10 @@ _S_FUNKE = (f"Forma funcional supuesta por CIRCULA, motivada cualitativamente po
             f"Biofuels Bioprod. Bioref. 4:160-177, doi:10.1002/bbb.198. {PENDING}")
 _S_GOL = ("Golecha y Gan (2016), Applied Energy 164:321-331, Tabla 2, p. 325 ({}); el año de los USD no se declara y no se "
           "aplica actualización por inflación. Con la distancia de ida d, el costo por t es FC + β·τ·d·k_rt.")
+_S_PRESS = ("Análogo de otros residuos, sin datos de la cáscara de cacao: torta ≈ 70 % de humedad y 23 % de los sólidos "
+            "al líquido sin pretratamiento en pulpa de café (Rolz et al., 1980, Agric. Wastes 2:207-214; 68-78 % en pulpa "
+            "de remolacha, Stepovoy et al., 2026); < 30 kWh/t de materia seca en ensilaje (Scholz et al., 2009, KTBL). "
+            "Cifras tomadas de los resúmenes. " + PENDING)
 _S_PRICE = f"Precio indicativo; sustituir por el valor local. {PENDING}"
 _S_CAPEX = f"Costo de referencia indicativo (clase de estimación 4-5; Peters et al., 2003). {PENDING}"
 
@@ -182,6 +186,12 @@ PARAMS = {
                       verified=True),
     "e_aux_kWh_t": _p(25.0, "kWh/t b.s.", "Electricidad de equipos auxiliares", "Auxiliary electricity",
                       _S_ENG, 0.10),
+    "press_moisture": _p(0.70, "kg/kg", "Humedad de la torta tras la prensa de tornillo (ruta directa, escenario)",
+                         "Screw-press cake moisture (direct route, scenario)", _S_PRESS),
+    "press_solids_loss": _p(0.23, "kg/kg", "Fracción de la materia orgánica seca que sale con el líquido prensado",
+                            "Organic dry-matter fraction lost to the press liquor", _S_PRESS),
+    "e_press_kWh_tDM": _p(30.0, "kWh/t b.s.", "Electricidad de la prensa de tornillo", "Screw-press electricity",
+                          _S_PRESS),
     "blower_kWh_kg": _p(0.02, "kWh/kg aire", "Electricidad del soplante de aire", "Air blower electricity",
                         _S_ENG, 0.10),
     # --- gasificación, quemador y vapor (MODELO §5) ---

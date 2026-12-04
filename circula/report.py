@@ -1033,6 +1033,32 @@ def _yield_scen_txt(R):
     return t
 
 
+def _press_txt(R, short=False):
+    """Escenario con prensa de tornillo antes del secador de la ruta directa (sección 3.8 y resumen)."""
+    pr = (R.get("routes") or {}).get("press")
+    if not pr:
+        return ""
+    c, fu, b, z = R["comp"]["out"], _fu(R), pr["rows"]["base"], pr["rows"]["no_loss"]
+    def lst(ks):
+        return ", ".join(ks[:-1]) + " y " + ks[-1] if len(ks) > 1 else ks[0]
+    eq = [f"el {k} si la pérdida supera el {n(100 * f, 2)} %" for k, f in pr["f_eq"].items() if f is not None]
+    if short:
+        return (f" Con una prensa de tornillo antes del secador de la ruta directa (torta con {n(100 * pr['moisture'], 2)} % "
+                f"de humedad), la comparación depende de la fracción de materia orgánica que se va con el líquido "
+                f"prensado, sin datos para este residuo" + (": el HTC es preferible en " + lst(eq) if eq else "") + ".")
+    t = (f"Escenario con prensa de tornillo antes del secador de la ruta directa, con valores análogos de otros residuos "
+         f"(Table S1): la torta sale con {n(100 * pr['moisture'], 2)} % de humedad, la prensa consume "
+         f"{pr['e_kWh_tDM']:g} kWh/t seca y el líquido prensado se trata como efluente con el η_tr del compromiso. "
+         f"Con la pérdida supuesta ({n(100 * b['f'], 2)} % de la materia orgánica seca al líquido), la ruta directa "
+         f"evapora {n(b['m_evap_kg_h'])} kg/h, necesita {n(b['Q_ext_MJ_h'])} MJ/h de calor externo y da "
+         + "; ".join(f"{k} {n(b[k])}" for k in pr["keys"])
+         + f" por {fu}; sin pérdida, " + "; ".join(f"{k} {n(z[k])}" for k in pr["keys"])
+         + f" (HTC: " + "; ".join(f"{k} {n(c[k])}" for k in pr["keys"]) + "). ")
+    t += ("El HTC es preferible en " + lst(eq) + ". " if eq else
+          "La preferencia no cambia entre 0 y 50 % de pérdida. ")
+    return t + "La pérdida al líquido prensado no está medida para este residuo y decide la comparación."
+
+
 def _methods(R):
     p, cfg = R["p"], R["cfg"]
     fs = R["feedstock"]
@@ -1538,7 +1564,8 @@ def _results(R):
             f"de calor externo (HTC: {n(R['comp']['streams']['Q_ext_MJ_h'])} MJ/h); no genera efluente.",
             f"Según la humedad del residuo (Figure 6): {cr_txt}." + ss_txt + ha_txt + " La ruta directa seca térmicamente toda la "
             "humedad, sin desaguado mecánico previo (por ejemplo, con prensa de tornillo), un supuesto desfavorable para la ruta directa (favorable al HTC) en "
-            "los residuos húmedos, y desplaza el cruce hacia humedades menores."] + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
+            "los residuos húmedos, y desplaza el cruce hacia humedades menores."]
+            + ([_press_txt(R)] if rt.get("press") else []) + ([_yield_scen_txt(R)] if R.get("yield_scen") else [])))
     stm = R.get("steam")
     if stm:
         sec.append(("3.9 Crédito por el vapor exportado", _steam_text(R, stm)))
@@ -2020,7 +2047,7 @@ def _abstract(R):
             f"{n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}"
             + (f"; queda en el límite del rango de {_ab_txt(R)}, por lo que el óptimo puede estar fuera del dominio "
                f"explorado" if R.get("active_bounds") else "") + "."
-            + _abstract_routes(R)
+            + _abstract_routes(R) + _press_txt(R, short=True)
             + " La sensibilidad de Spearman identifica los parámetros dominantes. [completar con la implicación práctica]")
 
 

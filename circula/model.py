@@ -235,6 +235,7 @@ def evaluate(X, p, with_lca_lcca=True):
     # hasta la misma humedad final que el hidrochar (dried_moisture) y se gasifica con el mismo modelo (CGE = CGE₀).
     # Las variables de decisión no intervienen: es un punto fijo.
     direct = p.get("route", "htc") == "direct"
+    press_on = False
     if direct:
         zero, one = np.zeros(n), np.ones(n)
         Y, gas_f, L, ED, EY = one, zero, zero, one, one
@@ -248,6 +249,21 @@ def evaluate(X, p, with_lca_lcca=True):
         x_l = {e: zero for e in "CHONS"}
         COD_th, HHV_liq_comp, HHV_coh_err = zero, zero, zero
         r, Rw, eps = zero, Mr * one, zero
+        # prensa de tornillo antes del secador (escenario, p["press"]): la torta sale con press_moisture y una fracción
+        # f de la materia orgánica seca se va con el líquido prensado, con la composición del residuo; ese líquido es
+        # un efluente que se trata como la purga del HTC. Solo actúa si el residuo está más húmedo que la torta.
+        press_on = bool(p.get("press", False))
+        pr_on = (M > g("press_moisture")) * one > 0 if press_on else zero > 0     # prensa activa en cada punto
+        f_pr = np.where(pr_on, g("press_solids_loss"), 0.0) * one
+        if press_on:
+            Y, L, EY = one - f_pr, f_pr, one - f_pr
+            E_char_p = E_feed * Y
+            char_p = {e: Y * m_daf * feed_frac[e] for e in "CHONS"}
+            liq_tot = {e: f_pr * m_daf * feed_frac[e] for e in "CHONS"}
+            x_l = {e: np.where(f_pr > 0, feed_frac[e], 0.0) * one for e in "CHONS"}
+            m_liq_tot, E_liq_tot = f_pr * m_daf, f_pr * E_feed
+            HHV_liq = np.where(f_pr > 0, HHV_daf, 0.0) * one
+            COD_th = 32.0 * (x_l["C"] / 12.0 + x_l["H"] / 4.0 - x_l["O"] / 32.0 - 3.0 * x_l["N"] / 56.0) + 1.5 * x_l["S"]
 
     # recirculación: la fracción r·k_acc de los orgánicos disueltos se reabsorbe en el hidrochar
     phi = r * g("k_acc")
@@ -277,7 +293,12 @@ def evaluate(X, p, with_lca_lcca=True):
     W_char = m_char_dry * dry_m / (1 - dry_m)
     if direct:                              # toda la humedad va al secador; si el residuo ya es más seco, no se seca
         W_cake, W_filt, W_eff, W_mu = m_moist * np.ones(n), np.zeros(n), np.zeros(n), np.zeros(n)
-        W_char = np.minimum(W_char, m_moist)
+        if press_on:                        # la prensa retira agua hasta press_moisture en la torta
+            pm_ = g("press_moisture")
+            W_cake = np.where(pr_on, np.minimum(m_char_dry * pm_ / (1 - pm_), m_moist), m_moist) * np.ones(n)
+            W_eff = m_moist - W_cake
+            W_filt = W_eff
+        W_char = np.minimum(W_char, W_cake)
     m_evap = W_cake - W_char                # vapor del secado
 
     # ---------------- presión, calor y electricidad del HTC ------------------------------------------------
@@ -295,6 +316,8 @@ def evaluate(X, p, with_lca_lcca=True):
     V_reactor = (m_slurry / g("rho_slurry")) * (t / 60.0) / g("fill_factor")
     W_pump = (m_slurry / g("rho_slurry")) * (P_bar - g("p0_bar")) * 1e5 / g("eta_pump") / 3.6e6
     W_aux = g("e_aux_kWh_t") * m_ds / 1000.0          # en la ruta directa: manejo, molienda y alimentación
+    if direct and press_on:
+        W_aux = W_aux + np.where(pr_on, g("e_press_kWh_tDM") * m_ds / 1000.0, 0.0)
     if direct:
         zero = np.zeros(n)
         P_bar, Q_s, Q_loss, Q_htc, A_HX, V_reactor, W_pump = zero, zero, zero, zero, zero, zero, zero
