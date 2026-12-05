@@ -139,8 +139,8 @@ _S_CX_GAS = ("Costo de compra indicativo (clase 4-5) del gasificador y la calder
              "de combustión en lecho fluidizado con caldera de Bridgwater et al. (2002, Ec. 19, p. 212) cuesta "
              "481·E^0.80 kECU de 2000 de costo total de planta (169 % del costo directo, Tabla 4), con E en MW térmicos del "
              "combustible preparado; para los 4.36 MW del caso del cacao son 1.56 M ECU de 2000, ≈ 3.2 M actualizados "
-             "con el CEPCI (≈ 394 en 2000 y ≈ 800 en 2024, valores no contrastados aquí; cálculo propio, sin cambio de "
-             "moneda), frente a 3.41 M USD instalados en CIRCULA: del mismo orden. Bridgwater et al. no dan "
+             "con el CEPCI (394.1 en 2000, Vatavuk (2002), Chem. Eng., enero de 2002, pp. 62-70, Tabla 2, p. 63; ≈ 800 en 2024, "
+             "valor no contrastado con la fuente primaria; cálculo propio, sin cambio de moneda), frente a 3.41 M USD instalados en CIRCULA: del mismo orden. Bridgwater et al. no dan "
              "rango de validez de la correlación.")
 _S_CX_DRY = ("Costo de compra indicativo (clase 4-5). Lucian y Fiori (2017, Tabla 4) dan 131 535 € de 2015 para el secador "
              "adiabático de aire de su planta HTC, sin la capacidad de evaporación; "
