@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **El borrador describe el modelo, no la herramienta:** el nombre del software solo aparece con su versión en Métodos (una vez), en disponibilidad de código, en la declaración de herramientas y en la nota del borrador. En el resto se dice «this study», «el modelo» o «model documentation». Los resultados no cambian.
+- **Gas natural de segundo plano: contraste de la cadena de suministro con NETL (Khutal et al., 2024)**, sin cambio de valor.
 - **Ajustes de una revisión externa del borrador**: referencias completas en APA 7 (Bagheri y Wetterlund, 2023; Guo et al., 2015; informe del CENACE 2025; Saba et al., 2019), fuentes de la Tabla 2 sin recortar y en inglés, etiqueta de y∞ limpia en la Figura 5b, rama del carbono vertido con el efluente siempre visible en la Figura 3b y densidad aparente del cacao citada solo a Estrada-Botello et al. (2024). Los resultados no cambian.
 - **Tasa de descuento de Ecuador: contraste con las tasas activas del crédito productivo del BCE (diciembre de 2026)**. El valor (12 %) no cambia.
 - **Precios de México con fuente oficial: mano de obra (8 357.58 USD/año, costo mínimo legal 2026), agua industrial (0.6364 USD/m³) y disposición de residuos (44.55 USD/t), de la Ley de Ingresos de Centro, Tabasco.** El gas natural sigue con el valor genérico. Los resultados de Ecuador no cambian.
