@@ -843,11 +843,13 @@ _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "sobre 30 m³/mes; EPMAPS Quito, pliego "
     "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
     "38.6 % del consumo, 1.00 USD/m³)")}
-_EC_ASH = {"value": 29.15, "verified": False, "source": (
-    "Concejo Metropolitano de Quito (2025). Ordenanza Metropolitana 090-2025, art. 1609.7, tarifario de la EMGIRS-EP, "
-    "n.º 3: disposición final de residuos sólidos no peligrosos en el Relleno Sanitario del DMQ, 29.15 USD/t (2025; "
-    "se reajusta cada año desde 2026 y nunca baja). Indicativo: tasa de un cantón; la misma ordenanza clasifica la "
-    "ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
+_EC_ASH = {"value": 30.08, "verified": False, "source": (
+    "EMGIRS-EP (2026). Residuos sólidos no peligrosos, tarifas vigentes desde el 1 de enero de 2026. "
+    "https://emgirs.gob.ec/residuos-solidos-no-peligrosos/; disposición final en el Relleno Sanitario del DMQ, "
+    "30.08 USD/t. Es la tasa de 2025 (29.15 USD/t) de Concejo Metropolitano de Quito (2025). Ordenanza Metropolitana "
+    "090-2025, art. 1609.7, tarifario de la EMGIRS-EP, n.º 3; reajustada cada año con la fórmula del art. 1609.8 "
+    "(índice de precios al constructor, IPC y SBU; nunca baja). Indicativo: tasa de un cantón; la misma ordenanza "
+    "clasifica la ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
 
 
 # Manabí (Portoviejo): la misma tarifa de agua, verificada porque es la del cantón; cenizas, la de Quito (no se halló

@@ -148,7 +148,7 @@ Portoviejo se contrastó en el texto.
 | GAD Santa Lucía (Guayas), ordenanza de agua potable y alcantarillado (oct-2016), art. 34 c) | Industrial: 0.85 / 1.00 / 1.25 USD/m³ por bloques (0-15, 15-30, > 30 m³/mes); alcantarillado 2.00 USD/mes | Contraste: coherente con Portoviejo |
 | EPMAPS Quito, pliego tarifario (15-nov-2024; PDF firmado, segunda entrega) | Cuadro 2, consumo no residencial: cargo fijo 2.10 USD/mes y 0.72 USD/m³ (bloque único); alcantarillado 38.6 % del consumo (disposición 1), es decir 1.00 USD/m³ con alcantarillado | Contraste: el límite inferior del intervalo cantonal; queda en la fuente de `water_USD_m3` |
 | ARCA, Regulación DIR-ARCA-RG-013-2023 | Metodología de tarifas de **riego**; sin valores | Ninguno |
-| Concejo Metropolitano de Quito, Ordenanza 090-2025, art. 1609.7 (tarifario EMGIRS-EP) | Residuos no peligrosos: 29.15 USD/t en el relleno sanitario, 39.86 y 42.61 USD/t en las estaciones de transferencia; escombros 0.57 USD/m³ (diurno, 2025, +0.13 USD/m³ al año hasta 0.96) | `ash_disposal_USD_t` = 29.15, Ecuador continental, **indicativo** |
+| Concejo Metropolitano de Quito, Ordenanza 090-2025, art. 1609.7 (tarifario EMGIRS-EP) | Residuos no peligrosos: 29.15 USD/t en el relleno sanitario, 39.86 y 42.61 USD/t en las estaciones de transferencia; escombros 0.57 USD/m³ (diurno, 2025, +0.13 USD/m³ al año hasta 0.96) | Base de la tasa de 2026 (abajo) |
 | GAD Santa Cruz (Galápagos), Ordenanza 013-CC-GADMSC-2011 (RO Ed. Esp. 291, 30-may-2012) | Tasa mensual de residuos según el consumo eléctrico (kWh/mes); ninguna tasa por tonelada | Ninguno |
 | Observaciones de la Cámara de Industrias de Guayaquil (oct-2022) al Informe técnico de pisos tarifarios de carga pesada V 2.0 de la ANT (RO Tercer Suplemento 103, 12-jul-2022) | Tabla b (p. 5, leída del PDF): tarifa mínima por km recorrido, «one way» 1.08 / 1.29 / 1.59 USD/km y «falso flete» 1.74 / 2.02 / 2.54 USD/km para las categorías 1 (3.5-10 t), 2 (10-15 t) y 3 (> 15 t). Anexo 2: 6640 km/mes y 16 días/mes de promedio; cabezal nuevo 47 868 / 104 457 / 136 320 USD | Contraste (ver la nota de transporte): es una fuente secundaria que reproduce la tabla del informe, y la tarifa es por vehículo·km, no por t·km |
 | MTOP, Acuerdo Ministerial 018-2016, normas de control de pesos y dimensiones (PDF escaneado, leído como imagen) | Art. 4, Tabla Nacional de Pesos y Dimensiones: peso bruto vehicular máximo, p. ej. camión 2DB 18 t, 3-A 27 t, volqueta V3A 27 t; 48 t es el máximo en la red vial. Da el peso bruto, no la carga útil (falta la tara) | Contraste: cota del peso por vehículo |
@@ -161,7 +161,9 @@ Notas:
   2.25 USD/m³. Es indicativo porque cada cantón fija su tarifa; el usuario debe usar la del cantón de la planta. En
   Galápagos sigue el valor genérico.
 - **Cenizas.** 29.15 USD/t es la tasa del relleno sanitario de Quito en 2025; desde 2026 se reajusta cada año con
-  IPC, índice del constructor y SBU, y nunca baja. La misma ordenanza define como escombro la «ceniza que no contenga
+  IPC, índice del constructor y SBU (art. 1609.8), y nunca baja. EMGIRS-EP publica 30.08 USD/t vigente desde el
+  1-ene-2026 (emgirs.gob.ec, «Residuos sólidos no peligrosos», consultado el 5-dic-2026; estaciones de transferencia
+  Norte 41.13 y Sur 43.97 USD/t): `ash_disposal_USD_t` = 30.08, Ecuador continental, **indicativo**. La misma ordenanza define como escombro la «ceniza que no contenga
   características de peligrosidad» (art. 1609.2 d), que se cobra por m³ en las escombreras; por tonelada, el relleno
   sanitario es la opción comparable. El transporte de las cenizas va aparte en CIRCULA.
 - **Transporte.** La carga útil es menor que el peso bruto, así que dividir la tarifa por el peso bruto da una cota
@@ -255,12 +257,12 @@ siguen genéricos. En Galápagos (diésel en motores) se tratan aparte en la qui
 | UNECE (2021), Life Cycle Assessment of Electricity Generation Options; Marchi et al. (2026), Sustainability 18, 1994 | ACV por tecnología con ILCD/EF o ReCiPe, regiones sin Ecuador (salvo centrales hidráulicas en la revisión) | Ninguno: otras unidades |
 | Ramirez et al. (2020), RSER 134, 110373 | Ya revisado en la tercera entrega | Sin cambio |
 
-**Cenizas en Galápagos (indicativo).** Disposición en el relleno del continente (29.15 USD/t) más el flete de regreso
+**Cenizas en Galápagos (indicativo).** Disposición en el relleno del continente (30.08 USD/t en 2026) más el flete de regreso
 y el operador portuario, sin IVA (es crédito tributario de la empresa):
 
-- Santa Cruz: 29.15 + 64.68 × 1.40 = **119.70 USD/t**
-- San Cristóbal: 29.15 + 58.95 × 1.40 = **111.68 USD/t**
-- Isabela: 29.15 + 71.48 × 1.20 = **114.93 USD/t**
+- Santa Cruz: 30.08 + 64.68 × 1.40 = **120.63 USD/t**
+- San Cristóbal: 30.08 + 58.95 × 1.40 = **112.61 USD/t**
+- Isabela: 30.08 + 71.48 × 1.20 = **115.86 USD/t**
 
 Antes las islas usaban el genérico de 25 USD/t. Es indicativo por tres razones: la tarifa es nominal de 2011 (la última
 con cifras entre los documentos; la normativa de 2020 manda revisarla, y no ha llegado una posterior), la ceniza se
