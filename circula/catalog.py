@@ -180,7 +180,13 @@ PARAMS = {
     "g1": _p(0.015, "kg/kg daf", "Pendiente del gas HTC con la severidad (g₁)", "HTC gas slope (g1)",
              _S_CAL, 0.10),
     "a_ret": _p(0.5, "-", "Fracción de cenizas retenida en el hidrochar", "Ash fraction retained in hydrochar",
-                _S_CAL, 0.10),
+                _S_CAL + " Contraste (cálculo propio, rendimiento × ceniza del hidrochar / ceniza del residuo): "
+                "0.44-0.62 en tallo de maíz a logR0 5.05-8.29 (Guo et al. (2015), J. Anal. Appl. Pyrolysis 116:1-9, doi:10.1016/j.jaap.2015.10.015, Tabla 2 y rendimiento del ajuste de la "
+                "Tabla A1); 0.39-0.43 en orujo de uva a 180 °C-1 h y 250 °C-8 h (Basso et al. (2016), Waste Manag. 47:114-121, doi:10.1016/j.wasman.2015.05.013, Tabla 1 y §3.2); "
+                "0.09-0.66 en bambú, madera y pergamino de café a 180-240 °C (Mendoza Martinez et al. (2021), Biomass "
+                "Bioenergy 147:106004, doi:10.1016/j.biombioe.2021.106004, Tabla 2); 0.19-0.63 en sauce, miscanto y "
+                "roble a 200 y 250 °C (Smith et al. (2016), Fuel 169:135-145, doi:10.1016/j.fuel.2015.12.006, Tabla 2, "
+                "con el rango de rendimientos del §3.1). El 0.5 queda dentro, pero el ±10 % no cubre esa dispersión.", 0.10),
     "d1": _p(0.47, "-", "Coeficiente de densificación energética (d₁)", "Energy densification coefficient (d1)",
              _S_D1, 0.10, status="calibrated"),
     "d2": _p(1.2, "-", "Exponente de densificación energética (d₂)", "Energy densification exponent (d2)",
@@ -189,7 +195,9 @@ PARAMS = {
                      "HTC heat of reaction (positive = endothermic)",
                      f"{MODELO} §3: 0 por defecto (conservador)", verified=True),
     "n_ret": _p(0.6, "-", "Fracción del N alimentado retenida en el hidrochar", "Fed-N fraction retained in hydrochar",
-                _S_CAL, 0.10),
+                _S_CAL + " Contraste (cálculo propio, rendimiento × N del hidrochar / N del residuo): 0.49-0.62 en "
+                "tallo de maíz a logR0 5.05-8.29 (Guo et al. (2015), J. Anal. Appl. Pyrolysis 116:1-9, doi:10.1016/j.jaap.2015.10.015, Tabla 2 y Tabla A1) y 0.59-0.79 en orujo de uva (Basso et al. (2016), Waste Manag. 47:114-121, doi:10.1016/j.wasman.2015.05.013, "
+                "Tabla 1 y §3.2).", 0.10),
     "C_char_max": _p(0.80, "kg/kg daf", "Fracción máxima de C del hidrochar", "Maximum hydrochar C fraction",
                      f"{MODELO} §3", verified=True),
     "H_char_factor": _p(0.95, "-", "H del hidrochar / H del residuo", "Hydrochar H / feedstock H",
@@ -198,7 +206,10 @@ PARAMS = {
     "cp_w": _p(4.25, "kJ/kg·K", "Calor específico del agua (25-250 °C)", "Water specific heat (25-250 C)",
                f"Propiedad física del agua, promedio 25-250 °C ({MODELO} §4)", status="physical"),
     "cp_b": _p(1.5, "kJ/kg·K", "Calor específico de la biomasa seca", "Dry biomass specific heat",
-               _S_ENG, 0.10),
+               _S_ENG + " Contraste: 1.3-2.0 kJ/kg·K medidos en 21 biomasas entre 313 y 353 K; la correlación media "
+               "Cp = 5.340·T − 299 (J/kg·K) da 1.37-1.59 en ese intervalo (Dupont et al. (2014), Fuel 115:644-651, "
+               "doi:10.1016/j.fuel.2013.07.086, §3.1, Ec. 3 y Tabla 1). No hay medidas por encima de 423 K, donde la "
+               "biomasa empieza a descomponerse (§1).", 0.10),
     "T0_C": _p(25.0, "°C", "Temperatura de referencia", "Reference temperature", f"{MODELO} §4", verified=True),
     "U_HX": _p(0.5, "kW/m²·K", "Coeficiente global del intercambiador (U)", "Heat-exchanger U value",
                _S_ENG, 0.10),
