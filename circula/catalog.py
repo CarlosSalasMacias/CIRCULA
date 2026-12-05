@@ -227,7 +227,9 @@ PARAMS = {
     "rho_slurry": _p(1000.0, "kg/m³", "Densidad de la suspensión", "Slurry density", f"{MODELO} §4",
                      verified=True),
     "eta_pump": _p(0.60, "-", "Eficiencia de la bomba de alta presión", "High-pressure pump efficiency",
-                   _S_ENG, 0.10),
+                   _S_ENG + " Contraste: Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211 suponen 0.50 para la bomba de pistón que "
+                   "alimenta el reactor HTC y 0.40 para la centrífuga de recirculación (Apéndice A.3, p. 14). El 0.60 "
+                   "del modelo es optimista frente a ese valor.", 0.10),
     "p_margin": _p(1.10, "-", "Margen de presión sobre p_sat", "Pressure margin over p_sat",
                    f"{MODELO} §3", verified=True),
     "p0_bar": _p(1.01325, "bar", "Presión ambiente", "Ambient pressure", "Constante", verified=True),
@@ -245,7 +247,10 @@ PARAMS = {
     "e_press_kWh_tDM": _p(30.0, "kWh/t b.s.", "Electricidad de la prensa de tornillo", "Screw-press electricity",
                           _S_PRESS, status="literature"),
     "blower_kWh_kg": _p(0.02, "kWh/kg aire", "Electricidad del soplante de aire", "Air blower electricity",
-                        _S_ENG, 0.10),
+                        _S_ENG + " Contraste: el soplante del secador de Lucian y Fiori (2017), Energies 10:211, doi:10.3390/en10020211 da un "
+                        "incremento de presión de 0.05 bar con eficiencia de 0.80 (Apéndice A.9, Ec. A6, p. 16), "
+                        "≈ 0.0014 kWh/kg de aire (cálculo propio con ρ = 1.2 kg/m³). El 0.02 del modelo equivale a "
+                        "≈ 0.7 bar y es conservador.", 0.10),
     # --- gasificación, quemador y vapor (MODELO §5) ---
     "ER": _p(0.30, "-", "Razón de equivalencia del gasificador (ER)", "Gasifier equivalence ratio (ER)",
              f"{MODELO} §5", 0.10, verified=True),
@@ -289,11 +294,14 @@ PARAMS = {
     "lambda_burner": _p(1.2, "-", "Razón de aire global (gasificador + quemador)",
                         "Overall air ratio (gasifier + burner)",
                         f"{MODELO} (supuesto de CIRCULA v0.1). Contraste: exceso de aire de 30 % (λ = 1.3) en la caldera "
-                        "de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135. {PENDING}"),
+                        "de Bagheri y Wetterlund (2023), Waste Manag. 170:131-143, doi:10.1016/j.wasman.2023.08.006, Tabla 2, p. 135. " + PENDING),
     "s_capt": _p(0.0, "-", "Captura de azufre en cenizas/ciclón", "Sulfur capture in ash/cyclone",
                  f"{MODELO} §5: sin captura por defecto", verified=True),
     "f_NOx": _p(0.20, "-", "Fracción del N del combustible convertida en NOx", "Fuel-N to NOx fraction",
-                _S_ENG, 0.10),
+                _S_ENG + " Contraste: entre el 1 y el 25 % del N del combustible pasa a NOx en la combustión "
+                "escalonada de cinco biomasas y sus mezclas en una parrilla fija de laboratorio, según la mezcla y "
+                "el exceso de aire (Houshfar et al. (2012), Energies 5:270-290, doi:10.3390/en5020270, resumen). "
+                "El 0.20 queda en el extremo alto de ese rango.", 0.10),
     # Combustión del gas de síntesis: IPCC (2006), Vol. 2, cap. 2, Tabla 2.2 (Energy industries), fila «Other Biogas»
     # (gas de biomasa), kg/TJ en base poder calorífico neto; rango 0.3-3 (CH4) y 0.03-0.3 (N2O). El ±70 % triangular
     # cubre el límite inferior; el superior (×3) queda como sensibilidad (EPA GHG Hub 2024, Table 1, «Other Biomass
