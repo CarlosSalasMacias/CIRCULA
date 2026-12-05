@@ -165,7 +165,13 @@ PARAMS = {
                  f"{MODELO} §5", verified=True),
     # --- HTC: rendimiento y producto (MODELO §3) ---
     "y0": _p(0.85, "kg/kg daf", "Rendimiento orgánico del hidrochar a baja severidad (y₀)",
-             "Hydrochar yield at low severity (y0)", _S_CAL, 0.10),
+             "Hydrochar yield at low severity (y0)",
+             _S_CAL + " Contraste de la curva general (y₀, y∞ y k_y por defecto) en base daf, cálculo propio con el "
+             "ajuste de rendimiento de la Tabla A1 y las cenizas de la Tabla 2 de Guo et al. (2015), J. Anal. Appl. "
+             "Pyrolysis 116:1-9, doi:10.1016/j.jaap.2015.10.015 (tallo de maíz, una etapa a 180-290 °C y 8 h, Tabla 1): a "
+             "logR0 5.05, 5.93, 7.11 y 8.29 Guo da 0.73, 0.56, 0.41 y 0.36 y el modelo 0.52, 0.45, 0.39 y 0.35. La "
+             "curva queda baja a severidad baja y coincide a severidad alta. No se recalibra: es un solo residuo y "
+             "sus 8 h están fuera del dominio de 30-60 min (logR0 5.05 equivale a ≈ 220 °C en 30 min).", 0.10),
     "y_inf": _p(0.30, "kg/kg daf", "Rendimiento orgánico asintótico (y∞; general, salvo que el residuo traiga el suyo)",
                 "Asymptotic hydrochar yield (y_inf; general, unless the feedstock has its own)",
                 _S_CAL, 0.10),
