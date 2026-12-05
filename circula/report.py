@@ -506,7 +506,8 @@ TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was 
                "Carlo analysis.")
 
 
-_CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC|Ministerio de Ambiente y Energía)"
+_CITE = re.compile(r"((?:(?:GAD Municipal|Concejo Metropolitano) de [A-ZÁÉÍÓÚ][\w'’-]+(?: [A-ZÁÉÍÓÚ][\w'’-]+)*|"
+                   r"[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC|Ministerio de Ambiente y Energía)"
                    r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?(?:, | \()(?:19|20)\d\d[a-z]?\)?)")
 
 
@@ -586,6 +587,8 @@ def _table_references(R, tables, known, extra=()):
             titled = frag.startswith(". ")
             frag = frag.strip(" ,.)")
             name = re.sub(r",? \(?((?:19|20)\d\d[a-z]?)\)?$", r" (\1)", c).replace(" y ", " and ")
+            if not re.search(r" et al\.| and | & ", name):     # autor institucional (APA: «Entidad. (año).»)
+                name = re.sub(r" \((\d{4}[a-z]?)\)$", r". (\1)", name)
             ok = titled or bool(re.search(r"doi|\d+[:(]\d|\d+, \d+[–-]\d+|\d+, \d{4,}", frag)) or (
                 len(frag) >= 6 and frag[:1].isupper())
             if key not in best:
