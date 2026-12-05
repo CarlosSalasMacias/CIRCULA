@@ -203,7 +203,7 @@ REFERENCES = [
 
 
 # Tabla S2: ecuaciones del modelo y su origen. «Published»: se usa como la publica la fuente; «Adapted»: forma
-# publicada con cambios de CIRCULA; «CIRCULA»: forma funcional propia (se nombra la literatura en que se basa o con
+# publicada con cambios propios; «This study»: forma funcional propia (se nombra la literatura en que se basa o con
 # la que se contrastó); «Balance»: balance de masa o energía, estequiometría o definición, sin fuente.
 EQUATIONS = [
     ("Feedstock", "HHV = 0.3491 C + 1.1783 H + 0.1005 S − 0.1034 O − 0.0151 N − 0.0211 A",
@@ -214,34 +214,34 @@ EQUATIONS = [
     ("HTC", "Y_daf = y∞ + (y₀ − y∞) · exp[−k_y (log R₀ − 3)]",
      "Single-pass organic hydrochar yield (dry, ash-free basis) as a function of severity; water recirculation "
      "acts only through the re-absorption term r · k_acc (an optional + b_r · r term is off by default)",
-     "CIRCULA", "Functional form of CIRCULA; its slope with log R₀ (8–10 points per unit) agrees with the regression "
+     "This study", "Functional form proposed in this study; its slope with log R₀ (8–10 points per unit) agrees with the regression "
      "of Vallejo et al. (2020; 9.24), while its level is about 12 points lower. Coefficients are indicative, except "
      "y∞ of cocoa pod husk (0.57), fitted to Landázuri et al. (2023) and Susanti et al. (2022)"),
     ("HTC", "g = g₀ + g₁ (log R₀ − 3)", "HTC gas yield (CO₂, kg/kg daf)",
-     "CIRCULA", "Functional form of CIRCULA; coefficients are indicative"),
+     "This study", "Functional form proposed in this study; coefficients are indicative"),
     ("HTC", "L = 1 − Y_daf − g", "Dissolved organics (kg/kg daf)", "Balance", "Mass balance"),
     ("HTC", "ED = 1 + d₁ (1 − Y_daf)^d₂;  HHV_char = ED · HHV_daf;  EY = Y_daf · ED",
      "Energy densification, hydrochar heating value and energy yield",
-     "CIRCULA", "Functional form of CIRCULA; d₁ calibrated with the energy densification measured by Urbanowska "
+     "This study", "Functional form proposed in this study; d₁ calibrated with the energy densification measured by Urbanowska "
      "et al. (2020) and Mendecka et al. (2020), with leave-one-study-out cross-validation"),
     ("HTC", "C_char = min(C_max, C_daf · ED);  H_char = f_H · H_daf;  N and S retained = n_ret, s_ret",
      "Elemental partition into the hydrochar; the rest of each element goes to the liquid, by difference",
-     "CIRCULA", "Assumption of CIRCULA; retention factors are indicative"),
+     "This study", "Assumption of this study; retention factors are indicative"),
     ("HTC", "COD = 32 (x_C/12 + x_H/4 − x_O/32 − 3 x_N/56) + 1.5 x_S",
      "Theoretical COD of the dissolved organics (kg O₂/kg; N as NH₃, S as SO₄²⁻)", "Balance", "Oxidation stoichiometry"),
     ("HTC", "E_feed + ΔH_r = E_char + E_liq", "Energy of the dissolved organics, by difference", "Balance",
      "Energy balance; its implicit HHV is checked against Channiwala and Parikh (2002)"),
     ("HTC", "p = f_p · p_sat(T)", "Reactor pressure", "Adapted",
-     "p_sat from the IAPWS formulation (Wagner and Pruß, 2002); the 10 % margin f_p is an assumption of CIRCULA"),
+     "p_sat from the IAPWS formulation (Wagner and Pruß, 2002); the 10 % margin f_p is an assumption of this study"),
     ("Heat", "Q_s = (m_w cp_w + m_ds cp_b)(T − T₀)", "Sensible heat of the slurry", "Balance", "Energy balance"),
     ("Heat", "NTU = ε/(1 − ε);  A_HX = NTU · C_min/U;  (1 − ε)(T − T₀) ≥ ΔT_min",
      "Balanced counter-current feed/product heat exchanger and minimum approach", "Balance",
      "Effectiveness–NTU relation for balanced counter-flow exchangers"),
     ("Heat", "Q_loss = f_loss · Q_s · (t/30);  Q_htc = (1 − ε) Q_s + Q_loss",
-     "Reactor heat losses and net HTC heat", "CIRCULA", "Assumption of CIRCULA; f_loss is an indicative engineering value"),
+     "Reactor heat losses and net HTC heat", "This study", "Assumption of this study; f_loss is an indicative engineering value"),
     ("Heat", "M_f = m_lo + (m_hi − m_lo) · exp[−k_f (log R₀ − 3)]",
-     "Moisture of the filter cake as a function of severity", "CIRCULA",
-     "Functional form of CIRCULA, based qualitatively on the better dewaterability of hydrochar at higher severity "
+     "Moisture of the filter cake as a function of severity", "This study",
+     "Functional form proposed in this study, based qualitatively on the better dewaterability of hydrochar at higher severity "
      "(Funke and Ziegler, 2010); coefficients are indicative"),
     ("Heat", "Q_dry = m_evap · h_fg/η_dry;  W_p = (m_slurry/ρ)(p − p₀)/η_p", "Drying heat and high-pressure pump work",
      "Balance", "Energy balance"),
@@ -249,8 +249,8 @@ EQUATIONS = [
      "Stoichiometric air (kg/kg hydrochar; mass fractions); gasifier air = ER · A_st", "Balance",
      "Combustion stoichiometry"),
     ("Gasification", "CGE = CGE₀ + c_ED (ED − 1), bounded to [CGE_min, CGE_max];  E_syn = CGE · E_char",
-     "Cold-gas efficiency as a function of hydrochar quality", "CIRCULA",
-     "Functional form of CIRCULA; CGE₀ and the ceiling from air gasification in autothermal gasifiers (Cerone et "
+     "Cold-gas efficiency as a function of hydrochar quality", "This study",
+     "Functional form proposed in this study; CGE₀ and the ceiling from air gasification in autothermal gasifiers (Cerone et "
      "al., 2016; Cerone and Zimbardi, 2018; Carmo-Calado et al., 2023); c_ED = 0 by default, since no carbonized "
      "solid beats its raw biomass with air (Gunarathne et al., 2014; Umeda et al., 2019; Kulkarni et al., 2016); "
      "positive slopes only with "
@@ -260,11 +260,11 @@ EQUATIONS = [
      "Combustion emissions of SO₂ and NOx (as NO₂)", "Balance", "Stoichiometry; f_NOx is an indicative engineering value"),
     ("Gasification", "CH₄, N₂O = EF · E_syn;  PM2.5, CO = EF · E_char", "Other combustion emissions", "Published",
      "Emission factors from IPCC (2006) for CH₄ and N₂O and from U.S. EPA (2003, AP-42 §1.6) for PM2.5 and CO"),
-    ("Effluent", "DOC = L · m_daf · (1 − r · k_acc)", "Organic load of the purge with water recirculation", "CIRCULA",
-     "Assumption of CIRCULA; k_acc is indicative"),
+    ("Effluent", "DOC = L · m_daf · (1 − r · k_acc)", "Organic load of the purge with water recirculation", "This study",
+     "Assumption of this study; k_acc is indicative"),
     ("Effluent", "f(η) = ln[1/(1 − η)] / ln[1/(1 − η_ref)]",
      "Electricity, reagents and plant size of effluent treatment relative to the reference efficiency η_ref",
-     "CIRCULA", "Functional form of CIRCULA; reference electricity contrasted with the reverse osmosis of Lombardi et al. "
+     "This study", "Functional form proposed in this study; reference electricity contrasted with the reverse osmosis of Lombardi et al. "
      "(2023) as a lower bound"),
     ("LCA", "I_k = Σ_j m_j · CF_j,k", "Impact in category k from emissions m_j", "Published",
      "TRACI 2.1/2.2 characterization factors (Bare, 2012; U.S. Environmental Protection Agency, 2022)"),
@@ -274,7 +274,7 @@ EQUATIONS = [
     ("LCA", "t·km = m · τ · d", "Transport activity (one way, with tortuosity τ)", "Adapted",
      "τ from Golecha and Gan (2016, Table 2), kept constant"),
     ("LCCA", "c_tr = FC + β · τ · d · k_rt", "Feedstock transport cost (USD/t)", "Adapted",
-     "Golecha and Gan (2016, Table 2 and Eq. 23); CIRCULA adds the fixed cost FC, a constant τ and the round-trip "
+     "Golecha and Gan (2016, Table 2 and Eq. 23); this study adds the fixed cost FC, a constant τ and the round-trip "
      "factor k_rt"),
     ("LCCA", "C = C_ref (S/S_ref)ⁿ", "Equipment capital cost by scaling", "Published", "Peters and Timmerhaus (1991)"),
     ("LCCA", "CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1]", "Capital recovery factor", "Published", "Peters and Timmerhaus (1991)"),
@@ -285,7 +285,7 @@ EQUATIONS = [
 ]
 
 EQUATIONS_NOTE = ("Origin: Published, used as given in the source; Adapted, published form with the changes stated; "
-                  "CIRCULA, functional form proposed by the authors in the CIRCULA software, with the literature it is "
+                  "This study, functional form proposed by the authors, with the literature it is "
                   "based on or contrasted with; Balance, mass or energy balance, stoichiometry or definition. "
                   "Parameter values and their sources are in Table S1.")
 
@@ -353,7 +353,7 @@ def _src(R, key, default):
     mod = " (case value; may have been modified)" if R["validation"]["modified"] else ""
     if pv["origin"] == "article":
         return f"{short}, {pv['source']}{mod}"
-    return f"CIRCULA assumption (not reported by {short}){mod}"
+    return f"Assumption of this study (not reported by {short}){mod}"
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -404,11 +404,50 @@ def _clean_src(text):
 
 
 _DOC_PATH = re.compile(
-    r"(?:docs/[\w/.\-]+\.(?:md|csv)(?:\s+y\s+[\w.\-]+\.md)?|\b[A-Z_]+\.md|circula/[\w.]+\.py)(?:\s*§\s*\d+(?:\.\d+)*(?:bis)?)?")
+    r"(?:docs/[\w/.\-]+\.(?:md|csv)(?:\s+y\s+[\w.\-]+\.md)?|\b[A-Z_]+\.md|\b\d{2}_[\w\-]+\.md|circula/[\w.]+\.py)(?:\s*§\s*\d+(?:\.\d+)*(?:bis)?)?")
+
+
+# El manuscrito describe el modelo, no la herramienta: el nombre del software solo aparece en Métodos (una vez), en
+# «Disponibilidad de datos y código», en la declaración de herramientas y en la nota del borrador. Las fuentes del
+# catálogo, que también lee la aplicación, nombran a CIRCULA; aquí se reescriben al generar el documento.
+_NEUTRAL = [
+    (r"Forma funcional supuesta por CIRCULA", "Forma funcional supuesta en este estudio"),
+    (r"\(supuesto de CIRCULA v0\.1\)", "(supuesto de este estudio)"),
+    (r"\(CIRCULA v0\.1 assumption\)", "(assumption of this study)"),
+    (r"criterio de CIRCULA", "criterio del modelo"), (r"CIRCULA criterion", "model criterion"),
+    (r"generic CIRCULA (collection radius|procurement cost)", r"generic \1 of the model"),
+    (r"(radio|costo) de acopio genérico de CIRCULA", r"\1 de acopio genérico del modelo"),
+    (r"(?:(?<=[.:] )|^)El valor de CIRCULA", "El valor de este estudio"),
+    (r"(?:(?<=[.:] )|^)CIRCULA (\w)", lambda m: "El modelo " + m.group(1)),
+    (r"(?:valor|escala y presión|caso del cacao) de CIRCULA",
+     lambda m: m.group(0).replace(" de CIRCULA", " de este estudio")),
+    (r"instalados en CIRCULA", "instalados en este estudio"),
+    (r"\bde CIRCULA\b", "del modelo"), (r"\ben CIRCULA\b", "en el modelo"),
+    (r"\b(?:of|by) CIRCULA\b", lambda m: m.group(0).split()[0] + " the model"),
+    (r"\bCIRCULA\b", "el modelo"),
+]
+_NEUTRAL = [(re.compile(a), b) for a, b in _NEUTRAL]
+_KEEP_NAME = re.compile(r"CIRCULA v\d+\.\d+\.\d+|github\.com/\S*CIRCULA|CIRCULA_material|CIRCULA \(v")
+
+
+def _neutral(text):
+    """Quita el nombre del software del texto del manuscrito (ver _NEUTRAL), salvo donde se cita la versión."""
+    if "CIRCULA" not in text:
+        return text
+    out, last = [], 0
+    for m in list(_KEEP_NAME.finditer(text)) + [None]:
+        piece = text[last:m.start() if m else len(text)]
+        for rx, rp in _NEUTRAL:
+            piece = rx.sub(rp, piece)
+        out.append(piece)
+        if m:
+            out.append(m.group(0))
+            last = m.end()
+    return "".join(out)
 
 
 def _scrub_doc(doc):
-    """Aplica _no_paths a todo el texto del documento (párrafos y celdas), run a run."""
+    """Aplica _no_paths y _neutral a todo el texto del documento (párrafos y celdas), run a run."""
     def paras(container):
         for para in container.paragraphs:
             yield para
@@ -420,14 +459,17 @@ def _scrub_doc(doc):
         for run in para.runs:
             if _DOC_PATH.search(run.text):
                 run.text = _no_paths(run.text)
+            if "CIRCULA" in run.text:
+                run.text = _neutral(run.text)
 
 
 def _no_paths(text):
     """Sustituye las rutas de la documentación interna del repositorio (docs/...) por una referencia legible: el
     manuscrito no debe remitir a archivos del repositorio, sino a la documentación del software publicada con él."""
     t = _DOC_PATH.sub(SOFTWARE_DOC, str(text))
-    return re.sub(re.escape(SOFTWARE_DOC) + r"(?:\s*[,;]\s*" + re.escape(SOFTWARE_DOC) + r")+", SOFTWARE_DOC, t)
-SOFTWARE_DOC = "CIRCULA documentation"
+    return re.sub(re.escape(SOFTWARE_DOC) + r"(?:(?:\s*[,;]\s*|\s+y\s+)" + re.escape(SOFTWARE_DOC) + r")+",
+                  SOFTWARE_DOC, t)
+SOFTWARE_DOC = "model documentation"
 TABLE_S1_MC_NOTE = ("Monte Carlo range: minimum – maximum of the triangular distribution sampled for the parameter "
                     "(mode = tabulated value; half-width = ± fraction of the value given in brackets); «fixed»: the "
                     "parameter is not varied. ρ: Spearman rank correlation between the sampled parameter and each "
@@ -453,10 +495,10 @@ def _mc_cols(R, k):
 
 TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was checked against the cited primary "
                "publication; «Calibrated with published data» means it was fitted to published measurements; "
-               "«Calculated from published data» means it was computed by CIRCULA from published inventories and "
+               "«Calculated from published data» means it was computed in this study from published inventories and "
                "official statistics with a documented, reproducible method, but no primary source reports the value "
                "itself; «Model setting or convention» means a modelling choice, reference state or conservative default "
-               "of CIRCULA (e.g. reference temperature, conversion efficiency of electric heating) that does not "
+               "of the model (e.g. reference temperature, conversion efficiency of electric heating) that does not "
                "come from a measurement; "
                "«Literature, secondary source» means it comes from a review or compilation; «Indicative (assumption)» "
                "means an engineering or literature value that has not yet been cross-checked against a primary "
@@ -559,7 +601,7 @@ def _table_references(R, tables, known, extra=()):
 def _short_src(text):
     """Fuente abreviada para la Tabla 2: las citas autor-año que contiene, o el texto recortado."""
     t = str(text)
-    if t.startswith(USER) or t.startswith("CIRCULA assumption") or (len(t) <= 70 and "doi" not in t.lower()):
+    if t.startswith(USER) or t.startswith("Assumption of this study") or (len(t) <= 70 and "doi" not in t.lower()):
         return t
     cites = []
     for m in _CITE.finditer(t):
@@ -578,7 +620,7 @@ def _short_src(text):
     if t.startswith(("Precio indicativo", "Indicative price")):
         return "Generic indicative value"
     if "MODELO.md" in t:
-        return "CIRCULA model documentation"
+        return "Model documentation"
     return t if len(t) <= 60 else t[:57].rsplit(" ", 1)[0] + "…"
 
 
@@ -906,7 +948,7 @@ def make_tables(R):
         T["table5_validation"] = {
             "title": f"Table S3. Comparison with published results ({val['short']}); magnitudes per hour of operation or "
                      f"per the basis stated for each metric; hierarchy metrics compare shares or stage order.{mod}",
-            "columns": ["Metric", "CIRCULA", "Published", "Unit", "Ratio (CIRCULA/published)", "Comparison",
+            "columns": ["Metric", "This study", "Published", "Unit", "Ratio (model/published)", "Comparison",
                         "Verdict", "Like-for-like", "Page"], "rows": rows}
     for t in T.values():       # las marcas internas de trabajo del catálogo no van al manuscrito
         t["rows"] = [[_clean_src(c) if isinstance(c, str) else c for c in row] for row in t["rows"]]
@@ -946,7 +988,7 @@ def _provenance_section(R):
                   "de esta corrida y la procedencia describe el caso original. ")
     return ("2.12 Procedencia de los parámetros del caso de validación", [
         intro + "Parámetros reportados por el artículo: " + "; ".join(art) + ".",
-        "Supuestos de CIRCULA, que el artículo no reporta: " + " ".join(ass)])
+        "Supuestos del modelo, que el artículo no reporta: " + " ".join(ass)])
 
 
 def _hhv_origin_es(R):
@@ -961,11 +1003,11 @@ def _validation_pointer(R):
     val = R.get("validation")
     if not val:
         return ""
-    txt = (f" Los resultados de CIRCULA con los datos de {val['short']} se comparan con los publicados en ese "
+    txt = (f" Los resultados del modelo con los datos de {val['short']} se comparan con los publicados en ese "
            f"estudio en la Tabla S3 del material suplementario.")
     if R["cfg"].get("case_id") == "leiva2025":
         txt += (" Ese estudio obtiene sus balances con Aspen HYSYS, p. 4, no publica las ecuaciones y no incluye "
-                "CAPEX ni incertidumbre; CIRCULA emplea correlaciones abiertas y no lineales con cada coeficiente "
+                "CAPEX ni incertidumbre; el modelo emplea correlaciones abiertas y no lineales con cada coeficiente "
                 "trazable.")
     return txt
 
@@ -1181,6 +1223,9 @@ def _methods(R):
     sec = []
     cs = not R["cfg"].get("case_id") and any(r[4] for r in assumption_rows(R))  # los supuestos dan caudal, horas y distancia
     sec.append(("2.1 Unidad funcional y límites del sistema", [
+        f"Los modelos de proceso, de inventario y de costo descritos en esta sección, la optimización multiobjetivo y "
+        f"el análisis de incertidumbre se implementaron en CIRCULA v{R['version']}, una herramienta de código abierto "
+        f"(véase Disponibilidad de datos y código); las ecuaciones y su origen están en la Tabla S2. "
         f"La unidad funcional es {fu_es} y todos los resultados, que incluyen el costo del ciclo de vida, los impactos y los objetivos, se "
         f"expresan por esa unidad (ISO 14040:2006; ISO 14044:2006). El sistema se analiza de la cuna a la puerta de "
         f"la planta e incluye: el transporte del residuo"
@@ -1195,7 +1240,7 @@ def _methods(R):
         f"calentamiento global. Quedan fuera la construcción de la planta y los "
         f"reactivos del tratamiento de efluentes, de los que solo se considera el costo. Las ecuaciones del modelo se "
         f"resumen en la Tabla S2 del material suplementario, que indica para cada una si procede de la literatura, si "
-        f"es una adaptación o si es una forma funcional propia de CIRCULA y, en ese caso, en qué literatura se basa."]
+        f"es una adaptación o si es una forma funcional propia de este estudio y, en ese caso, en qué literatura se basa."]
         + ([] if R["cfg"].get("case_id") else [_case_study_text(R)])))
     sec.append(("2.2 Caracterización del residuo", [
         f"El residuo es «{fs['name']}»; sus propiedades (Table 1) proceden de {_and_list(_short_src(_clean_src(fs['source'])).split('; '))}, "
@@ -1216,7 +1261,7 @@ def _methods(R):
         f"g = g₀ + g₁ (log R₀ − 3), con g₀ = {n(p['g0'])} y g₁ = {n(p['g1'])} kg/kg daf; los orgánicos disueltos son "
         f"L = 1 − Y_daf − g. La densificación energética es ED = 1 + d₁ (1 − Y_daf)^d₂ (d₁ = {n(p['d1'])}, "
         f"d₂ = {n(p['d2'])}); d₁ se calibró con los datos de densificación energética de Urbanowska et al. (2020) y "
-        f"Mendecka et al. (2020) mediante validación cruzada (descrita en la documentación de CIRCULA); el rendimiento energético es EY = Y_daf · ED. Las "
+        f"Mendecka et al. (2020) mediante validación cruzada (descrita en la documentación del modelo); el rendimiento energético es EY = Y_daf · ED. Las "
         f"retenciones en el hidrochar son fracciones del elemento alimentado (C_char = min({n(p['C_char_max'])}, "
         f"C_daf·ED); H_char = {n(p['H_char_factor'])}·H_daf; N retenido = {n(p['n_ret'])}; S retenido = "
         f"{n(p['s_ret'])}); el gas HTC es CO₂ y el resto de cada elemento va a los orgánicos disueltos, cuya "
@@ -1237,7 +1282,7 @@ def _methods(R):
         f"kW/m²·K) y la aproximación mínima de {n(p['dT_min'])} K impone (1 − ε)(T − T₀) ≥ ΔT_min. Las pérdidas del "
         f"reactor son f_loss · Q_s · (t/30), con f_loss = {n(p['f_loss'])}. El hidrochar se filtra hasta "
         f"una humedad que depende de la severidad, M_f = m_lo + (m_hi − m_lo)·exp[−k_f (log R₀ − 3)] "
-        f"(m_hi = {n(p['cake_m_hi'])}, m_lo = {n(p['cake_m_lo'])}, k_f = {n(p['cake_k_f'])}). Esta forma funcional es supuesta por CIRCULA y está motivada cualitativamente por Funke y Ziegler (2010). "
+        f"(m_hi = {n(p['cake_m_hi'])}, m_lo = {n(p['cake_m_lo'])}, k_f = {n(p['cake_k_f'])}). Esta forma funcional es supuesta en este estudio y está motivada cualitativamente por Funke y Ziegler (2010). "
         f"El hidrochar se seca hasta {n(100 * p['dried_moisture'])} % con una "
         f"eficiencia de {n(p['eta_dry'])} y {n(p['latent_MJ_kg'])} MJ/kg evaporado. La bomba de alta presión consume "
         f"W_p = (m_suspensión/ρ)(p − p₀)/η_p (η_p = {n(p['eta_pump'])}); los equipos auxiliares, "
@@ -1840,14 +1885,14 @@ def _validation_text(R, val):
     tol = f"{val['tolerance']:g}"
     ver = ("Las cifras publicadas se contrastaron con el PDF del artículo." if val["verified"]
            else "Las cifras publicadas NO se han contrastado aún con el PDF del artículo (verified = false).")
-    par = [f"Se comparan {len(rows)} resultados de CIRCULA con los publicados por {val['short']} en la Tabla S3, con la base "
+    par = [f"Se comparan {len(rows)} resultados del modelo con los publicados por {val['short']} en la Tabla S3, con la base "
            f"indicada en cada métrica, que puede ser por hora de operación, intensiva o por kg de residuo, y con los parámetros del "
            f"caso cargados en la configuración. {ver}"]
     if val["modified"]:
-        par.append(val["message"] + " Las razones CIRCULA/publicado de la Tabla S3 se informan como referencia y no "
+        par.append(val["message"] + " Las razones modelo/publicado de la Tabla S3 se informan como referencia y no "
                    "llevan veredicto.")
     else:
-        par.append(f"El criterio es que la razón CIRCULA/publicado esté entre 1/{tol} y {tol} en las métricas de magnitud y que, en "
+        par.append(f"El criterio es que la razón modelo/publicado esté entre 1/{tol} y {tol} en las métricas de magnitud y que, en "
                    f"las métricas de jerarquía, se cumpla el umbral de participación o el orden de etapas. {val['message']}")
         det = [r for r in rows if r.get("detail")]
         if det:
@@ -1856,7 +1901,7 @@ def _validation_text(R, val):
     out = [r for r in rows if r["within"] is False and r["ratio"] is not None]
     if out and not val["modified"]:
         par.append("Fuera del factor: " + "; ".join(
-            f"{r['label']}: CIRCULA {n(r['circula'])} frente a {n(r['published'])} {r['unit']}, razón "
+            f"{r['label']}: modelo {n(r['circula'])} frente a {n(r['published'])} {r['unit']}, razón "
             f"{n(r['ratio'], 3)}" for r in out) + ".")
     inn = [r for r in rows if r["within"] is True and r["ratio"] is not None]
     if inn:
@@ -1866,14 +1911,14 @@ def _validation_text(R, val):
     if nl:
         par.append("Comparabilidad de las métricas señaladas: " + " ".join(
             f"{r['label']}: {r['equivalence']}" for r in nl))
-    par.append("Diferencias de alcance entre el estudio publicado y CIRCULA: " + " ".join(
+    par.append("Diferencias de alcance entre el estudio publicado y este modelo: " + " ".join(
         f"({i}) {t}" for i, t in enumerate(case["scope_notes"], 1)))
     par.append("Coincidir en una métrica no implica coincidir en sus contribuyentes: la comparación valida el orden "
-               "de magnitud y la coherencia de los supuestos cargados, no los coeficientes internos de CIRCULA, que "
+               "de magnitud y la coherencia de los supuestos cargados, no los coeficientes internos del modelo, que "
                "no se ajustan al artículo del caso. La única calibración es la de d₁ y la especiación del efluente con "
-               "Urbanowska et al. (2020) y Mendecka et al. (2020), descrita en la documentación de CIRCULA: las métricas de "
+               "Urbanowska et al. (2020) y Mendecka et al. (2020), descrita en la documentación del modelo: las métricas de "
                "densificación y de DQO del caso urbanowska2020 no son por tanto una validación independiente. "
-               "La validación cruzada está en la documentación de CIRCULA.")
+               "La validación cruzada está en la documentación del modelo.")
     return par
 
 
@@ -1927,7 +1972,7 @@ def _intro_guide(R):
            f"la escoria; indique cómo lo trata la literatura." if ash is not None and ash >= 10 else "")
     case = _case(R)
     nicho = (f"Por ejemplo, {case['short']} es el estudio de referencia de esta corrida; señale qué le falta, como "
-             f"las ecuaciones de balance, el CAPEX o el análisis de incertidumbre, y qué aporta CIRCULA. "
+             f"las ecuaciones de balance, el CAPEX o el análisis de incertidumbre, y qué aporta este estudio. "
              if case else "")
     return [
         ("Movimiento 1. Establecer el territorio", [
@@ -2323,12 +2368,13 @@ def _table_borders(table):
 
 # Marcas que se resaltan en amarillo en el borrador (supuestos y datos pendientes de verificar)
 _MARK = re.compile(r"\b(PENDIENTE(?:: [^.;()]*[^.;() ])?|[Pp]endientes?\b|SUPUEST[OA]S?\b|[Ss]upuest[oa]s?\b|sin verificar|"
-                   r"por completar|NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|Indicative \(assumption\)|CIRCULA assumption)")
+                   r"por completar|NO se han contrastado|[Nn]o verificad[oa]s?\b|[Pp]ending verification|Indicative \(assumption\)|Assumption of this study)")
 
 
 def _runs(par, text, size=None, bold=False, italic=False, markup=True):
     """Escribe texto en un párrafo: *cursiva* estilo markdown (si markup) y marcas de _MARK en amarillo."""
     from docx.enum.text import WD_COLOR_INDEX
+    text = _neutral(str(text))
     parts = text.split("*") if markup else [text]
     for i, part in enumerate(parts):
         for k, piece in enumerate(_MARK.split(part)):
