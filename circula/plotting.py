@@ -69,7 +69,7 @@ def fig_pareto(F, idx, mc, obj2, fu):
         lo, hi = mc[obj2]["p2_5"], mc[obj2]["p97_5"]
         ax.vlines(x0, lo, hi, color=_VIR(0.55), lw=1.2, zorder=3)
         ax.hlines([lo, hi], x0 - cap_x, x0 + cap_x, color=_VIR(0.55), lw=1.2, zorder=3)
-        ax.plot([], [], color=_VIR(0.55), lw=1.2, label="95% uncertainty interval (MC)")
+        ax.plot([], [], color=_VIR(0.55), lw=1.2, label="95% parametric uncertainty interval (MC)")
         ax.scatter([x0], [y0], s=46, marker="*", color=_VIR(0.9), edgecolor="black", linewidth=0.5, zorder=4,
                    label="TOPSIS compromise")
         ax.set_xlabel(_short(obj_label("LCC", fu), 45))
