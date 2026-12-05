@@ -810,7 +810,10 @@ _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Coinciden el BID (Armendáriz, Andrián, Contreras y Hirs, 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
     "y el perfil del proyecto público PROFECPIAM (sept-2024, Tabla 51: tasa de descuento 12,00 %). La Guía "
     "metodológica y la Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022) exigen VAN "
-    "y TIR, pero no fijan la tasa")}
+    "y TIR, pero no fijan la tasa. Contraste: las tasas activas efectivas referenciales del crédito productivo del "
+    "BCE en diciembre de 2026 son 6.94 % (corporativo), 9.18 % (empresarial) y 8.52 % (PYMES), con máximas de 7.57, "
+    "9.78 y 9.23 % (Banco Central del Ecuador, Tasas de interés, diciembre de 2026). Son costo de deuda, no tasa de "
+    "descuento, y quedan por debajo del 12 %")}
 
 _EC_LAB = {"value": 7874.72, "verified": True, "source": (
     "Costo mínimo legal por trabajador privado en 2026 (salario básico unificado, SBU = 482 USD/mes; Acuerdo "
