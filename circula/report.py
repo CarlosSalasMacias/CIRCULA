@@ -1365,8 +1365,8 @@ def _methods(R):
         f"CRF = i(1 + i)ⁿ/[(1 + i)ⁿ − 1] (i = {n(100 * p['discount_rate'])} %{_rate_cite(R)}, n = {n(p['lifetime_y'])} años). El "
         f"CAPEX de cinco equipos, que son reactor HTC, intercambiador, gasificador y caldera, filtro y secador y planta de "
         f"efluentes, sigue la regla de escala C = C_ref (S/S_ref)^{n(p['capex_exp'])} con un factor de instalación "
-        f"de {n(p['install_factor'])}, el factor de Lang de las plantas de procesamiento de sólidos (Towler y Sinnott, 2022). "
-        f"Los costos de referencia de los equipos son indicativos."]))
+        f"de {n(p['install_factor'])}, el factor de Lang de las plantas de procesamiento de sólidos (Towler y Sinnott, 2022)"
+        + _lang_txt(R) + f" Los costos de referencia de los equipos son indicativos." + _labor_txt(R)]))
     sec.append(("2.9 Optimización multiobjetivo y selección del compromiso", [
         f"Las seis variables de decisión son la temperatura ({nv(b['T_htc_C'][0])}–{nv(b['T_htc_C'][1])} °C), el tiempo "
         f"({nv(b['t_htc_min'][0])}–{nv(b['t_htc_min'][1])} min), la razón agua/biomasa seca "
@@ -1702,7 +1702,7 @@ def _results(R):
                 t += (f"; la diferencia cambia de signo {len(mo['crossings'][k])} veces, en "
                       + ", ".join(n(x["moisture_pct"], 3) for x in mo["crossings"][k]) + " %")
             return t
-        cr_txt = "; ".join(cr_(k) for k in rt["keys"])
+        cr_txt = "; ".join(cr_(k) for k in rt["keys"]) + _ecotox_grid_txt(R, mo, rt["keys"])
         ss = mo.get("direct_ext_heat_from_pct")
         ss_txt = (f" Por encima de {n(ss, 3)} % de humedad, el gas de síntesis de la ruta directa deja de cubrir el calor "
                   "de secado y hace falta calor externo; por eso los cruces del LCC y del GWP quedan cerca de esa humedad "
@@ -1736,7 +1736,8 @@ def _results(R):
                       + (" La comparación cambia de signo en " + ", ".join(nm(k) for k in flip)
                          + (": la preferencia por una ruta en esos indicadores" if len(flip) > 1 else
                             ": la preferencia por una ruta en ese indicador") + " depende de la fuente de calor externo."
-                         if flip else " Ningún indicador cambia de signo con la fuente de calor externo."))
+                         if flip else " Ningún indicador cambia de signo con la fuente de calor externo.")
+                      + _ng_price_txt(R, ha))
         st = rt["streams"]
         sec.append(("3.8 HTC + gasificación frente a gasificación directa", [
             f"Con la humedad del caso ({_nv(rt['case_moisture_pct'])} %), " + "; ".join(cmp_(k) for k in rt["keys"])
@@ -2185,6 +2186,53 @@ def _rate_cite(R):
     src, _ = catalog.param_origin("discount_rate", R["p"]["discount_rate"], R["cfg"].get("location"))
     m = re.match(r"([A-ZÁÉÍÓÚ][^()]*?) \((\d{4})\)", str(src))
     return f", tasa usada en la evaluación de proyectos públicos según {m.group(1)} ({m.group(2)})" if m else ""
+
+
+def _lang_txt(R):
+    """Frase de 2.8: el factor de Lang de sólidos es una cota inferior para una planta con suspensión acuosa."""
+    p = R["p"]
+    if abs(float(p["install_factor"]) - 3.1) > 1e-9:
+        return "."
+    pm = (R["mc"].get("pm") or {}).get("install_factor") if "install_factor" in R["mc"]["unc_names"] else None
+    return (". Como el HTC procesa una suspensión acuosa, el factor de las plantas mixtas de sólidos y fluidos (3.63 en "
+            "la misma fuente) sería igual de defendible, de modo que 3.1 es una cota inferior del CAPEX"
+            + (f"; el Monte Carlo lo varía ±{_amp(pm)} %." if pm else "."))
+
+
+def _labor_txt(R):
+    """Frase de 2.8 sobre el personal cuando se usa el número de trabajadores por defecto."""
+    p = R["p"]
+    w = float(p["labor_workers"])
+    if abs(w - float(catalog.PARAMS["labor_workers"]["value"])) > 1e-9:
+        return ""
+    wet = float(model.feed_rates(p)[1])
+    return (f" La mano de obra es de {w:g} trabajadores equivalentes a tiempo completo, uno por turno, como en Lucian y "
+            f"Fiori (2017) para una planta de 2 500 kg/h tal como se recibe"
+            + (f"; con {_nv(round(wet))} kg/h es un mínimo, y una plantilla mayor subiría el LCC." if wet > 2500 else "."))
+
+
+def _ecotox_grid_txt(R, mo, keys):
+    """Aviso de 3.8: el cruce de humedad del ECOTOX depende del factor de ecotoxicidad de la red si es indicativo."""
+    if "ECOTOX" not in keys or mo["crossover_pct"].get("ECOTOX") is None:
+        return ""
+    gid = R["grid"].get("id")
+    known = catalog.GRID_VERIFIED_PROPS.get(gid, []) + catalog.GRID_CALCULATED_PROPS.get(gid, [])
+    if "ECOTOX_CTUe_kWh" in known:
+        return ""
+    return (". El cruce del ECOTOX depende del factor de ecotoxicidad de la electricidad de la red, que es "
+            "indicativo, por lo que su posición es orientativa")
+
+
+def _ng_price_txt(R, ha):
+    """Aviso de 3.8: con el precio del gas natural en terminal (sin transporte), la ventaja del gas es optimista."""
+    if ha.get("source") != "natural_gas":
+        return ""
+    lp = ((catalog.LOCATIONS.get(R["cfg"].get("location")) or {}).get("prices") or {}).get("natural_gas_USD_MJ")
+    if not lp or "terminal" not in lp["source"] or abs(float(R["p"]["natural_gas_USD_MJ"]) - float(lp["value"])) > 1e-12:
+        return ""
+    return (f" El precio del gas natural ({n(lp['value'], 3)} USD/MJ) es de venta en terminal y no incluye transporte "
+            f"ni distribución hasta la planta, de modo que el LCC con gas natural es optimista para la ruta que más "
+            f"calor externo usa.")
 
 
 def _concl_routes_hint(R):
