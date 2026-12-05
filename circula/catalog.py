@@ -487,9 +487,7 @@ _COCOA_SRC = {**{k: _COCOA_VILLASANA for k in ("VM_pct", "FC_pct", "ash_pct", "C
               "moisture_pct": ("Díaz Molina et al. (2024), AIMS Energy 12(5):984-1009, doi:10.3934/energy.2024046, "
                                "Tabla 6 (residuo fresco, 83.20 ± 0.77 %; muestras de Tabasco, México: no se halló una medida de Ecuador)"),
               "bulk_density_kg_m3": ("Estrada-Botello et al. (2024), Bioagro 36(2):211-222, doi:10.51372/bioagro362.9, "
-                                     "Cuadro 3 (cáscara molida y secada al aire, Tabasco, México; no se halló una medida de Ecuador); Jekayinfa y Enweremadu (2026), "
-                                     "Biofuels 17(2):286-306, doi:10.1080/17597269.2025.2524905, Tabla 1 (260 kg/m3, "
-                                     "cáscara cruda molida)")}
+                                     "Cuadro 3 (cáscara molida y secada al aire, Tabasco, México; no se halló una medida de Ecuador)")}
 
 
 def _fs(name, name_en, moisture, vm, fc, ash, c, h, o, n, s, rho, source=_FS_SRC, hhv=None, verified_props=None,

@@ -11,6 +11,7 @@ Figure 6: HTC + gasificación frente a gasificación directa según la humedad d
 from __future__ import annotations
 
 import io
+import re
 import textwrap
 
 import matplotlib
@@ -112,6 +113,7 @@ def fig_hotspots(stage_FU):
 
 
 def _short(label, width=34):
+    label = re.sub(r";[^()]*\)", ")", label)     # sin aclaraciones internas: «(y_inf; general, …)» → «(y_inf)»
     return "\n".join(textwrap.wrap(label, width)) if len(label) > width else label
 
 
@@ -432,7 +434,7 @@ def _build_carbon(C, k, unit, W=175.0):
     h_ = lambda v: v * k  # noqa: E731
     gas, hyd, eff = C["C_htc_gas"], C["C_hydrochar"], C["C_effluent"]
     rem, dis = C["C_effluent_treated"], C["C_effluent_discharged"]
-    rem, dis = (rem if big(rem) else 0.0), (dis if big(dis) else 0.0)
+    rem = rem if big(rem) else 0.0     # el vertido se dibuja siempre: es el origen del ECOTOX del efluente
     x = [2.0, 40.0, 80.0, 122.0]
     c_feed, c_htc, c_char, c_org = _VIR(0.02), _VIR(0.15), _VIR(0.62), _VIR(0.42)
     top = 11.0

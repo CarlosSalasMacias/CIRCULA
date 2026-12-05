@@ -516,7 +516,8 @@ def test_referencias_citadas_y_fuentes_por_fila():
     assert report._cited("International Organization for Standardization. (2006a). ISO 14040.", "según ISO 14040:2006")
     src = catalog.FEEDSTOCKS["cocoa_pod_husk"]["prop_sources"]
     assert src["moisture_pct"].startswith("Díaz Molina") and src["C_pct"].startswith("Villasana")
-    assert "Jekayinfa" in src["bulk_density_kg_m3"] and "Landázuri" in src["y_inf"]
+    assert src["bulk_density_kg_m3"].startswith("Estrada-Botello") and "Jekayinfa" not in src["bulk_density_kg_m3"]
+    assert "Landázuri" in src["y_inf"]
 
 
 def test_lcc_minimo_con_temperatura_interior():
