@@ -3,7 +3,9 @@
 const $ = (id) => document.getElementById(id);
 const worker = new Worker(new URL("./worker.js?v=0.3.0", import.meta.url), { type: "module" });
 const OVR = "feedstock.overrides.", GOVR = "lca.grid_overrides.";
-const LS_KEY = "circula.cfg.v1";
+// solo se guarda lo que difiere del valor que pondría el programa: así una versión nueva del catálogo no queda
+// tapada por valores por defecto antiguos guardados en el navegador (v1 guardaba todos los campos)
+const LS_KEY = "circula.cfg.v2", LS_KEY_V1 = "circula.cfg.v1";
 const state = { catalog: null, fields: [], extra: {}, ready: false, busy: false, validation: null,
   hasResults: false, figUrls: [], vtimer: null, stimer: null,
   caseId: null, caseModified: false, caseFlag: false, snapshot: null, touched: new Set() };
@@ -31,6 +33,17 @@ function setPath(o, key, v) {
   const ks = key.split("."); let a = o;
   for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null || typeof a[ks[i]] !== "object") a[ks[i]] = {}; a = a[ks[i]]; }
   a[ks[ks.length - 1]] = v;
+}
+function delPath(o, key) {
+  const ks = key.split("."), a = getPath(o, ks.slice(0, -1).join("."));
+  if (ks.length === 1) delete o[key]; else if (a && typeof a === "object") delete a[ks[ks.length - 1]];
+}
+function mergeDeep(a, b) {
+  for (const [k, v] of Object.entries(b || {})) {
+    if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) mergeDeep(a[k], v);
+    else a[k] = v;
+  }
+  return a;
 }
 function fmtNum(v) {
   if (typeof v !== "number" || !isFinite(v)) return v == null ? "—" : String(v);
@@ -407,7 +420,7 @@ function restoreCfg(cfg) {
   if (c) {
     applyCfg(clone(c.config));
     state.caseId = id; state.snapshot = snapshotForm(); state.caseFlag = false;
-    applyCfg(cfg);
+    applyCfg(mergeDeep(clone(c.config), cfg));   // lo guardado solo trae lo que difiere del caso
     state.caseFlag = !!cfg.case_modified;
     state.caseModified = state.caseFlag;
     refreshCaseModified();
@@ -434,12 +447,43 @@ function onFieldInput(ev) {
   if (state.ready) state.vtimer = setTimeout(() => requestValidate(false), 700);
 }
 
+// campos que fijan el contexto de los demás (residuo, ubicación, red): se guardan siempre
+const LS_ALWAYS = new Set(["feedstock.id", "location", "lca.grid"]);
+function localCfg() {
+  const cfg = collectCfg();
+  for (const f of state.fields) {
+    if (LS_ALWAYS.has(f.key) || state.touched.has(f.key)) continue;
+    if (same(readFieldValue(f), refValue(f))) delPath(cfg, f.key);
+  }
+  return cfg;
+}
 function saveLocal() {
   clearTimeout(state.stimer);
-  state.stimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(collectCfg())); } catch (_) { /* sin almacenamiento */ } }, 400);
+  state.stimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(localCfg())); } catch (_) { /* sin almacenamiento */ } }, 400);
+}
+// v1 guardaba todos los campos, sin distinguir los editados: se descartan los valores del catálogo (parámetros con
+// fuente, precios, red y composición del residuo) y se conservan residuo, ubicación, rangos, objetivos y datos de planta
+function fromV1(cfg) {
+  let n = 0;
+  for (const f of state.fields) {
+    const drop = (f.kind === "model" || f.kind === "local" || f.kind === "feedstock") &&
+      (f.param || f.key.startsWith(OVR) || f.key.startsWith(GOVR));
+    if (drop && getPath(cfg, f.key) !== undefined) { delPath(cfg, f.key); n++; }
+  }
+  if (n) toast("Se actualizaron los parámetros del modelo, los precios y la composición del residuo a la versión actual del " +
+    "catálogo; la configuración guardada en este navegador era de una versión anterior. Se conservan el residuo, la ubicación, " +
+    "los rangos y los objetivos.", 12000);
+  return cfg;
 }
 function loadLocal() {
-  try { const s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; } catch (_) { return null; }
+  try {
+    const s = localStorage.getItem(LS_KEY);
+    if (s) return JSON.parse(s);
+    const s1 = localStorage.getItem(LS_KEY_V1);
+    if (!s1) return null;
+    localStorage.removeItem(LS_KEY_V1);
+    return fromV1(JSON.parse(s1));
+  } catch (_) { return null; }
 }
 
 // ------------------------------------------------------------------ estado de los botones
