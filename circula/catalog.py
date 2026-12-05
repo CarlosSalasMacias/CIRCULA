@@ -838,7 +838,7 @@ _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "servicios públicos de agua potable y saneamiento ambiental relacionados con el agua, Registro Oficial Edición "
     "Especial 1866, 12-ene-2022, art. 57 a): subcategoría industrial, cargo variable 1.50 USD/m³ (bloque único) y "
     "cargo fijo 1.75 USD/mes. Sin el saneamiento (50 % de la facturación del consumo, que llevaría a 2.25 USD/m³). "
-    "Indicativo: la tarifa es de cada cantón (Santa Lucía (2016), Ordenanza que regula la provisión y servicio de agua "
+    "Indicativo: la tarifa es de cada cantón (GAD Municipal de Santa Lucía (2016), Ordenanza que regula la provisión y servicio de agua "
     "potable y alcantarillado del cantón Santa Lucía, sancionada el 25-oct-2016; art. 34 c), industrial: 1.25 USD/m³ "
     "sobre 30 m³/mes; EPMAPS Quito, pliego "
     "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
