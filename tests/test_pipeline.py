@@ -327,20 +327,20 @@ def test_precios_ecuador():
     assert galab == 14363.32
     assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "calculated"
     # agua (Portoviejo, industrial) y cenizas (relleno sanitario de Quito): indicativos, solo en el continente
-    assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 29.15
+    assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 30.08
     assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"
     gal = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]
     assert gal["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
     # cenizas en Galápagos: relleno del continente + flete SPTMF 009/11 + operador portuario (CGREG 010-2023), sin IVA
-    assert gal["ash_disposal_USD_t"] == round(29.15 + 64.68 * 1.40, 2) == 119.70
-    assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 111.68
-    assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(29.15 + 71.48 * 1.20, 2)
-    assert catalog.param_origin("ash_disposal_USD_t", 119.70, "EC_GAL_SCZ")[1] == "indicative"
+    assert gal["ash_disposal_USD_t"] == round(30.08 + 64.68 * 1.40, 2) == 120.63
+    assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 112.61
+    assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(30.08 + 71.48 * 1.20, 2)
+    assert catalog.param_origin("ash_disposal_USD_t", 120.63, "EC_GAL_SCZ")[1] == "indicative"
     # Manabí (Portoviejo): el agua es la del cantón (verificada); las cenizas siguen con la tasa de Quito (indicativa)
     pvj = pipeline.merge_config({"location": "EC_MAN_PVJ"})["lcca"]
-    assert pvj["water_USD_m3"] == 1.50 and pvj["ash_disposal_USD_t"] == 29.15
+    assert pvj["water_USD_m3"] == 1.50 and pvj["ash_disposal_USD_t"] == 30.08
     assert catalog.param_origin("water_USD_m3", 1.50, "EC_MAN_PVJ")[1] == "verified"
-    assert catalog.param_origin("ash_disposal_USD_t", 29.15, "EC_MAN_PVJ")[1] == "indicative"
+    assert catalog.param_origin("ash_disposal_USD_t", 30.08, "EC_MAN_PVJ")[1] == "indicative"
     assert catalog.LOCATIONS["EC_MAN_PVJ"]["grid"] == "EC"
     # red de Ecuador: GWP oficial; AP, EP, smog y PM calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md);
     # ODP indicativo con la razón del mix ecuatoriano de 2012 (Ramirez et al., 2015) escalada al GWP
