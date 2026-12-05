@@ -848,6 +848,15 @@ _EC_ASH = {"value": 29.15, "verified": False, "source": (
     "ceniza sin características de peligrosidad como escombro (art. 1609.2 d), que se cobra por m³")}
 
 
+# Manabí (Portoviejo): la misma tarifa de agua, verificada porque es la del cantón; cenizas, la de Quito (no se halló
+# una tasa por tonelada del relleno de Portoviejo).
+_EC_WATER_PVJ = {"value": _EC_WATER["value"], "verified": True,
+                 "source": _EC_WATER["source"].split(" Indicativo:")[0] + " Tarifa del cantón de la planta"}
+_EC_ASH_PVJ = {"value": _EC_ASH["value"], "verified": False, "source": (
+    "No se halló una tasa por tonelada del relleno sanitario de Portoviejo: la ordenanza de aseo de 2025 cobra a cada "
+    "usuario por mes según la frecuencia de recolección. Se usa la de Quito: " + _EC_ASH["source"])}
+
+
 def _ec_ash_gal(ruta, flete, recargo, isla):
     """Cenizas en Galápagos: relleno del continente + flete marítimo de regreso + recargos del operador portuario."""
     return {"value": round(_EC_ASH["value"] + flete * (1 + recargo), 2), "verified": False, "source": (
@@ -873,6 +882,10 @@ LOCATIONS = {
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
                 "labor_USD_worker_y": _EC_LAB,
                 "water_USD_m3": _EC_WATER, "ash_disposal_USD_t": _EC_ASH}),
+    "EC_MAN_PVJ": _loc("Ecuador, Manabí (Portoviejo)", "Portoviejo, Manabí, Ecuador", "EC",
+                       {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
+                        "labor_USD_worker_y": _EC_LAB,
+                        "water_USD_m3": _EC_WATER_PVJ, "ash_disposal_USD_t": _EC_ASH_PVJ}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
                         "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ}),
