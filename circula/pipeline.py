@@ -1100,6 +1100,7 @@ class Session:
         ref_c = allF.max(axis=0) + 0.1 * (allF.max(axis=0) - allF.min(axis=0)) + 1e-12
         hvs = [optimizer.hypervolume_2d(f_, ref_c) for f_ in fronts]
         conv = {"seeds": [seed + k for k in range(n_seeds + 1)], "hv": hvs, "hv_ref": ref_c,
+                "ext": [[float(f_[:, 0].min()), float(f_[:, 1].min())] for f_ in fronts],   # extremos por semilla
                 "hv_rel_variation": float((max(hvs) - min(hvs)) / np.mean(hvs)) if np.mean(hvs) > 0 else None}
         abnd = active_bounds(Xf, lo, hi)
         # agua de reposición en el frente: si es nula, r está en su límite físico (agua del circuito = humedad del

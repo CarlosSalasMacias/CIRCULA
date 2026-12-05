@@ -598,6 +598,23 @@ def _table_references(R, tables, known, extra=()):
     return [best[k] or f"{best[('_name',) + k]}. [datos de publicación por completar]" for k in order]
 
 
+def _conv_detail(R, o2, ob, fu):
+    """Hipervolumen por semilla, punto de referencia común y extremos del frente de cada semilla."""
+    c = R["convergence"]
+    if not c.get("hv") or len(c["hv"]) < 2:
+        return ""
+    t = (f" (por semilla: {'; '.join(n(h) for h in c['hv'])}; punto de referencia común "
+         f"LCC = {n(c['hv_ref'][0])} USD/{fu} y {o2} = {n(c['hv_ref'][1])} {ob['unit']}/{fu})")
+    if c.get("ext"):
+        e = np.asarray(c["ext"], float)
+        def rng(v, u):
+            if v.max() - v.min() <= 5e-4 * max(abs(v).max(), 1e-12):
+                return f"es {n(v.max())} {u} en todas las corridas"
+            return f"va de {n(v.min())} a {n(v.max())} {u} según la semilla"
+        t += f"; el menor LCC {rng(e[:, 0], 'USD/' + fu)} y el menor {o2} {rng(e[:, 1], ob['unit'] + '/' + fu)}"
+    return t
+
+
 def _short_src(text):
     """Fuente abreviada para la Tabla 2: las citas autor-año que contiene, o el texto recortado."""
     t = str(text)
@@ -1322,7 +1339,7 @@ def _methods(R):
         f"(2020), con ácidos orgánicos dominantes, fenoles ~5 % de lo cuantificado y sin furanos detectados, y de Corvalán et "
         f"al. (2021), con ácido acético 29.07 y fenol 1.95 kg/t; la fracción de furanos es una cota supuesta, ya que no se "
         f"detectaron. Ambas fracciones varían en el Monte Carlo (±100 % los furanos y ±50 % los fenólicos). Es una especiación "
-        f"de residuos de otro tipo y debe sustituirse por la medida del agua de proceso propia."]))
+        f"de residuos de otro tipo; por eso el ECOTOX es exploratorio hasta medir el agua de proceso propia."]))
     sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
         f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado con efectos "
@@ -1375,13 +1392,19 @@ def _methods(R):
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos. Cada amplitud ± es la fracción del valor tabulado que fija el semirrango de la triangular y es la "
         f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. y₀ e y∞ se ajustaron juntos pero se muestrean de forma independiente, lo que ignora su correlación y puede ensanchar el intervalo del rendimiento. La Tabla S1 del material suplementario da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo; el detalle completo está también en el "
-        f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre del 95 %, "
+        f"paquete de reproducibilidad. Se reportan media, desviación estándar e intervalo de incertidumbre paramétrica del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías. La sensibilidad global es el coeficiente de correlación de rangos de "
-        f"Spearman (1904) entre cada parámetro y los dos objetivos."]))
-    sec.append(("2.11 Validación física", [
+        f"Spearman (1904) entre cada parámetro y los dos objetivos. Los intervalos solo recogen la incertidumbre de los "
+        f"parámetros bajo las distribuciones supuestas; no incluyen la incertidumbre estructural del modelo (forma funcional "
+        f"del rendimiento, especiación de los orgánicos del efluente, modelo de gasificación y de tratamiento), que se "
+        f"explora con escenarios deterministas. Spearman mide asociación monótona dentro de ese diseño, no causalidad."]))
+    sec.append(("2.11 Verificación de consistencia del modelo", [
         "El caso base, situado en el punto medio de los rangos, todo el frente de Pareto y el compromiso pasan por un validador "
-        "con comprobaciones separadas. (a) Cierre de cada uno de los elementos C, H, O, N y S: la alimentación se compara con "
+        "con comprobaciones separadas. Es una verificación interna, no una validación experimental: los orgánicos disueltos "
+        "y su energía se obtienen por diferencia, de modo que los cierres globales de masa y energía se cumplen por "
+        "construcción; las comprobaciones que sí pueden fallar son la coherencia energética (b) y las fracciones "
+        "elementales (c). La validación del proceso exige datos del residuo no usados en la calibración. (a) Cierre de cada uno de los elementos C, H, O, N y S: la alimentación se compara con "
         "hidrochar + gas HTC + líquido disuelto, con la masa de cada elemento calculada desde la composición de cada "
         "corriente, con error < 0.1 %. (b) Coherencia energética: el HHV del líquido implícito en el balance "
         "[(E_residuo + ΔH_r − E_hidrochar)/m_líquido] se compara con el HHV de su composición elemental "
@@ -1550,7 +1573,7 @@ def _results(R):
         f"al máximo más 0.1 veces el rango de cada objetivo. El hipervolumen con referencia común de "
         f"{len(R['convergence']['hv'])} corridas con semillas {R['convergence']['seeds'][0]}–"
         f"{R['convergence']['seeds'][-1]} varía {n(100 * (R['convergence']['hv_rel_variation'] or 0), 2)} % "
-        f"según (máx − mín)/media, indicador de convergencia. El LCC del frente va de {n(F[:, 0].min())} a {n(F[:, 0].max())} USD/{fu} y el {o2} de "
+        f"según (máx − mín)/media, indicador de convergencia" + _conv_detail(R, o2, ob, fu) + f". El LCC del frente va de {n(F[:, 0].min())} a {n(F[:, 0].max())} USD/{fu} y el {o2} de "
         f"{n(F[:, 1].min())} a {n(F[:, 1].max())} {ob['unit']}/{fu} (Figure 2; Table 3). La solución de menor LCC "
         f"tiene {o2} = {n(F[R['front']['idx_min_f1'], 1])} y la de menor {o2} tiene LCC = "
         f"{n(F[R['front']['idx_min_f2'], 0])}."]))
@@ -1588,8 +1611,8 @@ def _results(R):
         _flows_text(R)]))
     sec.append(("3.5 Incertidumbre (Monte Carlo)", [
         f"Con {R['mc']['n']} simulaciones, el LCC del compromiso tiene media {n(mc['LCC']['mean'])} USD/{fu}, "
-        f"DE {n(mc['LCC']['sd'])} e intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y el {o2} "
-        f"media {n(mc[o2]['mean'])} {ob['unit']}/{fu}, DE {n(mc[o2]['sd'])} e intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a "
+        f"DE {n(mc['LCC']['sd'])} e intervalo de incertidumbre paramétrica del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y el {o2} "
+        f"media {n(mc[o2]['mean'])} {ob['unit']}/{fu}, DE {n(mc[o2]['sd'])} e intervalo de incertidumbre paramétrica del 95 % de {n(mc[o2]['p2_5'])} a "
         f"{n(mc[o2]['p97_5'])}; ver Table 4." + (
             f" {n(100 * R['mc']['infeasible_frac'], 3)} % de las simulaciones incumple alguna restricción física"
             f" y se excluye de los estadísticos ({R['mc'].get('n_used', R['mc']['n'])} simulaciones válidas)."
@@ -2101,8 +2124,8 @@ def _guide(R):
     intro = _intro_guide(R)
     disc = [
         ("4.1 Interpretación de los resultados principales", [
-            f"Valores clave: compromiso con LCC = {n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a "
-            f"{n(mc['LCC']['p97_5'])}, y {o2} = {n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a "
+            f"Valores clave: compromiso con LCC = {n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre paramétrica del 95 % de {n(mc['LCC']['p2_5'])} a "
+            f"{n(mc['LCC']['p97_5'])}, y {o2} = {n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre paramétrica del 95 % de {n(mc[o2]['p2_5'])} a "
             f"{n(mc[o2]['p97_5'])}; etapa dominante del GWP: {catalog.STAGE_LABELS_ES[s_gwp].lower()}, "
             f"con {n(p_gwp, 3)} %. Indicaciones: explique por qué esa etapa domina y qué decisiones de diseño lo "
             f"cambiarían."]),
@@ -2261,8 +2284,8 @@ def _abstract(R):
             f"mediante carbonización hidrotermal acoplada a gasificación, con ACV según TRACI 2.1/2.2, costos del ciclo de "
             f"vida y optimización multiobjetivo NSGA-II con semilla {R['cfg']['optimization']['seed']}. El frente de "
             f"Pareto reúne {len(R['front']['F'])} soluciones y la solución de compromiso, seleccionada con TOPSIS, tiene un LCC de "
-            f"{n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y un {o2} de "
-            f"{n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre del 95 % de {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}"
+            f"{n(c['LCC'])} USD/{fu}, con intervalo de incertidumbre paramétrica del 95 % de {n(mc['LCC']['p2_5'])} a {n(mc['LCC']['p97_5'])}, y un {o2} de "
+            f"{n(c[o2])} {ob['unit']}/{fu}, con intervalo de incertidumbre paramétrica del 95 % de {n(mc[o2]['p2_5'])} a {n(mc[o2]['p97_5'])}"
             + (f"; queda en el límite del rango de {_ab_txt(R)}, por lo que el óptimo puede estar fuera del dominio "
                f"explorado" if R.get("active_bounds") else "") + "."
             + _abstract_routes(R) + _press_txt(R, short=True)
@@ -2707,7 +2730,7 @@ def build_docx(R):
         plotting.FIGURE_NAMES["hotspots"]: ("Figure 1. ", "Stage contributions (hotspots) to the seven TRACI 2.1/2.2 impact "
                                                           "categories at the TOPSIS compromise, normalized to 100%.", 16.0),
         plotting.FIGURE_NAMES["pareto"]: ("Figure 2. ", f"Pareto front of life-cycle cost versus {R['obj2']} per "
-                                                        f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% "
+                                                        f"{_fu(R)} with the TOPSIS compromise and its Monte Carlo 95% parametric "
                                                         "uncertainty intervals (2.5th–97.5th percentiles).", 8.5),
         plotting.FIGURE_NAMES["sankey"]: (
             "Figure 3. ", f"Energy (a) and carbon (b) flows of the TOPSIS compromise per {plotting.fu_label(R['fu'])}. "
@@ -2718,10 +2741,10 @@ def build_docx(R):
         plotting.FIGURE_NAMES["mc"]: (
             "Figure 4. ", f"Monte Carlo distributions ({n_mc} paired simulations with common random numbers) of LCC (a) and "
                           f"{R['obj2']} (b) for the TOPSIS compromise and the reference design at the centre of the "
-                          "decision ranges. Shaded areas are 95% uncertainty intervals; P is the share of simulations in "
+                          "decision ranges. Shaded areas are 95% parametric uncertainty intervals; P is the share of simulations in "
                           "which the compromise outperforms the reference." if pr["available"] else
             f"Monte Carlo distributions ({n_mc} simulations) of LCC (a) and {R['obj2']} (b) for the TOPSIS compromise. "
-            "Shaded areas are 95% uncertainty intervals. The operating point is fixed, so there is no distinct "
+            "Shaded areas are 95% parametric uncertainty intervals. The operating point is fixed, so there is no distinct "
             "reference design.", 16.0),
         plotting.FIGURE_NAMES["tornado"]: ("Figure 5. ", f"Spearman rank correlation (ρ) of the ten most influential "
                                                          f"parameters for LCC and {R['obj2']} at the compromise.", 16.0),
