@@ -126,7 +126,8 @@ def test_cada_caso_corre_y_produce_la_tabla_de_validacion(cid, tmp_path):
     assert f"S3. Validación del modelo frente a {case['short']}" in sp and len(sup.tables) == 3
     texto = "\n".join(parrafos + sp)
     assert case["citation"].split("*")[0] in texto.replace("*", "") or case["doi"] in texto
-    assert all(note[:40] in texto for note in case["scope_notes"])
+    from circula import report
+    assert all(report._neutral(note)[:40] in texto for note in case["scope_notes"])
     assert "Procedencia de los parámetros" in texto
     assert len(d.tables) == 4      # la tabla de validación va en el suplementario
     # paquete: results.json y config.json con el caso, y la tabla en CSV

@@ -31,6 +31,27 @@ def test_determinismo(sess):
     assert sess.summary["balance"]["closed"]
 
 
+def _todo_el_texto(d):
+    celdas = [c.text for t in d.tables for r in t.rows for c in r.cells]
+    return "\n".join([p.text for p in d.paragraphs] + celdas)
+
+
+def test_nombre_del_software_solo_donde_corresponde(sess):
+    """El manuscrito describe el modelo, no la herramienta: «CIRCULA» solo aparece con su versión (Métodos,
+    disponibilidad de código, declaración de herramientas y nota del borrador), en el enlace y en el nombre del
+    archivo suplementario."""
+    import re
+    from docx import Document
+    from circula import report
+    permitido = re.compile(r"CIRCULA v\d+\.\d+\.\d+|github\.com/\S*CIRCULA|CIRCULA_material")
+    for blob in (sess.report_docx(), report.build_supplementary_docx(sess.R)):
+        texto = _todo_el_texto(Document(io.BytesIO(blob)))
+        assert "CIRCULA" not in permitido.sub("", texto)
+    texto = _todo_el_texto(Document(io.BytesIO(sess.report_docx())))
+    metodos = texto[texto.index("2. Materiales y Métodos"):texto.index("3. Resultados")]
+    assert len(re.findall(r"CIRCULA v\d", metodos)) == 1
+
+
 def test_docx(sess):
     from docx import Document
     d = Document(io.BytesIO(sess.report_docx()))
@@ -464,14 +485,14 @@ def test_escenario_regional_cascarilla_manabi():
 
 
 def test_tabla_s2_ecuaciones(sess):
-    """La Tabla S2 del suplementario resume las ecuaciones con su origen; las propias de CIRCULA nombran la
+    """La Tabla S2 del suplementario resume las ecuaciones con su origen; las propias de este estudio nombran la
     literatura en que se basan y cada autor citado figura en las referencias del borrador."""
     from docx import Document
     from circula import report
     t = sess.R["tables"]["table_s2_equations"] if "tables" in sess.R else report.make_tables(sess.R)["table_s2_equations"]
     assert t["title"].startswith("Table S2.") and len(t["rows"]) == len(report.EQUATIONS)
     origins = {r[3] for r in t["rows"]}
-    assert origins <= {"Published", "Adapted", "CIRCULA", "Balance"} and "CIRCULA" in origins
+    assert origins <= {"Published", "Adapted", "This study", "Balance"} and "This study" in origins
     refs = "\n".join(report.REFERENCES)
     for blk, eq, mean, origin, src in report.EQUATIONS:
         if origin in ("Published", "Adapted"):
