@@ -60,6 +60,17 @@ CASE_REFERENCES = [
 ]
 
 REFERENCES = [
+    "Bagheri, M., & Wetterlund, E. (2023). Introducing hydrothermal carbonization to sewage sludge treatment "
+    "systems—a way of improving energy recovery and economic performance? *Waste Management, 170*, 131–143. "
+    "https://doi.org/10.1016/j.wasman.2023.08.006",
+    "Guo, S., Dong, X., Wu, T., Shi, F., & Zhu, C. (2015). Characteristic evolution of hydrochar from hydrothermal "
+    "carbonization of corn stalk. *Journal of Analytical and Applied Pyrolysis, 116*, 1–9. "
+    "https://doi.org/10.1016/j.jaap.2015.10.015",
+    "Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión, & Operador "
+    "Nacional de Electricidad CENACE. (2026). *Factor de emisión de CO2 del Sistema Nacional Interconectado "
+    "(S.N.I.): Informe 2025*. CENACE.",
+    "Saba, A., McGaughy, K., & Reza, M. T. (2019). Techno-economic assessment of co-hydrothermal carbonization of a "
+    "coal-miscanthus blend. *Energies, 12*(4), 630. https://doi.org/10.3390/en12040630",
     "Alkunaydiri, A. A. M., Mu'azu, N. D., & Jagaba, A. H. (2026). Techno-economic assessment of integrated "
     "wastewater technologies for sustainable treatment of highly loaded landfill leachate using GPS-X. "
     "*Bioengineering, 13*(3), 359. https://doi.org/10.3390/bioengineering13030359",
@@ -458,6 +469,7 @@ _CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-
 
 
 _REF_ALIAS = {"International Organization for Standardization": "ISO",
+              "Ministerio de Ambiente y Energía": "CENACE",
               "U.S. Environmental Protection Agency": "Environmental Protection Agency"}
 
 
@@ -522,6 +534,9 @@ def _table_references(R, tables, known, extra=()):
             key = (au, yr)
             if re.search(rf"(?:^|\n){re.escape(au)}[^\n]*?\({yr}", known_txt):
                 continue
+            if any(a == au and re.search(rf"(?:^|\n){re.escape(k)}[^\n]*?\({yr}", known_txt)
+                   for k, a in _REF_ALIAS.items()):    # entrada completa con otro primer autor (alias)
+                continue
             frag = re.split(r";| Tabla| Table| Cuadro| Ec\.| Fig\.| p\. \d|: | \(pp?\.| — ", text[m.end():m.end() + 240])[0]
             d = re.search(r"doi:\s*\S+?(?=[),;]?(?:\s|$))", frag)
             if d:
@@ -556,6 +571,10 @@ def _short_src(text):
             cites.append(c)
     if cites:
         return "; ".join(cites[:3])
+    if t.startswith("Costo mínimo legal por trabajador"):
+        return "Statutory minimum employer cost, 2026 (own calculation)"
+    if t.startswith("Case-study assumption:"):
+        return "Case-study assumption"
     if t.startswith(("Precio indicativo", "Indicative price")):
         return "Generic indicative value"
     if "MODELO.md" in t:
