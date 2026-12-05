@@ -1126,7 +1126,9 @@ def _yield_point_txt(R):
     pt = ys["point"]
     return (f"el único dato a una severidad comparable a la del compromiso (log R₀ = {ys['logR0_comp']:.2f}) es el de "
             f"Landázuri et al. (2023) a {pt['T_C']:.0f} °C y 2-6 h (log R₀ = {pt['logR0'][0]:.2f}-{pt['logR0'][1]:.2f}): "
-            f"{n(100 * pt['Y_meas'], 4)} % de rendimiento seco, frente a {n(100 * pt['Y_base'], 3)} % del modelo. Ni con "
+            f"{n(100 * pt['Y_meas'], 4)} % de rendimiento seco, frente a {n(100 * pt['Y_base'], 3)} % del modelo en la misma base "
+            f"(seca, con las cenizas retenidas) y promediado en {min(pt['t_min']) / 60:g}-{max(pt['t_min']) / 60:g} h; el {n(R['comp']['out']['Y_daf'], 3)} kg/kg del "
+            f"compromiso (Table 3) está en base seca libre de cenizas y a {R['comp']['x'][1]:.0f} min. Ni con "
             f"y₀ ≈ 1 ({nv(ys['y0'])}, con y∞ reajustado) la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
             f"modelo subestima el rendimiento de este residuo a baja severidad. El dato puede estar sobrestimado (el "
             f"hidrochar se secó a 40 °C y el ácido cítrico equivale al 3 % de la masa de cáscara), por lo que no entra en "
@@ -1141,7 +1143,7 @@ def _yield_scen_txt(R):
         return ""
     b, h, fu, rt = ys["base"], ys["high"], _fu(R), R.get("routes")
     t = (f"Escenario de rendimiento alto (sección 2.3; y₀ = {nv(ys['y0'])}, y∞ = {nv(ys['y_inf'])}), en el diseño de "
-         f"compromiso sin reoptimizar: Y_daf pasa de {n(b['Y_daf'])} a {n(h['Y_daf'])} y EY de {n(b['EY'])} a "
+         f"compromiso, con las variables de decisión fijas y sin reoptimizar: Y_daf pasa de {n(b['Y_daf'])} a {n(h['Y_daf'])} y EY de {n(b['EY'])} a "
          f"{n(h['EY'])}; " + "; ".join(f"el {k} pasa de {n(b[k])} a {n(h[k])}" for k in ys["keys"]
                                        if k not in ("Y_daf", "EY")) + f" por {fu}")
     if rt:
@@ -1813,6 +1815,10 @@ def _obj2_text(R):
         txt += (" El GWP está alineado con el LCC: los diseños más baratos son también los de menor GWP y su frente "
                 "de Pareto es degenerado." + why + " La ecotoxicidad, en cambio, entra en conflicto con el costo y "
                 "define un intercambio real. El GWP se informa igualmente en el compromiso y en el Monte Carlo.")
+    elif o2 == "ECOTOX" and g["spearman_lcc"] > 0:
+        txt += (" El GWP sube con el LCC, de modo que los diseños más baratos son también los de menor GWP y no "
+                "definen un intercambio con el costo; la ecotoxicidad sí lo define y por eso es el segundo objetivo. "
+                "El GWP se informa igualmente en el compromiso y en el Monte Carlo.")
     elif o2 == "GWP" and g["degenerate"]:
         txt += (" Con estos datos el GWP casi no entra en conflicto con el LCC y el compromiso TOPSIS no representa "
                 "un intercambio real; la ecotoxicidad sería un segundo objetivo más informativo.")
@@ -2242,7 +2248,20 @@ def _front_water_text(R):
             f"efectiva está en su límite físico, r = 1 − M/[(1 − M)·R_w], pues el agua del circuito es la humedad del "
             f"residuo más el agua recirculada. R_w va de {n(fw['Rw'][0], 3)} a {n(fw['Rw'][1], 3)} y r de "
             f"{n(fw['r'][0], 3)} a {n(fw['r'][1], 3)}: el optimizador sube R_w sobre todo para poder recircular más "
-            f"licor, lo que reduce la purga de orgánicos disueltos.")
+            f"licor, lo que reduce la purga de orgánicos disueltos. Reposición nula no es circuito cerrado: la fracción "
+            f"1 − r del licor filtrado sale como efluente tratado y la humedad del residuo basta para reponerla."
+            + _rw_bound_txt(R))
+
+
+def _rw_bound_txt(R):
+    """Frase de 3.4 cuando R_w del compromiso está en el máximo de su rango: ese máximo limita r."""
+    hi = float(R["cfg"]["process"]["bounds"]["water_ratio"][1])
+    xc = R["comp"]["x"]
+    if hi <= 0 or abs(float(xc[2]) - hi) > 0.01 * hi:
+        return ""
+    return (f" En el compromiso, R_w está en el máximo del rango explorado ({n(hi, 3)}), que es un límite activo: "
+            f"con reposición nula, ese máximo fija la recirculación efectiva en r = {n(xc[4], 3)}, y un rango de R_w "
+            f"más amplio permitiría recircular más licor.")
 
 
 def _topsis_text(R):
