@@ -319,13 +319,13 @@ def test_precios_ecuador():
     assert round(W + W / 12 + 482 + 0.0833 * W + 0.1115 * W, 2) == 7874.72
     lc = pipeline.merge_config({"location": "EC"})["lcca"]
     assert lc["labor_USD_worker_y"] == 7874.72 and lc["labor_workers"] == 4.0
-    assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "verified"
+    assert catalog.param_origin("labor_USD_worker_y", 7874.72, "EC")[1] == "calculated"
     # Galápagos: remuneración × IPCEG 2025-2026 (1.8777; LOREG, Disposición General Cuarta), décima cuarta sin ajuste
     Wg = 12 * 482 * 1.8777
     assert round(Wg + Wg / 12 + 482 + 0.0833 * Wg + 0.1115 * Wg, 2) == 14363.32
     galab = pipeline.merge_config({"location": "EC_GAL_SCZ"})["lcca"]["labor_USD_worker_y"]
     assert galab == 14363.32
-    assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "verified"
+    assert catalog.param_origin("labor_USD_worker_y", galab, "EC_GAL_SCZ")[1] == "calculated"
     # agua (Portoviejo, industrial) y cenizas (relleno sanitario de Quito): indicativos, solo en el continente
     assert lc["water_USD_m3"] == 1.50 and lc["ash_disposal_USD_t"] == 29.15
     assert catalog.param_origin("water_USD_m3", 1.50, "EC")[1] == "indicative"

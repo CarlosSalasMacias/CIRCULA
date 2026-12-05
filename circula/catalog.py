@@ -72,12 +72,12 @@ STATUS_LABELS = {"verified": "verificado", "calibrated": "calibrado con datos pu
                  "literature": "de literatura (fuente secundaria)", "indicative": "indicativo, pendiente de verificar",
                  "assumption": "supuesto del caso de estudio",
                  "convention": "ajuste o convención del modelo",
-                 "physical": "propiedad física"}
+                 "physical": "propiedad física", "calculated": "calculado con datos publicados"}
 STATUS_LABELS_EN = {"verified": "verified", "calibrated": "calibrated with published data",
                     "literature": "literature value (secondary source)", "indicative": "indicative (pending)",
                     "assumption": "case-study assumption",
                     "convention": "model setting or convention",
-                    "physical": "physical property"}
+                    "physical": "physical property", "calculated": "calculated from published data"}
 
 
 def _p(value, unit, label, label_en, source, pm=None, verified=False, status=None):
@@ -173,7 +173,7 @@ PARAMS = {
              "curva queda baja a severidad baja y coincide a severidad alta. No se recalibra: es un solo residuo y "
              "sus 8 h están fuera del dominio de 30-60 min (logR0 5.05 equivale a ≈ 220 °C en 30 min).", 0.10),
     "y_inf": _p(0.30, "kg/kg daf", "Rendimiento orgánico asintótico (y∞; general, salvo que el residuo traiga el suyo)",
-                "Asymptotic hydrochar yield (y_inf; general, unless the feedstock has its own)",
+                "Asymptotic hydrochar yield (y_inf)",
                 _S_CAL, 0.10),
     "k_y": _p(0.45, "1/(unidad logR0)", "Constante de caída del rendimiento (k_y)",
               "Yield decay constant (k_y)", _S_CAL, 0.10),
@@ -270,7 +270,8 @@ PARAMS = {
                         "≈ 0.7 bar y es conservador.", 0.10),
     # --- gasificación, quemador y vapor (MODELO §5) ---
     "ER": _p(0.30, "-", "Razón de equivalencia del gasificador (ER)", "Gasifier equivalence ratio (ER)",
-             f"{MODELO} §5", 0.10, verified=True),
+             f"Pandey et al. (2019): rango habitual de ER en gasificación con aire, 0.20-0.34; 0.30 es el valor de diseño "
+             f"de este estudio ({MODELO} §5)", 0.10, verified=True),
     "CGE_0": _p(0.60, "-", "Eficiencia de gas frío con hidrochar sin densificar (CGE₀)",
                 "Cold-gas efficiency at ED = 1 (CGE0)",
                 "CGE medidas con aire (o aire + vapor) en gasificadores autotérmicos, biomasa sin pretratar: 0.56-0.57 con aire "
@@ -651,7 +652,7 @@ def _grid(name, gwp, ap, ep, smog, pm, ecotox, odp, source, verified=False):
             "source": source, "verified": verified}
 
 
-_EC_SRC = 'Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión (CTFE) y CENACE (2026). Factor de Emisión de CO2 del Sistema Nacional Interconectado (S.N.I.) - Informe 2025, p. 9: factor para inventarios de GEI / huella de carbono (GHG Protocol, emisiones totales de la generación / electricidad generada)'
+_EC_SRC = 'Ministerio de Ambiente y Energía et al. (2026), con la Comisión Técnica de Determinación de Factores de Emisión (CTFE) y el Operador Nacional de Electricidad CENACE. Factor de Emisión de CO2 del Sistema Nacional Interconectado (S.N.I.) - Informe 2025, p. 9: factor para inventarios de GEI / huella de carbono (GHG Protocol, emisiones totales de la generación / electricidad generada)'
 
 
 # Galápagos: generación con motores diésel. AP, EP y smog con el NOx directo de los motores de combustión interna
@@ -774,7 +775,7 @@ _MX_ELEC = {"value": 0.1227, "verified": True, "source": (
 _MX_UMA = ("UMA 2026 = 117.31 MXN/día (INEGI, Unidad de Medida y Actualización, DOF 9-ene-2026, vigente desde el "
            "1-feb-2026); tipo de cambio FIX promedio de octubre de 2026 (Banxico) = 18.434 MXN/USD")
 
-_MX_LAB = {"value": 8357.58, "verified": True, "source": (
+_MX_LAB = {"value": 8357.58, "verified": True, "status": "calculated", "source": (
     "Costo mínimo legal por trabajador en 2026 con el salario mínimo general (CONASAMI, Resolución del H. Consejo de "
     "Representantes, DOF 9-dic-2025, punto Tercero: 315.04 MXN/día), en MXN/año: salario 365 × 315.04 = 114 989.60; "
     "aguinaldo de 15 días (LFT, art. 87) = 4 725.60; prima vacacional de 25 % sobre 12 días (arts. 76 y 80) = 945.12. "
@@ -815,14 +816,14 @@ _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "9.78 y 9.23 % (Banco Central del Ecuador, Tasas de interés, diciembre de 2026). Son costo de deuda, no tasa de "
     "descuento, y quedan por debajo del 12 %")}
 
-_EC_LAB = {"value": 7874.72, "verified": True, "source": (
+_EC_LAB = {"value": 7874.72, "verified": True, "status": "calculated", "source": (
     "Costo mínimo legal por trabajador privado en 2026 (salario básico unificado, SBU = 482 USD/mes; Acuerdo "
     "MDT-2025-195): remuneración 12 × 482 = 5 784.00; décima tercera, 1/12 de lo percibido (Código del Trabajo, "
     "art. 111) = 482.00; décima cuarta, 1 SBU (art. 113) = 482.00; fondo de reserva 8.33 % (art. 196; Resolución "
     "IESS C.D. 316, art. 1) = 481.81; aporte patronal 11.15 % (Resolución IESS C.D. 515, Anexo Único, p. 6) = 644.92. "
     "Es una cota inferior: un operador de planta suele ganar más que el SBU. Excluye utilidades (15 %), SECAP e IECE "
     "y desahucio")}
-_EC_LAB_GAL = {"value": 14363.32, "verified": True, "source": (
+_EC_LAB_GAL = {"value": 14363.32, "verified": True, "status": "calculated", "source": (
     "Ley Orgánica de Régimen Especial de la Provincia de Galápagos (RO 2S 520, 11-jun-2015), Disposición General "
     "Cuarta: las remuneraciones de los trabajadores públicos y privados que ingresan desde 2015 se pagan multiplicadas "
     "por el índice de precios de Galápagos respecto al continente; la Corte Constitucional (Sentencia 75-15-IN/21, "
@@ -923,8 +924,8 @@ def location_price(lid, name):
 # Ajustes y convenciones propios del modelo (verified = True porque no esperan una fuente externa, pero no son
 # valores contrastados con una publicación): en las tablas salen como «Model setting or convention».
 for _k, _v in PARAMS.items():
-    if _v["verified"] and _k not in ("feed_kg_h", "operating_h_y", "transport_km") and not re.search(
-            r"IPCC|EPA|\(\d{4}\)", _v["source"]):
+    if _v["verified"] and _k not in ("feed_kg_h", "operating_h_y", "transport_km") and (_k == "ER" or not re.search(
+            r"IPCC|EPA|\(\d{4}\)", _v["source"])):   # ER: valor de diseño, aunque cite el rango de Pandey et al.
         _v["status"] = "convention"
 
 

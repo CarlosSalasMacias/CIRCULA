@@ -156,7 +156,7 @@ def _f3(v):
         return "0"
     if abs(v) >= 1000:
         return f"{v:,.0f}"
-    s = f"{v:.3g}"
+    s = f"{v:#.3g}".rstrip(".")       # conserva ceros finales: 2.00, no 2
     return s if "e" not in s else f"{v:.0f}"
 
 
