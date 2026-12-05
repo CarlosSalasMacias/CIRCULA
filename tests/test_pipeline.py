@@ -315,6 +315,12 @@ def test_precios_ecuador():
     assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 111.68
     assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(29.15 + 71.48 * 1.20, 2)
     assert catalog.param_origin("ash_disposal_USD_t", 119.70, "EC_GAL_SCZ")[1] == "indicative"
+    # Manabí (Portoviejo): el agua es la del cantón (verificada); las cenizas siguen con la tasa de Quito (indicativa)
+    pvj = pipeline.merge_config({"location": "EC_MAN_PVJ"})["lcca"]
+    assert pvj["water_USD_m3"] == 1.50 and pvj["ash_disposal_USD_t"] == 29.15
+    assert catalog.param_origin("water_USD_m3", 1.50, "EC_MAN_PVJ")[1] == "verified"
+    assert catalog.param_origin("ash_disposal_USD_t", 29.15, "EC_MAN_PVJ")[1] == "indicative"
+    assert catalog.LOCATIONS["EC_MAN_PVJ"]["grid"] == "EC"
     # red de Ecuador: GWP oficial; AP, EP, smog y PM calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md);
     # ODP indicativo con la razón del mix ecuatoriano de 2012 (Ramirez et al., 2015) escalada al GWP
     g = catalog.GRIDS["EC"]["props"]
