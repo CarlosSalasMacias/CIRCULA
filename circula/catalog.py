@@ -1010,7 +1010,13 @@ BACKGROUND = {
               "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
                           "ECOTOX": 0.15, "ODP": 2.0e-9}},
     "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible",
-                    "source": _B_TASK.format("GWP = 0.067 kg CO2-eq/MJ"), "verified": False,
+                    "source": _B_TASK.format(
+                        "GWP = 0.067 kg CO2-eq/MJ. Contraste de la cadena de suministro: en EE. UU. (2020), de la "
+                        "producción a la distribución, 8.8 g CO2-eq/MJ (IC 95 %: 5.7-12.7; IPCC AR6, 100 años, PCS); "
+                        "Khutal, Kirchner-Ortiz, Blackhurst, Willems, Matthews, Rai, Yanai, Chivukula, Jamieson y "
+                        "Skone (2024), Life Cycle Analysis of Natural Gas Extraction and Power Generation: U.S. 2020 "
+                        "Emissions Profile, NETL, doi:10.2172/2481535, p. 2. El resto del factor (≈ 58 g/MJ) "
+                        "corresponde a la combustión"), "verified": False,
                     "literature_cats": ["GWP"],
                     "factors": {"GWP": 0.067, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
                                 "ECOTOX": 0.004, "ODP": 3.0e-10}},
