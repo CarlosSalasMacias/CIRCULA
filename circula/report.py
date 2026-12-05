@@ -111,7 +111,7 @@ REFERENCES = [
     "gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4",
     "Corvalán, C., Espinoza, A., Díaz-Robles, L. A., Cubillos, F., Vallejo, F., Gómez, J., … Figueroa Meriño, J. "
     "(2021). Life cycle assessment for hydrothermal carbonization of urban organic solid waste in comparison with "
-    "gasification process: A case study of Southern Chile. *Environmental Progress & Sustainable Energy*. "
+    "gasification process: A case study of Southern Chile. *Environmental Progress & Sustainable Energy, 40*(6), e13688. "
     "https://doi.org/10.1002/ep.13688",
     "Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic "
     "algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation, 6*(2), 182–197. "
@@ -506,12 +506,12 @@ TABLE2_NOTE = ("Source status: «Verified, primary source» means the value was 
                "Carlo analysis.")
 
 
-_CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC)"
+_CITE = re.compile(r"((?:[A-ZÁÉÍÓÚ][\w'’-]+(?:[ -][A-ZÁÉÍÓÚ][\w'’-]+)*|U\.S\. EPA|IPCC|Ministerio de Ambiente y Energía)"
                    r"(?: et al\.| (?:y|and|&) [A-ZÁÉÍÓÚ][\w'’-]+)?(?:, | \()(?:19|20)\d\d[a-z]?\)?)")
 
 
 _REF_ALIAS = {"International Organization for Standardization": "ISO",
-              "Ministerio de Ambiente y Energía": "CENACE",
+              "Ministerio de Ambiente y Energía": "Ministerio de Ambiente y Energía",
               "U.S. Environmental Protection Agency": "Environmental Protection Agency"}
 
 
@@ -607,14 +607,14 @@ def _short_src(text):
     for m in _CITE.finditer(t):
         if t[max(0, m.start() - 2):m.start()] == ", ":        # cola de una lista de autores
             continue
-        c = m.group(1).replace("(", "").replace(")", "").replace(",", "").replace(" y ", " and ")
+        c = m.group(1).replace("(", "").replace(")", "").replace(",", "").replace(" y ", " and ").replace("Ambiente and Energía", "Ambiente y Energía")
         c = re.sub(r" ((?:19|20)\d\d[a-z]?)$", r" (\1)", c)
         if c not in cites:
             cites.append(c)
     if cites:
         return "; ".join(cites[:3])
     if t.startswith("Costo mínimo legal por trabajador"):
-        return "Statutory minimum employer cost, 2026 (own calculation)"
+        return "Statutory minimum employer cost, 2026, calculated from the labor and social-security rates"
     if t.startswith("Case-study assumption:"):
         return "Case-study assumption"
     if t.startswith(("Precio indicativo", "Indicative price")):
@@ -2714,7 +2714,8 @@ def build_docx(R):
                           "Band widths are proportional to the flow. The loop shows steam recovered for process heat. "
                           f"Grid electricity for pumps, blower and effluent treatment "
                           f"({n(fl['energy']['electricity_other'])} MJ per FU) is not shown. Flows below 0.5% of the "
-                          "input are grouped with losses.", 16.0),
+                          "input are grouped with losses, except the carbon discharged with the effluent in panel (b), "
+                          "which is always shown.", 16.0),
         plotting.FIGURE_NAMES["mc"]: (
             "Figure 4. ", f"Monte Carlo distributions ({n_mc} paired simulations with common random numbers) of LCC (a) and "
                           f"{R['obj2']} (b) for the TOPSIS compromise and the reference design at the centre of the "
