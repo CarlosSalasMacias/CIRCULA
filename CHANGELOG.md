@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Precios de México con fuente oficial: mano de obra (8 357.58 USD/año, costo mínimo legal 2026), agua industrial (0.6364 USD/m³) y disposición de residuos (44.55 USD/t), de la Ley de Ingresos de Centro, Tabasco.** El gas natural sigue con el valor genérico. Los resultados de Ecuador no cambian.
+- **Contrastes con fuente primaria para `eta_pump`, `blower_kWh_kg` y `f_NOx`** (Lucian y Fiori, 2017; Houshfar et al., 2012), sin cambio de valores. Corregido el texto `{PENDING}` literal en la fuente de `lambda_burner`.
+- **Contrastes de `a_ret`, `n_ret` y `cp_b`** con Guo et al. (2015), Basso et al. (2016), Mendoza Martinez et al. (2021), Smith et al. (2016) y Dupont et al. (2014), sin cambio de valores.
+
 - **Vida útil de la planta: 15 → 20 años** (Saba et al., 2019; Bagheri y Wetterlund, 2023). En el cacao, el LCC del compromiso baja de 393.8 a 382.5 USD/t seca y el de la ruta directa de 519.5 a 510.5; el umbral de CAPEX de efluentes con ósmosis inversa sube de 6.44 a 6.89 M USD. El Monte Carlo muestrea la vida útil en 13.3-20-26.7 años.
 - **Parámetros: fuentes de Bagheri y Wetterlund (2023), Lucian y Fiori (2017) y Pawlak-Kruczek et al. (2023).** Eficiencia de caldera 0.85 con fuente; contraste para humedad de la torta, secador, electricidad auxiliar, razón de aire, mantenimiento y reactivos. Los resultados no cambian.
 - **Fig. 6 y Table S1: forma.** La Fig. 6 marca con rombo hueco los cruces con la otra fuente de calor externo (cacao con gas natural: LCC 89.7 %, GWP 75.3 % de humedad). La Table S1 da en inglés las etiquetas, unidades y fuentes genéricas del segundo plano y de la incertidumbre. Los resultados no cambian.
