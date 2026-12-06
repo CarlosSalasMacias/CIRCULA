@@ -24,7 +24,7 @@ CASE_REFERENCES = [
     "comparative techno-economic evaluation for hydrogen and methane production. *Biomass and Bioenergy, 202*, 108220. "
     "https://doi.org/10.1016/j.biombioe.2025.108220",
     "Rolz, C., Menchú, J. F., de Arriola, M. C., & de Micheo, F. (1980). Pressing of coffee pulp. *Agricultural "
-    "Wastes, 2*, 207–214. https://doi.org/10.1016/0141-4607(80)90017-7",
+    "Wastes, 2*(3), 207–214. https://doi.org/10.1016/0141-4607(80)90017-7",
     "Scholz, V., Daries, W., & Rinder, R. (2009). Mechanische Entwässerung von Silage. *Landtechnik, 64*(5), 333–335.",
     "Stepovoy, A. S., et al. (2026). Problems and prospective directions for improvement of beet pulp drying "
     "technology. *Agro-industrial Technologies of the Central Russia*.",
@@ -75,7 +75,7 @@ REFERENCES = [
     "wastewater technologies for sustainable treatment of highly loaded landfill leachate using GPS-X. "
     "*Bioengineering, 13*(3), 359. https://doi.org/10.3390/bioengineering13030359",
     "Bridgwater, A. V., Toft, A. J., & Brammer, J. G. (2002). A techno-economic comparison of power production by "
-    "biomass fast pyrolysis with gasification and combustion. *Renewable and Sustainable Energy Reviews, 6*, 181–248. "
+    "biomass fast pyrolysis with gasification and combustion. *Renewable and Sustainable Energy Reviews, 6*(3), 181–246. "
     "https://doi.org/10.1016/S1364-0321(01)00010-7",
     "Li, J., Tang, W. Z., & Gu, L. (2021). Energy efficiency assessment of China wastewater treatment plants by unit "
     "energy consumption per kg COD removed. *Environmental Technology*. https://doi.org/10.1080/09593330.2021.1969596",
@@ -109,8 +109,9 @@ REFERENCES = [
     "https://doi.org/10.1021/acs.energyfuels.6b00126",
     "Channiwala, S. A., & Parikh, P. P. (2002). A unified correlation for estimating HHV of solid, liquid and "
     "gaseous fuels. *Fuel, 81*(8), 1051–1063. https://doi.org/10.1016/S0016-2361(01)00131-4",
-    "Corvalán, C., Espinoza, A., Díaz-Robles, L. A., Cubillos, F., Vallejo, F., Gómez, J., … Figueroa Meriño, J. "
-    "(2021). Life cycle assessment for hydrothermal carbonization of urban organic solid waste in comparison with "
+    "Corvalán, C., Espinoza Pérez, A. T., Díaz-Robles, L. A., Cubillos, F., Vallejo, F., Gómez, J., Pino-Cortés, E., "
+    "Espinoza-Pérez, L., Pelz, S. K., Paczkowski, S., Rumberg, M., Carrasco, S., Silva, J., Lapuerta, M., "
+    "Cereceda-Balic, F., Pazo, A., Monedero, E., & Figueroa Meriño, J. (2021). Life cycle assessment for hydrothermal carbonization of urban organic solid waste in comparison with "
     "gasification process: A case study of Southern Chile. *Environmental Progress & Sustainable Energy, 40*(6), e13688. "
     "https://doi.org/10.1002/ep.13688",
     "Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic "
@@ -122,7 +123,7 @@ REFERENCES = [
     "Golecha, R., & Gan, J. (2016). Biomass transport cost from field to conversion facility when biomass yield "
     "density and road network vary with transport radius. *Applied Energy, 164*, 321–331. "
     "https://doi.org/10.1016/j.apenergy.2015.11.070",
-    "Gunarathne, D. S., Mueller, A., Fleck, S., Kolb, T., Chmielewski, J. K., & Yang, W. (2014). Gasification "
+    "Gunarathne, D. S., Mueller, A., Fleck, S., Kolb, T., Chmielewski, J. K., Yang, W., & Blasiak, W. (2014). Gasification "
     "characteristics of hydrothermal carbonized biomass in an updraft pilot-scale gasifier. *Energy & Fuels, "
     "28*(3), 1992–2002. https://doi.org/10.1021/ef402342e",
     "Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods and applications. A "
@@ -134,7 +135,7 @@ REFERENCES = [
     "Requirements and guidelines* (ISO Standard No. 14044:2006). https://www.iso.org/standard/38498.html",
     "IPCC. (2006). *2006 IPCC guidelines for national greenhouse gas inventories, Volume 2: Energy* (Cap. 2, Tabla 2.2). "
     "IGES. https://www.ipcc-nggip.iges.or.jp/public/2006gl/vol2.html",
-    "Jeder, A., Sanchez-Sanchez, A., Gadonneix, P., Masson, E., Ouederni, A., & Celzard, A. (2018). The severity "
+    "Jeder, A., Sanchez-Sanchez, A., Gadonneix, P., Masson, E., Ouederni, A., Celzard, A., & Fierro, V. (2018). The severity "
     "factor as a useful tool for producing hydrochars and derived carbon materials. *Environmental Science and "
     "Pollution Research, 25*(2), 1497–1507. https://doi.org/10.1007/s11356-017-0366-7",
     "Kulkarni, A., Baker, R., Abdoulmomine, N., Adhikari, S., & Bhavnani, S. (2016). Experimental study of "
@@ -151,13 +152,13 @@ REFERENCES = [
     "Techno-economic and life cycle assessment of an integrated hydrothermal carbonization system for sewage sludge. "
     "*Journal of Cleaner Production, 277*, 122930. https://doi.org/10.1016/j.jclepro.2020.122930",
     "Mendecka, B., Lombardi, L., Micali, F., & De Risi, A. (2020). Energy recovery from olive pomace by hydrothermal "
-    "carbonization on hypothetical industrial scale: A LCA perspective. *Waste and Biomass Valorization, 11*, "
+    "carbonization on hypothetical industrial scale: A LCA perspective. *Waste and Biomass Valorization, 11*(10), "
     "5503–5519. https://doi.org/10.1007/s12649-020-01212-0",
     "Overend, R. P., & Chornet, E. (1987). Fractionation of lignocellulosics by steam-aqueous pretreatments. "
     "*Philosophical Transactions of the Royal Society of London. Series A, Mathematical and Physical Sciences, "
     "321*(1561), 523–536. https://doi.org/10.1098/rsta.1987.0029",
     "Pandey, B., Prajapati, Y. K., & Sheth, P. N. (2019). Recent progress in thermochemical techniques to produce "
-    "hydrogen gas from biomass: A state of the art review. *International Journal of Hydrogen Energy, 44*, "
+    "hydrogen gas from biomass: A state of the art review. *International Journal of Hydrogen Energy, 44*(47), "
     "25384–25415. https://doi.org/10.1016/j.ijhydene.2019.08.031",
     "Landázuri, A. C., Prócel, L. M., Caisaluisa, O., Beltrán, K., Holguín, E., Yépez, S., Orejuela-Escobar, L. M., "
     "Guerrero, V. H., Herrera, N., & Taco, R. (2023). Valorization of ripe banana peels and cocoa pod husk hydrochars "
@@ -179,8 +180,8 @@ REFERENCES = [
     "Towler, G., & Sinnott, R. (2022). Capital cost estimating. In *Chemical engineering design: Principles, "
     "practice and economics of plant and process design* (3rd ed., pp. 239–278). Butterworth-Heinemann. "
     "https://doi.org/10.1016/b978-0-12-821179-3.00007-8",
-    "Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., … "
-    "Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural "
+    "Urbanowska, A., Kabsch-Korbutowicz, M., Wnukowski, M., Seruga, P., Baranowski, M., Pawlak-Kruczek, H., "
+    "Serafin-Tkaczuk, M., Krochmalny, K., & Niedźwiecki, Ł. (2020). Treatment of liquid by-products of hydrothermal carbonization (HTC) of agricultural "
     "digestate using membrane separation. *Energies, 13*(1), 262. https://doi.org/10.3390/en13010262",
     "Umeda, K., Nakamura, S., Lu, D., & Yoshikawa, K. (2019). Biomass gasification employing low-temperature "
     "carbonization pretreatment for tar reduction. *Biomass and Bioenergy, 126*, 142–149. "
@@ -595,7 +596,7 @@ def _table_references(R, tables, known, extra=()):
                 order.append(key)
                 best[key] = None
             if ok and best[key] is None:
-                best[key] = f"{name}. {frag}."
+                best[key] = f"{name}. {frag}" + ("" if re.search(r"https?://\S+$", frag) else ".")
             elif best[key] is None:
                 best.setdefault(("_name",) + key, name)
     return [best[k] or f"{best[('_name',) + k]}. [datos de publicación por completar]" for k in order]
@@ -1348,7 +1349,7 @@ def _methods(R):
     sec.append(("2.7 Análisis de ciclo de vida (ACV)", [
         f"Se aplica TRACI 2.1/2.2 (Bare, 2011, 2012; U.S. Environmental Protection Agency, 2022) en siete categorías de impacto: calentamiento global (GWP), "
         f"acidificación (AP), eutrofización (EP), agotamiento del ozono (ODP), material particulado con efectos "
-        f"respiratorios (PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2, idénticos a los de 2.1 para estas sustancias; el de eutrofización es de TRACI 2.1, pues la EPA lo retiró en 2.2. Las emisiones de primer plano, "
+        f"respiratorios (PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2, idénticos a los de 2.1 para estas sustancias; el de eutrofización es de TRACI 2.1, porque TRACI 2.2 lo sustituye por factores espaciales separados para agua dulce y agua marina. Las emisiones de primer plano, "
         f"que son combustión, efluente y cenizas, se caracterizan con los factores de la Tabla S1 del material suplementario; el segundo plano, "
         f"que incluye electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas, usa factores por "
         f"unidad; el camión (0.13 kg CO₂-eq/t·km) y el gas natural (0.067 kg CO₂-eq/MJ) son de Taskhiri et al. (2019, "
@@ -1383,7 +1384,7 @@ def _methods(R):
         f"se llama frente no dominado aproximado. La convergencia se evalúa con {len(R['convergence']['seeds']) - 1} "
         f"semillas adicionales, con hipervolumen de referencia común. Las restricciones son la "
         f"aproximación del intercambiador, la coherencia del HHV del líquido, fracciones elementales del líquido ≥ 0, "
-        f"HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión ≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang & Yoon, 1981) con pesos "
+        f"HHV implícito de los orgánicos, L ≥ 0, sólidos ≤ 25 %, presión ≤ 50 bar y flujos de agua no negativos. El compromiso se elige con TOPSIS (Hwang y Yoon, 1981) con pesos "
         f"{nv(opt['topsis_weights'][0])} (LCC) y {nv(opt['topsis_weights'][1])} ({R['obj2']}) y la normalización vectorial "
         f"del método original, que divide cada objetivo por la norma euclídea de sus valores en el frente; así conserva las "
         f"diferencias proporcionales, de modo que pesa más el objetivo que varía más en términos relativos. La "
