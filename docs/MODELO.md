@@ -165,7 +165,7 @@ severidad: `M_f = m_lo + (m_hi − m_lo) · exp(−k_f · (log R0 − 3))`, con 
 
 ## 7. ACV: TRACI 2.1/2.2, siete categorías
 
-Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012; la EPA la retiró en 2.2); sus cinco factores se verificaron en la hoja oficial de TRACI 2.1. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
+Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2 (U.S. EPA, 2022; hoja `traci_2_2.xlsx`, «Updated 3/2/2022»; extracto en `docs/data/traci_2_2_subset.csv`), idénticos a los de 2.1 para estas sustancias. Eutrofización es de TRACI 2.1 (Bare, 2012), porque TRACI 2.2 la sustituye por factores espaciales separados para agua dulce y agua marina (Henderson et al., 2021); sus cinco factores se verificaron en la hoja oficial de TRACI 2.1. Las emisiones de primer plano (combustión, transporte, efluente) se caracterizan con `catalog.TRACI`. Las de
 segundo plano (electricidad, gas natural, transporte por t·km) usan factores por unidad para las siete categorías,
 de `catalog.GRIDS` y `catalog.BACKGROUND`. El resultado se desglosa por etapa: transporte, HTC (calor y
 electricidad), secado, gasificación/combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor
