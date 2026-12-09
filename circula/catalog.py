@@ -725,9 +725,14 @@ GRIDS = {
     "PE": _grid("Perú", 0.151, *[v * 0.151 / 0.20 for v in (7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9)],
                 ("GWP: 0.151 t CO2-eq/MWh, consumo de electricidad del SEIN, factor de 2024 del MINAM para Huella de "
                  "Carbono Perú (0.151070845 t CO2e/MWh), tal como lo cita el informe de huella de carbono corporativa "
-                 "2024 de Compañía de Minas Buenaventura (A2G, 13-may-2025, Tabla 10). No se consultó la publicación "
-                 "del MINAM; el Inventario Nacional de GEI 2000-2021 no da un factor de red. Demás categorías: "
-                 "escaladas con el GWP.")),
+                 "2024 de Compañía de Minas Buenaventura (A2G, 13-may-2025, Tabla 10; sus anexos dan 0.1536 para 2021, "
+                 "«Minam, entregado 2022»). Sin fuente primaria abierta: el MINAM no publica el factor vigente en "
+                 "minam.gob.pe, infocarbono.minam.gob.pe, sinia.minam.gob.pe ni gob.pe (revisión de dic-2026); la "
+                 "plataforma Huella de Carbono Perú lo entrega solo a organizaciones con RUC (RM 185-2021-MINAM, guía, "
+                 "11.2: usa los factores del INGEI) y su ficha técnica de factores por consumo de electricidad (0.151, "
+                 "FEG = emisiones de generación / electricidad generada en el SEIN) ya no está en dominios oficiales. "
+                 "El Inventario Nacional de GEI 2000-2021 no da un factor de red. Demás categorías: escaladas con el "
+                 "GWP.")),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
                  "de 28-02-2025, con base en la notificación de la CRE; "
