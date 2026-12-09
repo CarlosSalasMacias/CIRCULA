@@ -1047,7 +1047,7 @@ def _y_inf_note_es(R):
                 f"general ({gen}) subestima esos rendimientos en 15-20 puntos. El ajuste tiene cuatro límites. Primero, "
                 f"los ensayos no son HTC en agua pura ni de 30-60 min: Landázuri et al. (2023) añadieron ácido cítrico "
                 f"(0.18 g en 90 mL) y trabajaron 2-6 h, y Susanti et al. (2022) lavaron la cáscara, mantuvieron 24 h y "
-                f"lavaron el hidrochar con etanol. Segundo, " + _yield_point_txt(R) + f"Tercero, el resultado depende de la fracción de cenizas retenida en el hidrochar (0.47 si quedan "
+                f"lavaron el hidrochar con etanol. Segundo, " + _yield_point_txt(R) + f"Tercero, y∞ depende de las cenizas que retiene el hidrochar (0.47 si quedan "
                 f"todas y 0.67 si no queda ninguna), "
                 f"por lo que y∞ se muestrea con ±{n(100 * pm, 3)} % en el Monte Carlo; las cenizas de Susanti et al. "
                 f"(11.7 %) proceden de otra publicación. Cuarto, Landázuri et al. secaron la cáscara y el hidrochar a "
@@ -2659,30 +2659,34 @@ def _reflow(ps, lo=PARA_MIN, hi=PARA_MAX):
             merged[-1] = merged[-1] + " " + t
         else:
             merged.append(t)
-    out = []
-    for t in merged:
-        n_w = wc(t)
-        if t.startswith("[") or n_w <= hi:
-            out.append(t)
-            continue
-        sents = _sentences(t)
+    def split(t):
+        """Parte por oraciones en trozos parecidos; vuelve a partir los que aún pasan de ``hi``."""
+        n_w, sents = wc(t), _sentences(t)
+        if n_w <= hi or len(sents) < 2:
+            return [t]
         k = -(-n_w // hi)                      # número de trozos
         target = n_w / k
-        cur, acc = [], 0
-        for i, snt in enumerate(sents):
+        parts, cur, acc = [], [], 0
+        for snt in sents:
             w = wc(snt)
-            left = len(out)
             if cur and acc + w / 2 > target:
-                out.append(" ".join(cur))
+                parts.append(" ".join(cur))
                 cur, acc = [], 0
             cur.append(snt)
             acc += w
-            del left
         if cur:
-            if out and acc < lo / 2 and wc(out[-1]) + acc <= hi * 1.15:
-                out[-1] += " " + " ".join(cur)
+            if parts and acc < lo / 2 and wc(parts[-1]) + acc <= hi:
+                parts[-1] += " " + " ".join(cur)
             else:
-                out.append(" ".join(cur))
+                parts.append(" ".join(cur))
+        if len(parts) == 1:                    # una oración domina: corte en la mitad de las oraciones
+            h = len(sents) // 2
+            parts = [" ".join(sents[:h]), " ".join(sents[h:])]
+        return [q for x in parts for q in split(x)]
+
+    out = []
+    for t in merged:
+        out.extend([t] if t.startswith("[") else split(t))
     return out
 
 

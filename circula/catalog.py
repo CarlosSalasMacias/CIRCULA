@@ -1224,7 +1224,7 @@ HIDDEN_PARAMS = {"p0_bar", "T0_C"}
 DEFAULTS = {
     "config_version": 2,
     "location": "",
-    "feedstock": {"id": "benchmark_mix", "overrides": {}},
+    "feedstock": {"id": "cocoa_pod_husk", "overrides": {}},
     "process": {
         "functional_unit": "1 t dry", "feed_kg_h": 1000.0, "feed_basis": "dry", "operating_h_y": 7920.0,
         "bounds": {"T_htc_C": [180.0, 250.0], "t_htc_min": [30.0, 60.0], "water_ratio": [5.0, 10.0],

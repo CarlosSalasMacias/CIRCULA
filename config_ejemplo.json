@@ -1,7 +1,7 @@
 {
   "config_version": 2,
   "feedstock": {
-    "id": "benchmark_mix",
+    "id": "cocoa_pod_husk",
     "overrides": {}
   },
   "process": {
