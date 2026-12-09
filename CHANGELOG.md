@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Chile: gas verificado.** La base de poder calorífico superior (9 300 kcal/m³), que el aviso de Metrogas no declara, se toma de Energas, Gasvalpo y la CNE. El valor no cambia (0.0143 USD/MJ).
 - **Colombia: gas verificado.** Poder calorífico superior medido por TGI en Cali en noviembre de 2026 (42.39 MJ/m³) en lugar de la composición de 2016: 0.0193 → 0.0194 USD/MJ, verificado.
 - **Interfaz: cacao por defecto.** La aplicación abre con la cáscara de mazorca de cacao (caso de estudio) en lugar de la mezcla de referencia de Leiva-González. El borrador ya no deja párrafos de más de 140 palabras al partir los largos.
 - **Interfaz: casos de verificación aparte.** Los residuos, países y redes que solo sirven para reproducir los estudios publicados pasan a un grupo propio al final de cada desplegable.
