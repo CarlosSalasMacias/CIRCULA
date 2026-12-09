@@ -947,16 +947,20 @@ _CO_ELEC = {"value": 0.2568, "verified": True, "source": (
     "contribución, 1 033.9952 COP/kWh (0.3081 USD/kWh). Nivel 1 (propiedad de Enel): 1 016.9383. Cargo fijo de "
     "comercialización de 10 926.96 COP/factura, despreciable")}
 
-_CO_NG = {"value": 0.0221, "verified": False, "source": (
+_CO_NG = {"value": 0.0193, "verified": False, "source": (
     "Gases de Occidente S.A. E.S.P. (2026). Tarifas de gas natural, noviembre de 2026, mercado relevante de Valle y "
     "norte del Cauca (Resolución CREG 137 de 2013): usuario regulado industrial, costo unitario variable 2 757.63 "
     "COP/m³ para 0-30 000 m³/mes (2 594.63 de 30 001 a 75 000), con suministro, transporte y distribución hasta la "
-    "planta. " + _CO_TRM + ". Supuesto: poder calorífico de 1 000 BTU/pie³ = 37.26 MJ/m³ = 0.0221 USD/MJ. Desde "
-    "la Resolución CREG 137 de 2013 el volumen facturado ya no se corrige a ese poder calorífico de referencia (CREG, "
-    "Concepto 5096 de 2014; el factor de poder calorífico solo ajusta el cargo de distribución), así que el costo por "
-    "MJ depende del poder calorífico real del gas entregado, que la tarifa no publica. Contraste: costo "
-    "unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, Boletín tarifario de gas "
-    "combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
+    "planta. " + _CO_TRM + ". Poder calorífico: mezcla Cusiana/Cupiagua del nodo Mariquita, que abastece el "
+    "occidente (UPME e INCOMBUSTION-Natura, Consultoría técnica para el fortalecimiento y mejora de la base de datos "
+    "de factores de emisión de los combustibles colombianos, FECOC, informe final, Tabla 3, cromatografías de TGI de "
+    "enero a octubre de 2016): PCI 38.47 MJ/m³ st (46.65 MJ/kg) y PCS 51.55 MJ/kg, de donde PCS = 38.47 × 51.55 / "
+    "46.65 = 42.51 MJ/m³ st, la misma base (superior) que Chile y Perú; 0.8218 USD/m³ / 42.51 = 0.0193 USD/MJ. Está "
+    "dentro del intervalo del RUT, 35.4-42.8 MJ/m³ (Tibaquirá et al., UTP, informe final GNL a pequeña escala, 2019). "
+    "Desde la Resolución CREG 137 de 2013 el volumen facturado ya no se corrige a un poder calorífico de referencia "
+    "(CREG, Concepto 5096 de 2014). Por revisar: la composición es de 2016 y la tarifa no publica el poder calorífico "
+    "del gas entregado. Contraste: costo unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, "
+    "Boletín tarifario de gas combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
 
 _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
