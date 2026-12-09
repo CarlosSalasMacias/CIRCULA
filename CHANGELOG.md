@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Perú: factor de red calculado con datos primarios.** Emisiones de generación eléctrica del inventario nacional (NID, 1.A.1.a.i, 2021) entre la producción del SEIN (COES): 0.151 → 0.1648 t CO₂e/MWh. Cota superior (incluye sistemas aislados); el valor del MINAM no se publica en abierto.
+- **Chile: gas con la tarifa industrial de Metrogas.** GNISA de agosto de 2026, sin IVA (15.08 USD/MMBtu): 0.0209 → 0.0143 USD/MJ, por revisar la base del poder calorífico. La tarifa comercial que se usaba incluía IVA.
 - **Colombia: gas con el poder calorífico del FECOC.** Mezcla del nodo Mariquita (42.51 MJ/m³, superior) en lugar del supuesto de 37.26: 0.0221 → 0.0193 USD/MJ, por revisar.
 - **Perú: mano de obra verificada.** La CTS (una remuneración más 1/6 de la gratificación) se contrastó con SUNAFIL; el valor no cambia (5 883 USD/año).
 - **Chile: agua verificada.** Pliego oficial de Aguas Andinas (mayo de 2026), que incluye IVA; descontado: 0.6352 → 0.5125 USD/m³.
