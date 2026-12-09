@@ -833,25 +833,40 @@ _CO_WATER = {"value": 1.3288, "verified": True, "source": (
     "1.3288 USD/m³; cargo fijo 11 876.64 COP/mes. Sin el alcantarillado (7 251.90 COP/m³). " + _CO_TRM +
     ". Indicativo: tarifa de Bogotá; la de cada municipio es distinta")}
 
-_CO_LAB = {"value": 8390.97, "verified": False, "status": "calculated", "source": (
+_CO_LAB = {"value": 9532.16, "verified": False, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con el salario mínimo (Decreto 1469 de 2025: 1 750 905 COP/mes), en COP/año: "
     "salario 12 × 1 750 905 = 21 010 860; prima de servicios de un mes (Código Sustantivo del Trabajo, art. 306) = "
     "1 750 905; cesantías de un mes (art. 249) = 1 750 905; intereses de 12 % sobre las cesantías = 210 109; pensión, "
     "12 % a cargo del empleador (Ley 100 de 1993, art. 20: el empleador paga 75 % de la cotización; 16 % = 13.5 % más "
     "los incrementos de 2004-2006 y el punto adicional que el artículo permite desde 2008) = "
     "2 521 303; riesgos laborales, clase IV con la tarifa inicial de 4.350 % (Decreto 1772 de 1994, art. 13; supuesto, "
-    "la clase la asigna la ARL según la actividad; clases I a V: 0.522 a 6.960 %) = 913 972. Total 28 158 054 COP/año "
-    "= 8 390.97 USD/año. " + _CO_TRM + ". Por revisar: falta la fuente de la caja de compensación (4 %, unos 250 "
-    "USD/año más), del auxilio de transporte de 2026 y de la exoneración de salud, SENA e ICBF para sueldos de menos "
-    "de 10 salarios mínimos (Estatuto Tributario, art. 114-1), que aquí se asume. Las vacaciones (15 días hábiles, "
-    "art. 186) se pagan con el salario")}
+    "la clase la asigna la ARL según la actividad; clases I a V: 0.522 a 6.960 %) = 913 972; caja de compensación "
+    "familiar, 4 % de la nómina de salarios (Ley 21 de 1982, arts. 9, 12 y 17) = 840 434; auxilio de transporte, "
+    "12 × 249 095 (Decreto 1470 de 2025, art. 1: trabajadores que devengan hasta 2 salarios mínimos) = 2 989 140. "
+    "Total 31 987 628 COP/año = 9 532.16 USD/año. " + _CO_TRM + ". Sin SENA (2 %), ICBF ni salud: el Estatuto "
+    "Tributario, art. 114-1 (Ley 1819 de 2016, art. 65), exonera a las sociedades declarantes de renta por los "
+    "trabajadores que devengan menos de 10 salarios mínimos. Las vacaciones (15 días hábiles, art. 186) se pagan con "
+    "el salario. Cota inferior: la prima y las cesantías se calculan sobre el salario, sin el auxilio de transporte "
+    "(la norma que lo incluye en su base no se consultó; unos 160 USD/año más), y la clase de riesgo es supuesta")}
+
+_CO_ELEC = {"value": 0.2568, "verified": True, "source": (
+    "Enel Colombia S.A. E.S.P. (2026). Tarifas de energía eléctrica reguladas por la CREG, noviembre de 2026 (pliego "
+    "tarifario de Bogotá y Cundinamarca; costo unitario CU según la Resolución CREG 119 de 2007): sector no residencial, "
+    "oficial e industrial sin contribución, tarifa sencilla monomia en nivel de tensión 2 (11.4 y 13.2 kV), 861.6627 "
+    "COP/kWh (generación 411.1302, transmisión 49.0489, distribución 179.7853, comercialización 86.1710, pérdidas "
+    "25.4821, restricciones 110.0452). " + _CO_TRM + " = 0.2568 USD/kWh. Supuestos: conexión en nivel 2, como la media "
+    "tensión de Ecuador y México, y planta exenta de la contribución de solidaridad como usuario industrial; con "
+    "contribución, 1 033.9952 COP/kWh (0.3081 USD/kWh). Nivel 1 (propiedad de Enel): 1 016.9383. Cargo fijo de "
+    "comercialización de 10 926.96 COP/factura, despreciable")}
 
 _CO_NG = {"value": 0.0221, "verified": False, "source": (
     "Gases de Occidente S.A. E.S.P. (2026). Tarifas de gas natural, noviembre de 2026, mercado relevante de Valle y "
     "norte del Cauca (Resolución CREG 137 de 2013): usuario regulado industrial, costo unitario variable 2 757.63 "
     "COP/m³ para 0-30 000 m³/mes (2 594.63 de 30 001 a 75 000), con suministro, transporte y distribución hasta la "
-    "planta. " + _CO_TRM + ". Supuesto: poder calorífico de referencia de 1 000 BTU/pie³ = 37.26 MJ/m³ (factor de "
-    "poder calorífico 1.00 en la tarifa; la definición de la CREG no se pudo leer) = 0.0221 USD/MJ. Contraste: costo "
+    "planta. " + _CO_TRM + ". Supuesto: poder calorífico de 1 000 BTU/pie³ = 37.26 MJ/m³ = 0.0221 USD/MJ. Desde "
+    "la Resolución CREG 137 de 2013 el volumen facturado ya no se corrige a ese poder calorífico de referencia (CREG, "
+    "Concepto 5096 de 2014; el factor de poder calorífico solo ajusta el cargo de distribución), así que el costo por "
+    "MJ depende del poder calorífico real del gas entregado, que la tarifa no publica. Contraste: costo "
     "unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, Boletín tarifario de gas "
     "combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
 
@@ -954,8 +969,9 @@ LOCATIONS = {
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC,
                                            "labor_USD_worker_y": _MX_LAB, "water_USD_m3": _MX_WATER,
                                            "ash_disposal_USD_t": _MX_ASH}),
-    "CO": _loc("Colombia", "Colombia", "CO", {"discount_rate": _CO_TSD, "water_USD_m3": _CO_WATER,
-                                              "natural_gas_USD_MJ": _CO_NG, "labor_USD_worker_y": _CO_LAB}),
+    "CO": _loc("Colombia", "Colombia", "CO", {"electricity_USD_kWh": _CO_ELEC, "discount_rate": _CO_TSD,
+                                              "water_USD_m3": _CO_WATER, "natural_gas_USD_MJ": _CO_NG,
+                                              "labor_USD_worker_y": _CO_LAB}),
     "PE": _loc("Perú", "Perú", "PE", {"discount_rate": _PE_TSD}),
     "CL": _loc("Chile", "Chile", "CL"),
     "ES": _loc("España", "España", "ES"),
