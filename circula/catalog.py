@@ -700,10 +700,15 @@ GRIDS = {
     "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
     # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
     # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
-    "CL": _grid("Chile", 0.2017, *[v * 0.2017 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
-                ("GWP: 0.2017 t CO2-eq/MWh, SEN 2024, según Cochilco (2025), Emisiones de GEI asociadas a la minería "
-                 "del cobre al año 2024 (fuente secundaria; el portal del Ministerio de Energía y los datos del "
-                 "Coordinador Eléctrico Nacional no fueron accesibles). Demás categorías: escaladas con el GWP. "
+    "CL": _grid("Chile", 0.247, *[v * 0.247 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
+                ("GWP: 0.247 t CO2-eq/MWh, Sistema Eléctrico Nacional (SEN), promedio anual de 2025 (Ministerio de "
+                 "Energía, Factores de Emisión, visualización en Energía Abierta de la Comisión Nacional de Energía, "
+                 "https://energiaabierta.cl/visualizaciones/factor-de-emision-sic-sing/, consultada el 2026-12-09). "
+                 "Valor leído de la gráfica vectorial (resolución ±0.001): el promedio anual coincide con la media de "
+                 "los 12 meses de 2025. Desde enero de 2026 el ministerio usa otra metodología (Res. Ex. 61/2026), lo "
+                 "que puede romper la serie. La serie actual da 0.213 para 2024, por encima del 0.2021 que HuellaChile "
+                 "(Ministerio del Medio Ambiente, reglas de contabilidad V02, 20-feb-2026) citó del mismo portal: la serie parece "
+                 "revisada. Demás categorías: escaladas con el GWP. "
                  f"{PENDING}")),
     "CO": _grid("Colombia", 0.220, *[v * 0.220 / 0.17 for v in (6.0e-4, 7.0e-5, 1.0e-2, 7.0e-5, 0.40, 3.4e-9)],
                 ("GWP: 0.220 t CO2-eq/MWh, factor del Sistema Interconectado Nacional 2024 para inventarios de GEI "
@@ -724,7 +729,7 @@ GRIDS = {
                  "https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf, consultado el "
                  "2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
 }
-GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
+GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CL", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 # Propiedades «calculadas con datos publicados»: CIRCULA las calcula con un método documentado y reproducible a partir
 # de inventarios y estadísticas oficiales publicados, pero ninguna fuente primaria reporta el valor. No son pendientes.
 GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"]}
