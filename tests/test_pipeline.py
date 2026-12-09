@@ -334,6 +334,9 @@ def test_precios_ecuador():
     # cenizas en Galápagos: relleno del continente + flete SPTMF 009/11 + operador portuario (CGREG 010-2023), sin IVA
     assert gal["ash_disposal_USD_t"] == round(30.08 + 64.68 * 1.40, 2) == 120.63
     assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 112.61
+    # agua de San Cristóbal: ordenanza ORD-004-GADCSC-2016, industrial > 50 m³/mes, sin alcantarillado (verificada)
+    assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["water_USD_m3"] == 1.92
+    assert catalog.param_origin("water_USD_m3", 1.92, "EC_GAL_SCR")[1] == "verified"
     assert pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]["ash_disposal_USD_t"] == round(30.08 + 71.48 * 1.20, 2)
     assert catalog.param_origin("ash_disposal_USD_t", 120.63, "EC_GAL_SCZ")[1] == "indicative"
     # Manabí (Portoviejo): el agua es la del cantón (verificada); las cenizas siguen con la tasa de Quito (indicativa)

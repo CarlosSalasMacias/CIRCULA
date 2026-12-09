@@ -355,12 +355,23 @@ El flete a Galápagos sigue con la tarifa de 2011 (SPTMF 009/11) y las cenizas d
 El flete Guayaquil–Galápagos sigue siendo el de 2011; ninguna norma posterior recibida lo reemplaza. Las cenizas de las
 islas siguen indicativas.
 
+## Novena entrega: agua de San Cristóbal (añadido el 2026-12-09)
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| GAD Municipal de San Cristóbal, ORD-004-GADCSC-2016, Ordenanza reformatoria a la Ordenanza sustitutiva de agua potable y alcantarillado (aprobada el 6-jul-2016, sancionada el 8-jul-2016; PDF escaneado, leído como imagen) | Art. 7: industrial 1.17 / 1.42 / 1.92 USD/m³ (0-25, 26-50, > 50 m³/mes), cargo básico 5.85 USD (0-5 m³). Art. 8: agua por tanquero, industrial 0.05 USD/galón (150 USD por 3000 galones, unos 13.2 USD/m³); agua cruda 0.02 USD/galón. Art. 9: alcantarillado industrial 45 % del consumo. Disp. general tercera: tarifa fija rural industrial 6.30 USD/mes | `water_USD_m3` = 1.92, Galápagos (San Cristóbal), **verificado** |
+
+- Se carga el bloque de más de 50 m³/mes, el que paga una planta con consumo continuo, sin el alcantarillado (con él,
+  1.92 × 1.45 = 2.78 USD/m³), como en Portoviejo. El tanquero queda fuera: es para quien no tiene red.
+- La ordenanza entra en vigencia con su publicación en el Registro Oficial, que no se vio; no se halló una reforma
+  posterior. Santa Cruz e Isabela siguen con el valor genérico.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua por isla; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
+- Galápagos: agua de Santa Cruz e Isabela; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
   de cada isla, para pasar las cenizas de indicativas a verificadas.
 - Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el Acuerdo 002-2010,
   ya completo, no la fija; podría estar en una norma técnica posterior o en la guía de dictamen de prioridad).

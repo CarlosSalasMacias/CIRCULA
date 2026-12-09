@@ -1053,6 +1053,15 @@ def _ec_ash_gal(ruta, flete, recargo, isla):
 
 
 _EC_ASH_GAL_SCR = _ec_ash_gal(1, 58.95, 0.40, "Puerto Baquerizo Moreno")
+
+# San Cristóbal (Galápagos): tarifa de agua del cantón (ordenanza reformatoria de 2016).
+_EC_WATER_GAL_SCR = {"value": 1.92, "verified": True, "source": (
+    "GAD Municipal del cantón San Cristóbal (2016). Ordenanza reformatoria a la Ordenanza sustitutiva que regula la "
+    "provisión y servicios de agua potable y alcantarillado del cantón San Cristóbal (ORD-004-GADCSC-2016; aprobada el "
+    "6-jul-2016, sancionada el 8-jul-2016), art. 7 (sustituye el art. 33): categoría industrial, más de 50 m³/mes, "
+    "1.92 USD/m³ (0-25 m³: 1.17; 26-50 m³: 1.42; cargo básico 5.85 USD por 0-5 m³). Sin el alcantarillado (art. 9: "
+    "45 % para la categoría industrial, que llevaría a 2.78 USD/m³). Tarifa del cantón de la planta; vigente desde su "
+    "publicación en el Registro Oficial, que no se vio, y no se halló una reforma posterior")}
 _EC_ASH_GAL_SCZ = _ec_ash_gal(2, 64.68, 0.40, "Puerto Ayora")
 _EC_ASH_GAL_ISA = _ec_ash_gal(3, 71.48, 0.20, "Puerto Villamil")
 
@@ -1070,7 +1079,8 @@ LOCATIONS = {
                         "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ}),
     "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCR}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCR,
+                        "water_USD_m3": _EC_WATER_GAL_SCR}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
                         "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA}),
