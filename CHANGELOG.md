@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Chile: gratificación legal en la mano de obra.** Se suma el 25 % de las remuneraciones (Código del Trabajo, art. 50), que también paga cotizaciones: 7 100 → 8 875 USD/año, por revisar (sin la cotización adicional por riesgo).
 - **Chile: mano de obra.** Costo legal con el ingreso mínimo de 2026 (Ley 21.830) y las cotizaciones del empleador (seguro de cesantía, accidentes del trabajo y el 3.5 % de la reforma de pensiones): 7 100 USD/año, por revisar (sin la cotización adicional por riesgo ni la gratificación legal).
 - **Colombia: mano de obra completa.** El auxilio de transporte entra en la base de la prima y las cesantías (Ley 1 de 1963, art. 7): 9 532 → 9 690 USD/año, ahora verificada.
 - **Perú: precios locales con fuente.** Electricidad en media tensión de Pluz (0.1144 USD/kWh) y agua industrial de SEDAPAL (2.73 USD/m³), verificadas; gas natural de Cálidda (0.0069 USD/MJ) y mano de obra con la remuneración mínima de octubre de 2026 (5 883 USD/año), por revisar. El factor de la red pasa de 0.20 a 0.151 t CO2-eq/MWh (MINAM, 2024, citado por una fuente secundaria). Tipo de cambio: 3.469 PEN/USD (BCRP, noviembre de 2026).
