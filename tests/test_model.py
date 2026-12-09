@@ -561,7 +561,7 @@ def test_texto_incertidumbre_describe_amplitudes_efectivas(sesion_cacao):
     assert "±30 %" in txt                           # costos de referencia de los equipos
     # el residuo sin amplitud propia usa la general de y∞
     s2 = pipeline.Session()
-    s2.run(_CFG_TXT)
+    s2.run({**_CFG_TXT, "feedstock": {"id": "benchmark_mix"}})
     assert "y∞ ±17.5 %" not in _seccion(report._methods(s2.R), "2.10")
 
 
