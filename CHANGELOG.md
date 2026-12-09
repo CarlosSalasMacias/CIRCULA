@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Perú: mano de obra verificada.** La CTS (una remuneración más 1/6 de la gratificación) se contrastó con SUNAFIL; el valor no cambia (5 883 USD/año).
+- **Chile: agua verificada.** Pliego oficial de Aguas Andinas (mayo de 2026), que incluye IVA; descontado: 0.6352 → 0.5125 USD/m³.
 - **Chile: gas con el poder calorífico de Metrogas.** 9 300 kcal/m³ (38.94 MJ/m³, base de la CNE) en lugar del supuesto de 37.26: 0.0219 → 0.0209 USD/MJ, por revisar.
 - **Perú: gas con el pliego de diciembre.** Pliego de Cálidda de diciembre de 2026 (categoría C): 0.00639 → 0.00635 USD/MJ, ahora verificado; la Ley 27735 se contrastó con su texto.
 - **Chile: tasa de descuento.** Tasa social de descuento del Ministerio de Desarrollo Social y Familia (precios sociales 2026): 5.5 %, verificada.
