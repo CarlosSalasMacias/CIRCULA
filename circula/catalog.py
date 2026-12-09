@@ -818,6 +818,10 @@ _MX_ASH = {"value": 44.55, "verified": True, "source": (
 # 27-nov-1991).
 _CL_TC = ("dólar observado, promedio de noviembre de 2026 (tabla anual «Dolar_2026», fila Promedio; serie diaria "
           "del Banco Central de Chile) = 999.24 CLP/USD")
+_CL_TSD = {"value": 0.055, "verified": True, "source": (
+    "Ministerio de Desarrollo Social y Familia, Subsecretaría de Evaluación Social, División de Evaluación Social de "
+    "Inversiones (2026). Precios sociales, reporte anual 2026 (31-mar-2026), Tabla 1.1: tasa social de descuento "
+    "5.5 % (actualizada en 2024). Es la tasa para proyectos públicos; un inversor privado puede exigir una mayor")}
 _CL_ELEC = {"value": 0.1654, "verified": True, "source": (
     "Enel Distribución Chile S.A. (2026). Tarifas de suministro eléctrico de diciembre de 2026 (Decretos 5T de 2024 y "
     "8T de 2026 del Ministerio de Energía), tarifa AT4.3, comuna de Santiago, valores netos sin IVA: cargo por energía "
@@ -1052,7 +1056,8 @@ LOCATIONS = {
     "PE": _loc("Perú", "Perú", "PE", {"electricity_USD_kWh": _PE_ELEC, "discount_rate": _PE_TSD,
                                      "water_USD_m3": _PE_WATER, "natural_gas_USD_MJ": _PE_NG,
                                      "labor_USD_worker_y": _PE_LAB}),
-    "CL": _loc("Chile", "Chile", "CL", {"electricity_USD_kWh": _CL_ELEC, "water_USD_m3": _CL_WATER,
+    "CL": _loc("Chile", "Chile", "CL", {"electricity_USD_kWh": _CL_ELEC, "discount_rate": _CL_TSD,
+                                      "water_USD_m3": _CL_WATER,
                                       "natural_gas_USD_MJ": _CL_NG, "labor_USD_worker_y": _CL_LAB}),
     "ES": _loc("España", "España", "ES"),
     "EU": _loc("Otro país de la Unión Europea", "", "EU"),
