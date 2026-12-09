@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **Chile: factor de emisión de la red con fuente primaria.** El GWP del SEN pasa de 0.2017 (2024, Cochilco) a 0.247 t CO2-eq/MWh (2025, Ministerio de Energía, Energía Abierta) y queda verificado.
+- **Perú: tasa de descuento con fuente.** 8 % real, de la Directiva General 001-2019-EF/63.01 del MEF (Anexo 11), verificada.
+- **Colombia: la tasa de descuento cita la Resolución DNP 1092/2022** (art. 1, 9 % efectiva anual en términos reales), contrastada con el texto de la norma. Sin cambio de valor.
 - **Colombia: precios locales con fuente.** Tasa de descuento del 9 % (DNP, Res. 1092/2022), agua industrial de Bogotá (EAAB, Acuerdo JD 255/2026: 1.33 USD/m³), gas natural industrial de Cali (Gases de Occidente, noviembre de 2026: 0.0221 USD/MJ) y mano de obra con el salario mínimo de 2026 (8 391 USD/año). Tasa de cambio: TRM promedio de noviembre de 2026, 3 355.76 COP/USD. El gas y la mano de obra quedan por revisar: el primero por el poder calorífico supuesto; la segunda porque faltan la caja de compensación, el auxilio de transporte y la exoneración de aportes. La electricidad sigue genérica.
 - **Referencias: metadatos completados según Crossref.** Las listas de autores de Corvalán et al. (2021), Urbanowska et al. (2020), Gunarathne et al. (2014) y Jeder et al. (2018) quedan completas. Bridgwater et al. (2002), Mendecka et al. (2020), Pandey et al. (2019) y Rolz et al. (1980) llevan número y páginas correctos. Las entradas que acaban en URL no llevan punto final. La eutrofización de TRACI 2.2 se describe como sustituida por factores espaciales, no retirada. Los resultados no cambian.
 - **Cenizas en Ecuador: 29.15 → 30.08 USD/t**, la tasa de 2026 que publica EMGIRS-EP tras el reajuste anual de la Ordenanza 090-2025. Sigue indicativa. Galápagos: 120.63, 112.61 y 115.86 USD/t. En el cacao, el LCC del compromiso sube unos 0.1 USD/t seca.
