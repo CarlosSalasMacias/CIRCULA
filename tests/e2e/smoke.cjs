@@ -49,6 +49,12 @@ const srv = http.createServer((req, res) => {
     await page.waitForSelector('#env.ready', { timeout: 240000 });
   } catch (e) { console.log('NO READY'); console.log(logs.join('\n')); console.log(await page.locator('#env').innerText()); process.exit(1); }
   console.log('ready in', (Date.now() - t0) / 1000, 's');
+  // ---- las opciones de los casos de verificación van aparte, en un optgroup al final de cada desplegable
+  for (const [key, ids] of [['feedstock.id', ['benchmark_mix', 'urbanowska_digestate', 'tpomw_benavente']],
+    ['location', ['ES', 'EU', 'SA']], ['lca.grid', ['ES', 'EU', 'SA', 'benchmark']]]) {
+    const got = await page.locator(`select[data-key="${key}"] optgroup option`).evaluateAll((os) => os.map((o) => o.value));
+    if (JSON.stringify(got) !== JSON.stringify(ids)) { console.log('FAIL: grupo de verificación', key, got); process.exit(1); }
+  }
   await page.screenshot({ path: path.join(OUT, 'form.png'), fullPage: true });
   fs.writeFileSync(path.join(OUT, 'buttons.txt'), (await page.locator('button').allInnerTexts()).join('\n'));
   if (process.env.STOP_AT_FORM) { console.log(logs.join('\n')); await browser.close(); srv.close(); return; }
