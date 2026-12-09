@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **Perú: gas con el poder calorífico de Camisea.** 40.4 MJ/m³ en lugar del supuesto de 37.26: 0.0069 → 0.0064 USD/MJ, por revisar.
+- **Chile: electricidad corregida.** Se quitó el transporte contado dos veces y se usa el pliego de Enel de diciembre de 2026 (AT4.3, Santiago): 0.1825 → 0.1654 USD/kWh, ahora verificada.
+- **Chile: mano de obra verificada.** Se suma la cotización adicional por riesgo de la industria (0.96 %, D.S. 110 de 1968 con el ajuste del D.L. 3501): 8 875 → 8 954 USD/año.
 - **Chile: gratificación legal en la mano de obra.** Se suma el 25 % de las remuneraciones (Código del Trabajo, art. 50), que también paga cotizaciones: 7 100 → 8 875 USD/año, por revisar (sin la cotización adicional por riesgo).
 - **Chile: mano de obra.** Costo legal con el ingreso mínimo de 2026 (Ley 21.830) y las cotizaciones del empleador (seguro de cesantía, accidentes del trabajo y el 3.5 % de la reforma de pensiones): 7 100 USD/año, por revisar (sin la cotización adicional por riesgo ni la gratificación legal).
 - **Colombia: mano de obra completa.** El auxilio de transporte entra en la base de la prima y las cesantías (Ley 1 de 1963, art. 7): 9 532 → 9 690 USD/año, ahora verificada.
