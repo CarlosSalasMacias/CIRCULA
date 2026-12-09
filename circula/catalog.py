@@ -844,13 +844,13 @@ _CL_WATER = {"value": 0.5125, "verified": True, "source": (
     "meses = 609.40, sin IVA (19 %) = 512.10 CLP/m³. " + _CL_TC + ". Sin el cargo fijo (944 CLP/mes), el alcantarillado "
     "(772.93 aparte) ni el sobreconsumo de punta, que no se aplica con consumo constante. La prensa informó una "
     "indexación desde el 17-nov-2026 (634.75 CLP/m³ no punta, +3.8 %) que no se toma por no tener el pliego oficial")}
-_CL_NG = {"value": 0.0143, "verified": False, "source": (
+_CL_NG = {"value": 0.0143, "verified": True, "source": (
     "Metrogas S.A. (2026). Modificación de tarifas del servicio de gas industrial y servicios afines desde el "
     "21-ago-2026 (DS 79 de 2020, art. 11; aviso publicado el 14-ago-2026), todas las zonas de concesión: Gas Natural "
     "Tarifado Industrial (GNISA - GNI6N), precio medio sin IVA 15.08329 USD/10^6 BTU hasta 20 000 m³ cada 30 días "
     "(14.85739 de 20 000 a 40 000; 14.10640 desde 800 000), con IVA 17.94912 (× 1.19). 15.08329 / 1 055.056 MJ = "
-    "0.0143 USD/MJ, sin tipo de cambio. Por revisar: el aviso no dice si el BTU es de poder calorífico superior, la "
-    "base de los demás países. Lo apoyan otros distribuidores bajo el mismo reglamento: Energas (Talca, listado de "
+    "0.0143 USD/MJ, sin tipo de cambio. El aviso no dice si el BTU es de poder calorífico superior, la base de los demás "
+    "países; se toma esa base porque es la que usan los otros distribuidores bajo el mismo reglamento: Energas (Talca, listado de "
     "servicios vigente desde el 16-ene-2025) y Gasvalpo (listado del 7-oct-2026) declaran «poder calorífico "
     "superior: 9 300 kcal/m³», y Energas equipara 1 m³ GN std (15 °C, 101.325 kPa, 9 300 kcal/m³) a 0.03688 MMBtu; "
     "la CNE usa la misma base (m³ equivalente de PCS 9 300 kcal/m³; Res. Ex. CNE 97 de 2021; Norma Técnica de GNL, "
