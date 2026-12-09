@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Chile: mano de obra.** Costo legal con el ingreso mínimo de 2026 (Ley 21.830) y las cotizaciones del empleador (seguro de cesantía, accidentes del trabajo y el 3.5 % de la reforma de pensiones): 7 100 USD/año, por revisar (sin la cotización adicional por riesgo ni la gratificación legal).
 - **Colombia: mano de obra completa.** El auxilio de transporte entra en la base de la prima y las cesantías (Ley 1 de 1963, art. 7): 9 532 → 9 690 USD/año, ahora verificada.
 - **Perú: precios locales con fuente.** Electricidad en media tensión de Pluz (0.1144 USD/kWh) y agua industrial de SEDAPAL (2.73 USD/m³), verificadas; gas natural de Cálidda (0.0069 USD/MJ) y mano de obra con la remuneración mínima de octubre de 2026 (5 883 USD/año), por revisar. El factor de la red pasa de 0.20 a 0.151 t CO2-eq/MWh (MINAM, 2024, citado por una fuente secundaria). Tipo de cambio: 3.469 PEN/USD (BCRP, noviembre de 2026).
 - **Chile: primeros precios locales.** Santiago: electricidad AT4.3 de Enel (0.1825 USD/kWh), agua de Aguas Andinas (0.64 USD/m³) y gas natural de Metrogas (0.0219 USD/MJ), todos por revisar. Tipo de cambio: 999.24 CLP/USD (dólar observado, noviembre de 2026).
