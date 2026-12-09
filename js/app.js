@@ -65,6 +65,12 @@ function optionsFor(f) {
   if (!o && f.key === "feedstock.id") o = Object.fromEntries(Object.entries(cat.feedstocks).map(([k, v]) => [k, v.name]));
   if (!o && f.key === "lca.grid") o = Object.fromEntries(Object.entries(cat.grids).map(([k, v]) => [k, v.name]));
   if (!o) return [];
+  const ver = new Set((cat.verification_only || {})[f.key] || []);
+  const opts = optionsList(o);
+  for (const x of opts) if (ver.has(x.value)) x.group = cat.verification_group_label || "Casos de verificación";
+  return opts;
+}
+function optionsList(o) {
   if (Array.isArray(o)) {
     return o.map((x) => Array.isArray(x) ? { value: x[0], label: x[1] ?? x[0] }
       : typeof x === "object" && x ? { value: x.value ?? x.id ?? x.key, label: x.label ?? x.name ?? x.value ?? x.id }
@@ -104,7 +110,10 @@ function buildField(f) {
   if (f.type === "range") {
     ctl = `<span class="pair"><input type="number" ${attrs('data-idx="0" aria-label="mínimo"')}><input type="number" ${attrs('data-idx="1" aria-label="máximo"')}></span>`;
   } else if (f.type === "select") {
-    ctl = `<select data-key="${esc(f.key)}">${optionsFor(f).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select>`;
+    const opts = optionsFor(f), html = (o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`;
+    const main = opts.filter((o) => !o.group), grouped = opts.filter((o) => o.group);
+    ctl = `<select data-key="${esc(f.key)}">${main.map(html).join("")}${grouped.length
+      ? `<optgroup label="${esc(grouped[0].group)}">${grouped.map(html).join("")}</optgroup>` : ""}</select>`;
   } else if (f.type === "bool") {
     ctl = `<input type="checkbox" data-key="${esc(f.key)}">`;
   } else if (f.type === "text") {

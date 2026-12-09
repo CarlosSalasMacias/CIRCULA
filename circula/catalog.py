@@ -1547,6 +1547,13 @@ def get_grid(gid):
     return GRIDS[gid]
 
 
+# Opciones que solo existen para reproducir los casos de verificación (estudios publicados): la interfaz las muestra
+# aparte, al final de cada desplegable. España, la UE y Arabia Saudí no tienen precios locales, solo una red indicativa.
+VERIFICATION_ONLY = {"feedstock.id": ["benchmark_mix", "urbanowska_digestate", "tpomw_benavente"],
+                     "location": ["ES", "EU", "SA"], "lca.grid": ["ES", "EU", "SA", "benchmark"]}
+VERIFICATION_GROUP_LABEL = "Casos de verificación (estudios publicados)"
+
+
 def catalog_json(version):
     """Catálogo en el formato que consume la interfaz (docs/ARQUITECTURA.md)."""
     return {
@@ -1556,6 +1563,8 @@ def catalog_json(version):
         "grid_verified_props": copy.deepcopy(GRID_VERIFIED_PROPS),
         "grid_calculated_props": copy.deepcopy(GRID_CALCULATED_PROPS),
         "locations": copy.deepcopy(LOCATIONS),
+        "verification_only": copy.deepcopy(VERIFICATION_ONLY),
+        "verification_group_label": VERIFICATION_GROUP_LABEL,
         "groups": copy.deepcopy(GROUPS),
         "fields": copy.deepcopy(FIELDS),
         "defaults": copy.deepcopy(DEFAULTS),
