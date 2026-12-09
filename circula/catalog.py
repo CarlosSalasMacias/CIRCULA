@@ -839,14 +839,18 @@ _CL_WATER = {"value": 0.5125, "verified": True, "source": (
     "meses = 609.40, sin IVA (19 %) = 512.10 CLP/m³. " + _CL_TC + ". Sin el cargo fijo (944 CLP/mes), el alcantarillado "
     "(772.93 aparte) ni el sobreconsumo de punta, que no se aplica con consumo constante. La prensa informó una "
     "indexación desde el 17-nov-2026 (634.75 CLP/m³ no punta, +3.8 %) que no se toma por no tener el pliego oficial")}
-_CL_NG = {"value": 0.0209, "verified": False, "source": (
-    "Metrogas S.A. (2026). Modificación de tarifas de servicios de gas desde el 24-mar-2026 (DS 79 de 2020, art. 11), "
-    "Región Metropolitana, tarifa comercial AC-11, tramo de más de 40 000 m³/mes: 814 CLP/m³ (de 783 a 895 entre 900 "
-    "y 40 000 m³/mes). " + _CL_TC + ". Poder calorífico: 9 300 kcal/m³ en condiciones estándar = 38.94 MJ/m³, el "
-    "que usa la CNE para el m³ equivalente de Metrogas (Res. Ex. CNE 776 de 2017, informe de rentabilidad, nota 2; "
-    "Res. Ex. CNE 243 de 2026, ITF del VNR de Metrogas) y el «poder calorífico aproximado» de su concesión de Paine "
-    "(D.S. 93 de 2002, Ministerio de Economía, art. 3). Por revisar: la publicación de tarifas no dice si incluye "
-    "IVA y no hay tarifa industrial publicada")}
+_CL_NG = {"value": 0.0143, "verified": False, "source": (
+    "Metrogas S.A. (2026). Modificación de tarifas del servicio de gas industrial y servicios afines desde el "
+    "21-ago-2026 (DS 79 de 2020, art. 11; aviso publicado el 14-ago-2026), todas las zonas de concesión: Gas Natural "
+    "Tarifado Industrial (GNISA - GNI6N), precio medio sin IVA 15.08329 USD/10^6 BTU hasta 20 000 m³ cada 30 días "
+    "(14.85739 de 20 000 a 40 000; 14.10640 desde 800 000), con IVA 17.94912 (× 1.19). 15.08329 / 1 055.056 MJ = "
+    "0.0143 USD/MJ, sin tipo de cambio. Por revisar: el aviso no dice si el BTU es de poder calorífico superior, la "
+    "base de los demás países. Contraste: tarifa comercial AC-11 de la Región Metropolitana desde el 12-may-2026 "
+    "(aviso del 6-may-2026), tramo de más de 40 000 m³/mes, 838 CLP/m³ con IVA (806 a 922 entre 900 y 40 000); "
+    "Metrogas publica sus tarifas por m³ con IVA (nota 2 de los avisos de la Región Metropolitana de 2016, 2017 y "
+    "2019: «Valores indicados incluyen IVA»), de modo que sin IVA son 704.20 CLP/m³; " + _CL_TC + "; con 9 300 "
+    "kcal/m³ estándar = 38.94 MJ/m³ (nota 1 de los mismos avisos; Res. Ex. CNE 776 de 2017 y 243 de 2026) da 0.0181 "
+    "USD/MJ")}
 _CL_LAB = {"value": 8954.44, "verified": True, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con el ingreso mínimo mensual de 553 553 CLP desde el 1-may-2026 (Ley 21.830, "
     "art. 1), en CLP/año: remuneración 12 × 553 553 = 6 642 636; gratificación legal por la modalidad del art. 50 del "
