@@ -818,15 +818,16 @@ _MX_ASH = {"value": 44.55, "verified": True, "source": (
 # 27-nov-1991).
 _CL_TC = ("dólar observado, promedio de noviembre de 2026 (tabla anual «Dolar_2026», fila Promedio; serie diaria "
           "del Banco Central de Chile) = 999.24 CLP/USD")
-_CL_ELEC = {"value": 0.1825, "verified": False, "source": (
-    "Enel Distribución Chile S.A. (2026). Tarifas de suministro eléctrico desde el 1-nov-2026 (Decretos 5T de 2024 y "
-    "8T de 2026 del Ministerio de Energía; Res. Ex. CNE 722 de 2025 y 312 de 2026), tarifa AT4.3, valores netos sin "
-    "IVA: cargos por energía 128.911 + transporte 17.218 + uso del sistema de transmisión 9.953 + transmisión zonal D "
-    "7.242 + dedicado 0.023 + servicio público 0.855 = 164.202 CLP/kWh; potencia: compras de potencia 9 636.487 + "
-    "distribución en punta 389.899 + distribución suministrada 1 949.513 CLP/kW/mes (red aérea) en 7920 h/año con "
-    "carga constante = 18.145 CLP/kWh. Total 182.347 CLP/kWh; " + _CL_TC + ". Red subterránea: +0.0025 USD/kWh. "
-    "Sin cargo fijo (434.773 CLP/mes) ni recargo FET por tramo de consumo. Por revisar: en la versión de texto del "
-    "pliego no se identifica la columna de la comuna de Santiago; el valor es el común a casi todas las comunas")}
+_CL_ELEC = {"value": 0.1654, "verified": True, "source": (
+    "Enel Distribución Chile S.A. (2026). Tarifas de suministro eléctrico de diciembre de 2026 (Decretos 5T de 2024 y "
+    "8T de 2026 del Ministerio de Energía), tarifa AT4.3, comuna de Santiago, valores netos sin IVA: cargo por energía "
+    "128.911 + transporte de electricidad 17.218 (suma de uso del sistema de transmisión 9.953, zonal D 7.242 y "
+    "dedicado 0.023) + servicio público 0.911 = 147.040 CLP/kWh; potencia: compras de potencia 9 636.487 + "
+    "distribución en punta 396.739 + distribución suministrada 1 983.714 CLP/kW/mes (red aérea) en 7920 h/año con "
+    "carga constante = 18.207 CLP/kWh. Total 165.247 CLP/kWh; " + _CL_TC + ". Red subterránea: +0.0025 USD/kWh. "
+    "Sin cargo fijo (436.824 CLP/mes) ni recargo FET por tramo de consumo. La columna de Santiago es la 14.ª de la "
+    "segunda página de la tarifa (orden alfabético de comunas, de Maipú a Vitacura); sus cargos coinciden con los de "
+    "casi todas las comunas")}
 _CL_WATER = {"value": 0.6352, "verified": False, "source": (
     "Aguas Andinas S.A. (2026). Tarifas del grupo tarifario 1 (Gran Santiago), vigentes desde el 17-nov-2026 "
     "(publicadas en El Mostrador): agua potable no punta 634.75 CLP/m³ (punta 628.28; cargo fijo 973 CLP/mes; "
