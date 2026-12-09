@@ -366,6 +366,17 @@ islas siguen indicativas.
 - La ordenanza entra en vigencia con su publicación en el Registro Oficial, que no se vio; no se halló una reforma
   posterior. Santa Cruz e Isabela siguen con el valor genérico.
 
+## Décima entrega: tarifas de agua de Cuenca y Guaranda (añadido el 2026-12-09)
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| ETAPA EP, «Conoce nuestras tarifas de agua potable y saneamiento 2024» (facturas desde abril de 2024) | Industrial - construcción: cargo fijo 4.44 USD/mes; 0.890 USD/m³ (0-50 m³) y 1.325 USD/m³ (> 50 m³); alcantarillado = 50 % del valor facturado por agua. Costo de ETAPA: 0.70 (agua) + 0.55 (saneamiento) = 1.25 USD/m³ | Contraste del agua de Ecuador continental |
+| Metodología de aplicación del pliego tarifario aprobado en 2021, gradualidad 2 (hoja de cálculo, mar-2023; por la categoría «GAD Guaranda», de la empresa de agua de Guaranda) | Productiva: 0.46 / 0.50 / 0.63 USD/m³ de agua y 0.05 / 0.06 / 0.07 de alcantarillado (0-25, 26-50, > 50 m³); rubro fijo 6.61 USD/mes. No cita la resolución ni la fecha de vigencia | Contraste del agua de Ecuador continental |
+| GAD Santa Cruz, ordenanzas 0049-CC-GADMSC-2015 (RO Ed. Esp. 783, 28-nov-2016), 0066-CC-GADMSC-2017 y 100-CC-GADMSC-2020 (RO Ed. Esp. 1506, 29-ene-2021) | Crean la Empresa Pública de Agua Potable y Alcantarillado de Santa Cruz, cuyo directorio fija las tarifas y publica el cuadro tarifario en su web (0066, arts. 25 y 41); ninguna trae tarifas | Ninguno: falta el cuadro tarifario de la EP |
+
+- Con San Cristóbal (1.92), la tarifa industrial del bloque más alto va de 0.63 (Guaranda) a 1.92 USD/m³; Portoviejo
+  (1.50) queda dentro. El valor de Ecuador continental no cambia y sigue **indicativo**: no hay tarifa nacional.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o

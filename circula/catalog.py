@@ -1017,7 +1017,9 @@ _EC_WATER = {"value": 1.50, "verified": False, "source": (
     "potable y alcantarillado del cantón Santa Lucía, sancionada el 25-oct-2016; art. 34 c), industrial: 1.25 USD/m³ "
     "sobre 30 m³/mes; EPMAPS Quito, pliego "
     "de 15-nov-2024, Cuadro 2, consumo no residencial: 0.72 USD/m³ y cargo fijo 2.10 USD/mes, más alcantarillado del "
-    "38.6 % del consumo, 1.00 USD/m³)")}
+    "38.6 % del consumo, 1.00 USD/m³; ETAPA EP Cuenca, pliego tarifario 2024, industrial - construcción, más de 50 "
+    "m³: 1.325 USD/m³ y cargo fijo 4.44 USD/mes, más alcantarillado del 50 % del valor del agua; EMAPA Guaranda, "
+    "pliego aprobado en 2021, gradualidad 2, productiva, más de 50 m³: 0.63 USD/m³ de agua y 0.07 de alcantarillado)")}
 _EC_ASH = {"value": 30.08, "verified": False, "source": (
     "EMGIRS-EP (2026). Residuos sólidos no peligrosos, tarifas vigentes desde el 1 de enero de 2026. "
     "https://emgirs.gob.ec/residuos-solidos-no-peligrosos/; disposición final en el Relleno Sanitario del DMQ, "
