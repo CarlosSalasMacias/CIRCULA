@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **Colombia: gas verificado.** Poder calorífico superior medido por TGI en Cali en noviembre de 2026 (42.39 MJ/m³) en lugar de la composición de 2016: 0.0193 → 0.0194 USD/MJ, verificado.
+- **Interfaz: cacao por defecto.** La aplicación abre con la cáscara de mazorca de cacao (caso de estudio) en lugar de la mezcla de referencia de Leiva-González. El borrador ya no deja párrafos de más de 140 palabras al partir los largos.
+- **Interfaz: casos de verificación aparte.** Los residuos, países y redes que solo sirven para reproducir los estudios publicados pasan a un grupo propio al final de cada desplegable.
 - **Perú: factor de red calculado con datos primarios.** Emisiones de generación eléctrica del inventario nacional (NID, 1.A.1.a.i, 2021) entre la producción del SEIN (COES): 0.151 → 0.1648 t CO₂e/MWh. Cota superior (incluye sistemas aislados); el valor del MINAM no se publica en abierto.
 - **Chile: gas con la tarifa industrial de Metrogas.** GNISA de agosto de 2026, sin IVA (15.08 USD/MMBtu): 0.0209 → 0.0143 USD/MJ, por revisar la base del poder calorífico. La tarifa comercial que se usaba incluía IVA.
 - **Colombia: gas con el poder calorífico del FECOC.** Mezcla del nodo Mariquita (42.51 MJ/m³, superior) en lugar del supuesto de 37.26: 0.0221 → 0.0193 USD/MJ, por revisar.
