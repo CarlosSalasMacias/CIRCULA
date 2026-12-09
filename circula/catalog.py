@@ -837,19 +837,20 @@ _CL_NG = {"value": 0.0219, "verified": False, "source": (
     "Región Metropolitana, tarifa comercial AC-11, tramo de más de 40 000 m³/mes: 814 CLP/m³ (de 783 a 895 entre 900 "
     "y 40 000 m³/mes). " + _CL_TC + ". Supuesto: 1 000 BTU/pie³ = 37.26 MJ/m³ = 0.0219 USD/MJ. Por revisar: la "
     "publicación no trae el poder calorífico ni dice si incluye IVA, y no hay tarifa industrial publicada")}
-_CL_LAB = {"value": 8874.66, "verified": False, "status": "calculated", "source": (
+_CL_LAB = {"value": 8954.44, "verified": True, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con el ingreso mínimo mensual de 553 553 CLP desde el 1-may-2026 (Ley 21.830, "
     "art. 1), en CLP/año: remuneración 12 × 553 553 = 6 642 636; gratificación legal por la modalidad del art. 50 del "
     "Código del Trabajo (25 % de las remuneraciones mensuales devengadas, con tope de 4.75 ingresos mínimos = 2 629 377, "
     "que no se alcanza; Dirección del Trabajo, edición actualizada al 26-ago-2024) = 1 660 659, que es remuneración "
     "(art. 42 e) e imponible; base imponible 8 303 295. Cotizaciones del empleador sobre esa base: seguro de cesantía "
     "2.4 % con contrato indefinido (Ley 19.728, art. 5 b) = 199 279; accidentes del trabajo, cotización básica 0.90 % "
-    "(Ley 16.744, art. 15 a) = 74 730; aporte a pensiones 3.5 % desde agosto de 2026 (Ley 21.735, artículo cuarto "
+    "(Ley 16.744, art. 15 a) = 74 730; cotización adicional diferenciada 0.96 % (Ley 16.744, art. 15 b; D.S. 110 de 1968, «División 2-3, Industrias manufactureras» y «División 5, Electricidad, gas, agua y servicios sanitarios», 1.13 %, dividido por 1.1757 según el art. 1 transitorio del D.L. 3501 de 1980) = 79 712; aporte a pensiones 3.5 % desde agosto de 2026 (Ley 21.735, artículo cuarto "
     "transitorio, letra b: 0.1 % cuenta individual, 0.9 % rentabilidad protegida y 2.5 % Seguro Social Previsional, que "
     "según el IPS incluye el seguro de invalidez y sobrevivencia; ChileAtiende, ficha 130987, 4-ago-2026) = 290 615. "
-    "Total 8 867 919 CLP/año = 8 874.66 USD/año. " + _CL_TC + ". Vacaciones pagadas con la remuneración. Cota inferior: "
-    "sin la cotización adicional de la Ley 16.744 (art. 15 b: según la actividad y el riesgo, hasta 3.4 %), y con el "
-    "aporte a pensiones que sube por tramos hasta 8.5 % en 2033")}
+    "Total 8 947 631 CLP/año = 8 954.44 USD/año. " + _CL_TC + ". Vacaciones pagadas con la remuneración. La "
+    "cotización adicional es la tasa de la actividad, sin rebajas ni recargos por siniestralidad (art. 16); la "
+    "cotización extraordinaria de la Ley 19.578 terminó en 2019. El aporte a pensiones sube por tramos hasta 8.5 % "
+    "en 2033")}
 _CO_TRM = ("TRM promedio de noviembre de 2026 (Banco de la República, serie diaria; la TRM del 9-dic-2026, 3 490.52 "
            "COP/USD, coincide con la publicada) = 3 355.76 COP/USD")
 
