@@ -372,17 +372,27 @@ islas siguen indicativas.
 |---|---|---|
 | ETAPA EP, «Conoce nuestras tarifas de agua potable y saneamiento 2024» (facturas desde abril de 2024) | Industrial - construcción: cargo fijo 4.44 USD/mes; 0.890 USD/m³ (0-50 m³) y 1.325 USD/m³ (> 50 m³); alcantarillado = 50 % del valor facturado por agua. Costo de ETAPA: 0.70 (agua) + 0.55 (saneamiento) = 1.25 USD/m³ | Contraste del agua de Ecuador continental |
 | Metodología de aplicación del pliego tarifario aprobado en 2021, gradualidad 2 (hoja de cálculo, mar-2023; por la categoría «GAD Guaranda», de la empresa de agua de Guaranda) | Productiva: 0.46 / 0.50 / 0.63 USD/m³ de agua y 0.05 / 0.06 / 0.07 de alcantarillado (0-25, 26-50, > 50 m³); rubro fijo 6.61 USD/mes. No cita la resolución ni la fecha de vigencia | Contraste del agua de Ecuador continental |
-| GAD Santa Cruz, ordenanzas 0049-CC-GADMSC-2015 (RO Ed. Esp. 783, 28-nov-2016), 0066-CC-GADMSC-2017 y 100-CC-GADMSC-2020 (RO Ed. Esp. 1506, 29-ene-2021) | Crean la Empresa Pública de Agua Potable y Alcantarillado de Santa Cruz, cuyo directorio fija las tarifas y publica el cuadro tarifario en su web (0066, arts. 25 y 41); ninguna trae tarifas | Ninguno: falta el cuadro tarifario de la EP |
+| GAD Santa Cruz, ordenanzas 0049-CC-GADMSC-2015 (RO Ed. Esp. 783, 28-nov-2016), 0066-CC-GADMSC-2017 y 100-CC-GADMSC-2020 (RO Ed. Esp. 1506, 29-ene-2021) | Crean la Empresa Pública de Agua Potable y Alcantarillado de Santa Cruz, cuyo directorio fija las tarifas y publica el cuadro tarifario en su web (0066, arts. 25 y 41); ninguna trae tarifas | Ninguno (las tarifas están en la 92-CC-GADMSC-2020, abajo) |
 
 - Con San Cristóbal (1.92), la tarifa industrial del bloque más alto va de 0.63 (Guaranda) a 1.92 USD/m³; Portoviejo
   (1.50) queda dentro. El valor de Ecuador continental no cambia y sigue **indicativo**: no hay tarifa nacional.
+
+## Undécima entrega: agua de Santa Cruz (añadido el 2026-12-09)
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| GAD Santa Cruz, Ordenanza 92-CC-GADMSC-2020, sustitutiva de la de agua potable y alcantarillado (RO Ed. Esp. 645, 8-jun-2020; deroga la 0066; PDF escaneado, leído como imagen) | Art. 33, Puerto Ayora, industrial: tarifa básica fija 6.75 USD (0-5 m³), 1.35 / 1.45 / 1.55 USD/m³ (5-25, 25-50, > 50 m³/mes); art. 34, Bellavista: 6.55 USD y 1.31 / 1.41 / 1.51 USD/m³; art. 35: alcantarillado industrial 55 % del valor del agua; art. 37: hidrantes, agua tratada 1.45 y cruda 0.50 USD/m³. Nada sobre residuos | `water_USD_m3` = 1.55, Galápagos (Santa Cruz), **verificado** |
+
+- Bloque de más de 50 m³/mes en Puerto Ayora, sin alcantarillado (con él, 1.55 × 1.55 = 2.40 USD/m³), como en San
+  Cristóbal y Portoviejo. Salvedades: plan de gradualidad hasta 2023 (transitoria primera) y revisión del pliego cada
+  dos años (disposición general tercera); no se halló un pliego posterior. Isabela sigue con el valor genérico.
 
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua de Santa Cruz e Isabela; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
+- Galápagos: agua de Isabela; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
   de cada isla, para pasar las cenizas de indicativas a verificadas.
 - Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el Acuerdo 002-2010,
   ya completo, no la fija; podría estar en una norma técnica posterior o en la guía de dictamen de prioridad).

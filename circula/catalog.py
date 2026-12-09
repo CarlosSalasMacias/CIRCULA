@@ -1065,6 +1065,16 @@ _EC_WATER_GAL_SCR = {"value": 1.92, "verified": True, "source": (
     "45 % para la categoría industrial, que llevaría a 2.78 USD/m³). Tarifa del cantón de la planta; vigente desde su "
     "publicación en el Registro Oficial, que no se vio, y no se halló una reforma posterior")}
 _EC_ASH_GAL_SCZ = _ec_ash_gal(2, 64.68, 0.40, "Puerto Ayora")
+
+# Santa Cruz (Galápagos): tarifa de agua de la EPMAPASC en la ordenanza 92-CC-GADMSC-2020.
+_EC_WATER_GAL_SCZ = {"value": 1.55, "verified": True, "source": (
+    "GAD Municipal de Santa Cruz (2020). Ordenanza 92-CC-GADMSC-2020, sustitutiva de la Ordenanza que regula los "
+    "servicios de agua potable y alcantarillado sanitario del cantón Santa Cruz, Registro Oficial Edición Especial 645, "
+    "8-jun-2020, art. 33 (Puerto Ayora): categoría industrial, más de 50 m³/mes, 1.55 USD/m³ (5-25 m³: 1.35; 25-50 m³: "
+    "1.45; tarifa básica fija 6.75 USD por 0-5 m³); Bellavista (art. 34): 1.51 USD/m³. Sin el alcantarillado (art. 35: "
+    "55 % para la categoría industrial, que llevaría a 2.40 USD/m³). Tarifa del cantón de la planta; la ordenanza se "
+    "aplicó con un plan de gradualidad hasta 2023 (transitoria primera) y el pliego se revisa cada dos años "
+    "(disposición general tercera); no se halló un pliego posterior")}
 _EC_ASH_GAL_ISA = _ec_ash_gal(3, 71.48, 0.20, "Puerto Villamil")
 
 LOCATIONS = {
@@ -1078,7 +1088,8 @@ LOCATIONS = {
                         "water_USD_m3": _EC_WATER_PVJ, "ash_disposal_USD_t": _EC_ASH_PVJ}),
     "EC_GAL_SCZ": _loc("Ecuador, Galápagos (Santa Cruz)", "Galápagos, Ecuador", "EC_GAL_SCZ",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCZ,
+                        "water_USD_m3": _EC_WATER_GAL_SCZ}),
     "EC_GAL_SCR": _loc("Ecuador, Galápagos (San Cristóbal)", "Galápagos, Ecuador", "EC_GAL_SCR",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
                         "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_SCR,
