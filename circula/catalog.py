@@ -722,16 +722,18 @@ GRIDS = {
                 f"GWP ≈ 0.25 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
     "SA": _grid("Arabia Saudí (indicativo)", 0.57, *[v * 0.57 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
                 f"GWP ≈ 0.57 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
-    "PE": _grid("Perú", 0.151, *[v * 0.151 / 0.20 for v in (7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9)],
-                ("GWP: 0.151 t CO2-eq/MWh, consumo de electricidad del SEIN, factor de 2024 del MINAM para Huella de "
-                 "Carbono Perú (0.151070845 t CO2e/MWh), tal como lo cita el informe de huella de carbono corporativa "
-                 "2024 de Compañía de Minas Buenaventura (A2G, 13-may-2025, Tabla 10; sus anexos dan 0.1536 para 2021, "
-                 "«Minam, entregado 2022»). Sin fuente primaria abierta: el MINAM no publica el factor vigente en "
-                 "minam.gob.pe, infocarbono.minam.gob.pe, sinia.minam.gob.pe ni gob.pe (revisión de dic-2026); la "
-                 "plataforma Huella de Carbono Perú lo entrega solo a organizaciones con RUC (RM 185-2021-MINAM, guía, "
-                 "11.2: usa los factores del INGEI) y su ficha técnica de factores por consumo de electricidad (0.151, "
-                 "FEG = emisiones de generación / electricidad generada en el SEIN) ya no está en dominios oficiales. "
-                 "El Inventario Nacional de GEI 2000-2021 no da un factor de red. Demás categorías: escaladas con el "
+    "PE": _grid("Perú", 0.1648, *[v * 0.1648 / 0.20 for v in (7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9)],
+                ("GWP: 0.1648 t CO2-eq/MWh, año 2021, calculado como emisiones de la generación de electricidad de "
+                 "servicio público entre la generación del SEIN (la definición del factor de generación del MINAM): "
+                 "8 894.17 kt CO2 eq (MINAM, 2024, Documento del Inventario Nacional de GEI 2000-2021, NID, Tabla 3.12, "
+                 "1.A.1.a.i Generación de electricidad, 2021; los autoproductores van en 1.A.2) / 53 985.600 GWh "
+                 "(producción de las unidades de generación del SEIN en 2021, COES, según Electroperú S.A., Memoria "
+                 "Anual 2021, p. 21). Cota superior: el numerador cubre toda la generación de servicio público, "
+                 "incluidos los sistemas aislados, y el denominador solo el SEIN. 2021 es el último año del inventario. "
+                 "Contraste: el MINAM da 0.1536 para 2021 y 0.151070845 para 2024 en la plataforma Huella de Carbono "
+                 "Perú (anexos y Tabla 10 del informe de huella de carbono 2024 de Compañía de Minas Buenaventura, "
+                 "A2G, 13-may-2025); no los publica en abierto: la plataforma los entrega solo a organizaciones con "
+                 "RUC (RM 185-2021-MINAM, guía, 11.2: usa los factores del INGEI). Demás categorías: escaladas con el "
                  "GWP.")),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
@@ -742,7 +744,8 @@ GRIDS = {
 GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CL", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 # Propiedades «calculadas con datos publicados»: CIRCULA las calcula con un método documentado y reproducible a partir
 # de inventarios y estadísticas oficiales publicados, pero ninguna fuente primaria reporta el valor. No son pendientes.
-GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"]}
+GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"],
+                         "PE": ["GWP_kgCO2eq_kWh"]}
 
 
 # ---------------------------------------------------------------------------------------------------------
