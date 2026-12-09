@@ -839,11 +839,14 @@ _CL_WATER = {"value": 0.5125, "verified": True, "source": (
     "meses = 609.40, sin IVA (19 %) = 512.10 CLP/m³. " + _CL_TC + ". Sin el cargo fijo (944 CLP/mes), el alcantarillado "
     "(772.93 aparte) ni el sobreconsumo de punta, que no se aplica con consumo constante. La prensa informó una "
     "indexación desde el 17-nov-2026 (634.75 CLP/m³ no punta, +3.8 %) que no se toma por no tener el pliego oficial")}
-_CL_NG = {"value": 0.0219, "verified": False, "source": (
+_CL_NG = {"value": 0.0209, "verified": False, "source": (
     "Metrogas S.A. (2026). Modificación de tarifas de servicios de gas desde el 24-mar-2026 (DS 79 de 2020, art. 11), "
     "Región Metropolitana, tarifa comercial AC-11, tramo de más de 40 000 m³/mes: 814 CLP/m³ (de 783 a 895 entre 900 "
-    "y 40 000 m³/mes). " + _CL_TC + ". Supuesto: 1 000 BTU/pie³ = 37.26 MJ/m³ = 0.0219 USD/MJ. Por revisar: la "
-    "publicación no trae el poder calorífico ni dice si incluye IVA, y no hay tarifa industrial publicada")}
+    "y 40 000 m³/mes). " + _CL_TC + ". Poder calorífico: 9 300 kcal/m³ en condiciones estándar = 38.94 MJ/m³, el "
+    "que usa la CNE para el m³ equivalente de Metrogas (Res. Ex. CNE 776 de 2017, informe de rentabilidad, nota 2; "
+    "Res. Ex. CNE 243 de 2026, ITF del VNR de Metrogas) y el «poder calorífico aproximado» de su concesión de Paine "
+    "(D.S. 93 de 2002, Ministerio de Economía, art. 3). Por revisar: la publicación de tarifas no dice si incluye "
+    "IVA y no hay tarifa industrial publicada")}
 _CL_LAB = {"value": 8954.44, "verified": True, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con el ingreso mínimo mensual de 553 553 CLP desde el 1-may-2026 (Ley 21.830, "
     "art. 1), en CLP/año: remuneración 12 × 553 553 = 6 642 636; gratificación legal por la modalidad del art. 50 del "
