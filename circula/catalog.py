@@ -832,11 +832,13 @@ _CL_ELEC = {"value": 0.1654, "verified": True, "source": (
     "Sin cargo fijo (436.824 CLP/mes) ni recargo FET por tramo de consumo. La columna de Santiago es la 14.ª de la "
     "segunda página de la tarifa (orden alfabético de comunas, de Maipú a Vitacura); sus cargos coinciden con los de "
     "casi todas las comunas")}
-_CL_WATER = {"value": 0.6352, "verified": False, "source": (
-    "Aguas Andinas S.A. (2026). Tarifas del grupo tarifario 1 (Gran Santiago), vigentes desde el 17-nov-2026 "
-    "(publicadas en El Mostrador): agua potable no punta 634.75 CLP/m³ (punta 628.28; cargo fijo 973 CLP/mes; "
-    "alcantarillado 804.17 aparte). " + _CL_TC + " = 0.6352 USD/m³. Sin el alcantarillado, como en los demás "
-    "países. Por revisar: la publicación no dice si incluye IVA")}
+_CL_WATER = {"value": 0.5125, "verified": True, "source": (
+    "Aguas Andinas S.A. (2026). Tarifas de agua potable y alcantarillado para los consumos leídos desde el 11-may-2026 "
+    "(D.S. 47 de 2025 del Ministerio de Economía), grupo 1 (Gran Santiago): agua potable 611.48 CLP/m³ en periodo no "
+    "punta (1-abr a 30-nov) y 605.25 en punta (1-dic a 31-mar), con IVA según la nota I del pliego; ponderado por "
+    "meses = 609.40, sin IVA (19 %) = 512.10 CLP/m³. " + _CL_TC + ". Sin el cargo fijo (944 CLP/mes), el alcantarillado "
+    "(772.93 aparte) ni el sobreconsumo de punta, que no se aplica con consumo constante. La prensa informó una "
+    "indexación desde el 17-nov-2026 (634.75 CLP/m³ no punta, +3.8 %) que no se toma por no tener el pliego oficial")}
 _CL_NG = {"value": 0.0219, "verified": False, "source": (
     "Metrogas S.A. (2026). Modificación de tarifas de servicios de gas desde el 24-mar-2026 (DS 79 de 2020, art. 11), "
     "Región Metropolitana, tarifa comercial AC-11, tramo de más de 40 000 m³/mes: 814 CLP/m³ (de 783 a 895 entre 900 "
