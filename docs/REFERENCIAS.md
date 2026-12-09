@@ -27,7 +27,7 @@ siguen pendientes.
 - Unidad de Planeación Minero Energética. (2026). *Resolución No. 000085 de 2026, por la cual se actualiza el factor de emisión del Sistema Interconectado Nacional del año 2024* [inventarios de GEI: 0.220 tCO2eq/MWh]. https://docs.upme.gov.co/Normatividad/085_2026.pdf
 - Chile (0.247 tCO2eq/MWh, SEN 2025): Ministerio de Energía, Factores de Emisión (Energía Abierta, CNE), promedio anual de 2025 leído de la gráfica vectorial (±0.001). Sustituye al 0.2017 de 2024 tomado de Cochilco (fuente secundaria); la serie actual del ministerio da 0.213 para 2024, frente al 0.2021 que HuellaChile (MMA, 2026) citó del mismo portal: la serie parece revisada.
 - Ministerio de Ambiente y Energía, Comisión Técnica de Determinación de Factores de Emisión & Operador Nacional de Electricidad CENACE. (2026). *Factor de emisión de CO2 del Sistema Nacional Interconectado (S.N.I.): Informe 2025* [inventarios de GEI: Ecuador continental 0.1113 tCO2-eq/MWh; Galápagos: Santa Cruz 0.6764, San Cristóbal 0.6623, Isabela 0.9866; margen combinado para proyectos: 0.3484 (otros) y 0.4924 (eólicos y solares)]. Documento proporcionado por el usuario; valores contrastados con la p. 9 del PDF.
-- Perú: NO VERIFICADO (portal del MINAM inaccesible desde la sesión).
+- Perú (0.151 tCO2e/MWh, SEIN 2024): factor del MINAM para Huella de Carbono Perú (0.151070845), tomado de la Tabla 10 del informe de huella de carbono corporativa 2024 de Compañía de Minas Buenaventura (A2G, 2025), documento proporcionado por el usuario. NO VERIFICADO contra la publicación del MINAM (fuente secundaria). El Inventario Nacional de GEI 2000-2021 no publica un factor de red.
 
 Precios locales (circula/catalog.py, LOCATIONS; docs/entrenamiento/23_precios_ecuador.md y 24_precios_mexico.md):
 

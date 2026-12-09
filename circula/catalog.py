@@ -722,7 +722,12 @@ GRIDS = {
                 f"GWP ≈ 0.25 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
     "SA": _grid("Arabia Saudí (indicativo)", 0.57, *[v * 0.57 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
                 f"GWP ≈ 0.57 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
-    "PE": _grid("Perú", 0.20, 7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9, _G_SRC),
+    "PE": _grid("Perú", 0.151, *[v * 0.151 / 0.20 for v in (7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9)],
+                ("GWP: 0.151 t CO2-eq/MWh, consumo de electricidad del SEIN, factor de 2024 del MINAM para Huella de "
+                 "Carbono Perú (0.151070845 t CO2e/MWh), tal como lo cita el informe de huella de carbono corporativa "
+                 "2024 de Compañía de Minas Buenaventura (A2G, 13-may-2025, Tabla 10). No se consultó la publicación "
+                 "del MINAM; el Inventario Nacional de GEI 2000-2021 no da un factor de red. Demás categorías: "
+                 "escaladas con el GWP.")),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
                  "de 28-02-2025, con base en la notificación de la CRE; "
@@ -820,6 +825,35 @@ _PE_TSD = {"value": 0.08, "verified": True, "source": (
     "Nota técnica para el uso de los precios sociales, §2.1, Tabla 1; se aplica a los primeros 20 años del horizonte, "
     "después rige una tasa decreciente de largo plazo). Es la tasa para proyectos públicos; un inversor privado puede "
     "exigir una mayor")}
+_PE_TC = ("tipo de cambio interbancario venta, promedio de noviembre de 2026 (BCRP, Resumen Informativo Semanal del "
+          "3-dic-2026, cuadro de tipo de cambio) = 3.469 PEN/USD")
+_PE_ELEC = {"value": 0.1144, "verified": True, "source": (
+    "Osinergmin (2026). Pliego tarifario máximo del servicio público de electricidad, Pluz Energía Perú, Lima Norte, "
+    "sector 1, SEIN, vigente desde el 4-dic-2026, sin IGV: tarifa MT2 (media tensión, dos potencias), energía 32.01 "
+    "ctm. S/./kWh en punta y 27.40 fuera de punta, ponderada con 5 h de punta al día (18:00-23:00, supuesto) = 28.36; "
+    "potencia de generación 57.81 + distribución 16.90 S/./kW-mes en 7920 h/año con carga constante = 11.32 (sin "
+    "exceso en fuera de punta). Total 0.3968 S/./kWh; " + _PE_TC + ". Sin cargo fijo (5.04 S/./mes). Contraste: Luz "
+    "del Sur, Lima Sur, pliego del 4-nov-2026, MT2 sin el IGV de 18 %: 0.1145 USD/kWh")}
+_PE_NG = {"value": 0.00692, "verified": False, "source": (
+    "Osinergmin (2026). Pliego tarifario de Gas Natural de Lima y Callao S.A., servicio de agosto de 2026 (RCD "
+    "054-2016-OS/CD, 089-2026-OS/CD y 144-2026-OS/CD), sin IGV, categoría C (17 501 a 300 000 Sm³/mes): precio medio "
+    "del gas 0.48442453 + transporte 0.18939527 + FISE 0.00691097 + distribución variable 0.17679667 S/./Sm³, más "
+    "comercialización fija 0.1591 y distribución fija 0.9821 S/./(Sm³/día) al mes con consumo constante = 0.8950 "
+    "S/./Sm³. " + _PE_TC + ". Supuesto: 1 000 BTU/pie³ = 37.26 MJ/Sm³; el pliego no publica el poder calorífico. "
+    "Por revisar: la asignación de columnas se leyó de una versión en texto del pliego y el pliego es de agosto")}
+_PE_WATER = {"value": 2.7270, "verified": True, "source": (
+    "SUNASS (2025). Resolución de Consejo Directivo N.º 00145-2025-SUNASS-CD (El Peruano, 23-dic-2025), anexo: "
+    "SEDAPAL, quinto año del periodo regulatorio 2022-2027, categoría industrial, 0 a más m³: agua potable 9.46 "
+    "S/./m³ (saneamiento 4.51 aparte; cargo fijo 6.32 S/./mes). " + _PE_TC + " = 2.7270 USD/m³. Sin el "
+    "alcantarillado, como en los demás países. La tarifa se reajusta con el IPM")}
+_PE_LAB = {"value": 5883.48, "verified": False, "status": "calculated", "source": (
+    "Costo legal por trabajador en 2026 con la remuneración mínima vital de 1 230 S/./mes desde el 1-oct-2026 "
+    "(Decreto Supremo N.º 015-2026-TR, art. 1.2), en S/./año: remuneración 12 × 1 230 = 14 760; dos gratificaciones "
+    "de una remuneración (Ley 27735) = 2 460; bonificación extraordinaria de 9 % sobre las gratificaciones (Ley 30334) "
+    "= 221.40; CTS de una remuneración más 1/6 de la gratificación (TUO del D. Leg. 650) = 1 640; EsSalud 9 % sobre "
+    "las remuneraciones (Ley 26790) = 1 328.40. Total 20 409.80 S/./año = 5 883.48 USD/año. " + _PE_TC + ". "
+    "Vacaciones de 30 días pagadas con la remuneración. Sin asignación familiar, SCTR ni el segundo tramo de la RMV "
+    "(+70 S/., primer semestre de 2027). Por revisar: solo el decreto de la RMV se contrastó con su texto")}
 _CO_TSD = {"value": 0.09, "verified": True, "source": (
     "DNP (2022). Resolución 1092 de 20-abr-2022, por la cual se adopta la tasa social de descuento como parámetro en "
     "la evaluación de proyectos de inversión del sector público, art. 1: 9 % efectiva anual, en términos reales, para "
@@ -972,7 +1006,9 @@ LOCATIONS = {
     "CO": _loc("Colombia", "Colombia", "CO", {"electricity_USD_kWh": _CO_ELEC, "discount_rate": _CO_TSD,
                                               "water_USD_m3": _CO_WATER, "natural_gas_USD_MJ": _CO_NG,
                                               "labor_USD_worker_y": _CO_LAB}),
-    "PE": _loc("Perú", "Perú", "PE", {"discount_rate": _PE_TSD}),
+    "PE": _loc("Perú", "Perú", "PE", {"electricity_USD_kWh": _PE_ELEC, "discount_rate": _PE_TSD,
+                                     "water_USD_m3": _PE_WATER, "natural_gas_USD_MJ": _PE_NG,
+                                     "labor_USD_worker_y": _PE_LAB}),
     "CL": _loc("Chile", "Chile", "CL"),
     "ES": _loc("España", "España", "ES"),
     "EU": _loc("Otro país de la Unión Europea", "", "EU"),
