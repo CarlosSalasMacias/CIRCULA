@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Colombia: electricidad con fuente y mano de obra completa.** Electricidad industrial en media tensión de Enel (noviembre de 2026): 0.2568 USD/kWh, verificada. Mano de obra: 8 391 → 9 532 USD/año con la caja de compensación (Ley 21 de 1982) y el auxilio de transporte de 2026 (Decreto 1470 de 2025); sigue por revisar. El gas conserva su valor; su fuente explica por qué el poder calorífico sigue supuesto.
 - **Chile: factor de emisión de la red con fuente primaria.** El GWP del SEN pasa de 0.2017 (2024, Cochilco) a 0.247 t CO2-eq/MWh (2025, Ministerio de Energía, Energía Abierta) y queda verificado.
 - **Perú: tasa de descuento con fuente.** 8 % real, de la Directiva General 001-2019-EF/63.01 del MEF (Anexo 11), verificada.
 - **Colombia: la tasa de descuento cita la Resolución DNP 1092/2022** (art. 1, 9 % efectiva anual en términos reales), contrastada con el texto de la norma. Sin cambio de valor.
