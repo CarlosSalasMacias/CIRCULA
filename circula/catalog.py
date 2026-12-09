@@ -803,6 +803,47 @@ _MX_ASH = {"value": 44.55, "verified": True, "source": (
     "tonelada = 821.17 MXN/t = 44.55 USD/t. " + _MX_UMA + ". Indicativo: tasa de un municipio, sin transporte al "
     "relleno")}
 
+# Colombia. Tasa de cambio: TRM promedio de noviembre de 2026 (30 días) leída de la serie diaria del Banco de la
+# República (gráfico descargado el 9-dic-2026); la lectura reproduce la primera TRM de la serie (693.32 COP/USD,
+# 27-nov-1991).
+_CO_TRM = ("TRM promedio de noviembre de 2026 (Banco de la República, serie diaria; la TRM del 9-dic-2026, 3 490.52 "
+           "COP/USD, coincide con la publicada) = 3 355.76 COP/USD")
+
+_CO_TSD = {"value": 0.09, "verified": True, "source": (
+    "DNP (2022). Resolución 1092 de 2022, tasa social de descuento: 9 % efectiva anual, en términos reales, para los "
+    "proyectos de inversión del sector público (los ambientales usan una tasa decreciente según el horizonte). Leída "
+    "en la reseña del propio DNP (Revista Jurídica, edición 2, 5-may-2022), no en el texto de la resolución. Es la tasa "
+    "para proyectos públicos; un inversor privado puede exigir una mayor")}
+
+_CO_WATER = {"value": 1.3288, "verified": True, "source": (
+    "EAAB-ESP (2026). Acuerdo de Junta Directiva 255 de 2026 (27-may-2026, Registro Distrital 8591), Tabla 2-2, "
+    "Bogotá, precios de abril de 2026, aplicable desde el 1-jul-2026: uso industrial, acueducto, cargo por consumo "
+    "4 458.99 COP/m³ (incluye el aporte solidario del uso industrial; Acuerdo 830 de 2021 del Concejo de Bogotá) = "
+    "1.3288 USD/m³; cargo fijo 11 876.64 COP/mes. Sin el alcantarillado (7 251.90 COP/m³). " + _CO_TRM +
+    ". Indicativo: tarifa de Bogotá; la de cada municipio es distinta")}
+
+_CO_LAB = {"value": 8390.97, "verified": False, "status": "calculated", "source": (
+    "Costo legal por trabajador en 2026 con el salario mínimo (Decreto 1469 de 2025: 1 750 905 COP/mes), en COP/año: "
+    "salario 12 × 1 750 905 = 21 010 860; prima de servicios de un mes (Código Sustantivo del Trabajo, art. 306) = "
+    "1 750 905; cesantías de un mes (art. 249) = 1 750 905; intereses de 12 % sobre las cesantías = 210 109; pensión, "
+    "12 % a cargo del empleador (Ley 100 de 1993, art. 20: el empleador paga 75 % de la cotización; 16 % = 13.5 % más "
+    "los incrementos de 2004-2006 y el punto adicional que el artículo permite desde 2008) = "
+    "2 521 303; riesgos laborales, clase IV con la tarifa inicial de 4.350 % (Decreto 1772 de 1994, art. 13; supuesto, "
+    "la clase la asigna la ARL según la actividad; clases I a V: 0.522 a 6.960 %) = 913 972. Total 28 158 054 COP/año "
+    "= 8 390.97 USD/año. " + _CO_TRM + ". Por revisar: falta la fuente de la caja de compensación (4 %, unos 250 "
+    "USD/año más), del auxilio de transporte de 2026 y de la exoneración de salud, SENA e ICBF para sueldos de menos "
+    "de 10 salarios mínimos (Estatuto Tributario, art. 114-1), que aquí se asume. Las vacaciones (15 días hábiles, "
+    "art. 186) se pagan con el salario")}
+
+_CO_NG = {"value": 0.0221, "verified": False, "source": (
+    "Gases de Occidente S.A. E.S.P. (2026). Tarifas de gas natural, noviembre de 2026, mercado relevante de Valle y "
+    "norte del Cauca (Resolución CREG 137 de 2013): usuario regulado industrial, costo unitario variable 2 757.63 "
+    "COP/m³ para 0-30 000 m³/mes (2 594.63 de 30 001 a 75 000), con suministro, transporte y distribución hasta la "
+    "planta. " + _CO_TRM + ". Supuesto: poder calorífico de referencia de 1 000 BTU/pie³ = 37.26 MJ/m³ (factor de "
+    "poder calorífico 1.00 en la tarifa; la definición de la CREG no se pudo leer) = 0.0221 USD/MJ. Contraste: costo "
+    "unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, Boletín tarifario de gas "
+    "combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
+
 _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador, Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
@@ -902,7 +943,8 @@ LOCATIONS = {
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC,
                                            "labor_USD_worker_y": _MX_LAB, "water_USD_m3": _MX_WATER,
                                            "ash_disposal_USD_t": _MX_ASH}),
-    "CO": _loc("Colombia", "Colombia", "CO"),
+    "CO": _loc("Colombia", "Colombia", "CO", {"discount_rate": _CO_TSD, "water_USD_m3": _CO_WATER,
+                                              "natural_gas_USD_MJ": _CO_NG, "labor_USD_worker_y": _CO_LAB}),
     "PE": _loc("Perú", "Perú", "PE"),
     "CL": _loc("Chile", "Chile", "CL"),
     "ES": _loc("España", "España", "ES"),
