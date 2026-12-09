@@ -810,10 +810,10 @@ _CO_TRM = ("TRM promedio de noviembre de 2026 (Banco de la República, serie dia
            "COP/USD, coincide con la publicada) = 3 355.76 COP/USD")
 
 _CO_TSD = {"value": 0.09, "verified": True, "source": (
-    "DNP (2022). Resolución 1092 de 2022, tasa social de descuento: 9 % efectiva anual, en términos reales, para los "
-    "proyectos de inversión del sector público (los ambientales usan una tasa decreciente según el horizonte). Leída "
-    "en la reseña del propio DNP (Revista Jurídica, edición 2, 5-may-2022), no en el texto de la resolución. Es la tasa "
-    "para proyectos públicos; un inversor privado puede exigir una mayor")}
+    "DNP (2022). Resolución 1092 de 20-abr-2022, por la cual se adopta la tasa social de descuento como parámetro en "
+    "la evaluación de proyectos de inversión del sector público, art. 1: 9 % efectiva anual, en términos reales, para "
+    "los proyectos del sector público salvo los ambientales (art. 2: 9.5 % de 0 a 5 años, 6.4 % de 6 a 25 y 3.5 % "
+    "desde 26). Es la tasa para proyectos públicos; un inversor privado puede exigir una mayor")}
 
 _CO_WATER = {"value": 1.3288, "verified": True, "source": (
     "EAAB-ESP (2026). Acuerdo de Junta Directiva 255 de 2026 (27-may-2026, Registro Distrital 8591), Tabla 2-2, "
