@@ -809,6 +809,12 @@ _MX_ASH = {"value": 44.55, "verified": True, "source": (
 _CO_TRM = ("TRM promedio de noviembre de 2026 (Banco de la República, serie diaria; la TRM del 9-dic-2026, 3 490.52 "
            "COP/USD, coincide con la publicada) = 3 355.76 COP/USD")
 
+_PE_TSD = {"value": 0.08, "verified": True, "source": (
+    "MEF (2019). Directiva General N.º 001-2019-EF/63.01, Anexo N.º 11, Parámetros de evaluación social, Tabla N.º 01: "
+    "tasa social de descuento general 8 %, para evaluar a precios reales o constantes (confirmada en MEF-DGPMI, 2021, "
+    "Nota técnica para el uso de los precios sociales, §2.1, Tabla 1; se aplica a los primeros 20 años del horizonte, "
+    "después rige una tasa decreciente de largo plazo). Es la tasa para proyectos públicos; un inversor privado puede "
+    "exigir una mayor")}
 _CO_TSD = {"value": 0.09, "verified": True, "source": (
     "DNP (2022). Resolución 1092 de 2022, tasa social de descuento: 9 % efectiva anual, en términos reales, para los "
     "proyectos de inversión del sector público (los ambientales usan una tasa decreciente según el horizonte). Leída "
@@ -945,7 +951,7 @@ LOCATIONS = {
                                            "ash_disposal_USD_t": _MX_ASH}),
     "CO": _loc("Colombia", "Colombia", "CO", {"discount_rate": _CO_TSD, "water_USD_m3": _CO_WATER,
                                               "natural_gas_USD_MJ": _CO_NG, "labor_USD_worker_y": _CO_LAB}),
-    "PE": _loc("Perú", "Perú", "PE"),
+    "PE": _loc("Perú", "Perú", "PE", {"discount_rate": _PE_TSD}),
     "CL": _loc("Chile", "Chile", "CL"),
     "ES": _loc("España", "España", "ES"),
     "EU": _loc("Otro país de la Unión Europea", "", "EU"),
