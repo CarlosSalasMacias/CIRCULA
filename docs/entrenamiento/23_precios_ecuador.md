@@ -293,7 +293,7 @@ valor actual, una subestimación por dejar fuera la cadena de suministro.
 | Candia, Perrotti y Aldunate (2015), CEPAL Serie Manuales 83 | Resumen de las metodologías oficiales de la región. El 12 % que cita es la tasa de Costa Rica (MIDEPLAN); Panamá también usa 12 %. La sección de Ecuador no da tasa | Ninguno: la tasa de Ecuador sigue indicativa |
 | SHCP (2020), memoria de la reforma a la Ley del Seguro Social y a la Ley del SAR | Cuotas de retiro, cesantía y vejez al final de la transición: patrón 5.150 % hasta 1 SM y hasta 13.875 % sobre 4 UMA | México (abajo) |
 | IMSS, ACDO.AS2.HCT.270126/9.P.DIR (DOF 6-feb-2026) | Costos de mano de obra por m² en construcción; UMA 2026: 117.31 MXN/día | México (abajo) |
-| Compendio de agua y saneamiento (2024), Urban Water Cycle Modelling and Management (MDPI), Registros Oficiales 365 (2011), 370 (2018) y el índice de legislación de 2026 | Sin tarifas de agua ni de residuos por unidad para los sitios del catálogo | Ninguno |
+| Compendio de agua y saneamiento (2024), Urban Water Cycle Modelling and Management (MDPI), Registros Oficiales 365 (2011), 370 (2018) y el índice de legislación de 2026 | Sin tarifas de agua ni de residuos por unidad para los sitios del catálogo (corrección del 2026-12-09: el RO 370 sí trae el pliego de agua de Isabela, art. 43; la tabla sale desordenada en la extracción de texto; ver la duodécima entrega) | Ninguno |
 
 **Red de Galápagos (indicativa; cambian los resultados de las islas).** Antes, las categorías distintas del GWP
 venían de una red genérica escalada con el GWP, que en una red de motores diésel subestima lo que depende del NOx.
@@ -387,12 +387,27 @@ islas siguen indicativas.
   Cristóbal y Portoviejo. Salvedades: plan de gradualidad hasta 2023 (transitoria primera) y revisión del pliego cada
   dos años (disposición general tercera); no se halló un pliego posterior. Isabela sigue con el valor genérico.
 
+## Duodécima entrega: agua de Isabela (añadido el 2026-12-09)
+
+| Documento | Qué aporta | Uso en CIRCULA |
+|---|---|---|
+| GAD Isabela, Ordenanza municipal que regula el servicio público y funcionamiento del sistema de agua potable y su estructura tarifaria (RO 370, 19-nov-2018), art. 43 | Pliego con medidor; la tarifa se aplica a todo el consumo según el nivel mensual (pago = m³ × tarifa). Productiva: 1.62 (5-20 m³), 1.95 (25-30), 2.27 (35-60), 2.43 (70-100) y 2.60 USD/m³ (150 m³ o más). Tanquero 2.97 USD/m³ (art. 44); costos administrativos 1.00 USD (art. 47). Deroga la ordenanza del nuevo sistema (RO 524, 4-mar-2016) | `water_USD_m3` = 2.60, Galápagos (Isabela), **verificado** (tarifa nominal) |
+| Reforma de 2021 (RO EE 1630, 27-jul-2021) | Rebaja del 50 % de julio a diciembre de 2021 (pandemia) | Ninguno (vencida) |
+| Reforma de 2025 (RO EE 619, 24-sep-2025) | Medidores y procedimiento; sin tarifas | Ninguno |
+| Reforma de 2026 (RO EE 1601, 19-ago-2026) | Disposición transitoria: cobro del 50 % hasta la implementación del nuevo sistema de agua potable (plan maestro de COPADE), como compensación ordenada por un juez por la calidad del agua | Salvedad en la fuente: hoy se cobra 1.30 USD/m³ |
+| Ordenanza del nuevo sistema (RO 524, 2016, PDF escaneado) y ordenanza y reforma anteriores que reglamentan el servicio | Derogadas por la de 2018 | Ninguno |
+| Presentación de la tasa de residuos sólidos de Santa Cruz (2021, inducción CGREG) | Cobro por funda (10-120 L), no por tonelada | Ninguno: pasarla a USD/t exige una densidad supuesta |
+
+- Se carga la tarifa nominal (2.60 USD/m³, 150 m³/mes o más) y no la rebajada: la rebaja es una compensación temporal
+  por un servicio que no cumple la norma de calidad, ligada a obras pendientes, y CIRCULA evalúa la planta a lo largo
+  de su vida útil. Con la rebaja vigente el costo actual es 1.30 USD/m³; el usuario puede cargarlo a mano.
+
 ## Pendiente
 
 - Transporte: el informe o la resolución de la ANT (fuente primaria) y la tara o la carga útil de los vehículos, o
   un flete real cotizado en USD/t para una ruta conocida.
 - Reactivos: un costo de tratamiento por kg de DQO o por m³ con su DQO.
-- Galápagos: agua de Isabela; una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
+- Galápagos: una tarifa de flete marítimo posterior a 2011 (o una cotización) y la tasa del relleno
   de cada isla, para pasar las cenizas de indicativas a verificadas.
 - Tasa de descuento: el acto de la Secretaría Nacional de Planificación que fija el 12 % (el Acuerdo 002-2010,
   ya completo, no la fija; podría estar en una norma técnica posterior o en la guía de dictamen de prioridad).

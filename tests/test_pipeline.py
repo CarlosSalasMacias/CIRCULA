@@ -333,8 +333,10 @@ def test_precios_ecuador():
     # agua de Santa Cruz: ordenanza 92-CC-GADMSC-2020, Puerto Ayora, industrial > 50 m³/mes, sin alcantarillado
     assert gal["water_USD_m3"] == 1.55
     assert catalog.param_origin("water_USD_m3", 1.55, "EC_GAL_SCZ")[1] == "verified"
+    # agua de Isabela: ordenanza de 2018 (RO 370), productiva, 150 m³/mes o más, tarifa nominal (sin la rebaja del 50 %)
     isa = pipeline.merge_config({"location": "EC_GAL_ISA"})["lcca"]
-    assert isa["water_USD_m3"] == catalog.PARAMS["water_USD_m3"]["value"]
+    assert isa["water_USD_m3"] == 2.60
+    assert catalog.param_origin("water_USD_m3", 2.60, "EC_GAL_ISA")[1] == "verified"
     # cenizas en Galápagos: relleno del continente + flete SPTMF 009/11 + operador portuario (CGREG 010-2023), sin IVA
     assert gal["ash_disposal_USD_t"] == round(30.08 + 64.68 * 1.40, 2) == 120.63
     assert pipeline.merge_config({"location": "EC_GAL_SCR"})["lcca"]["ash_disposal_USD_t"] == 112.61
