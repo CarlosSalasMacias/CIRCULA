@@ -1077,6 +1077,17 @@ _EC_WATER_GAL_SCZ = {"value": 1.55, "verified": True, "source": (
     "(disposición general tercera); no se halló un pliego posterior")}
 _EC_ASH_GAL_ISA = _ec_ash_gal(3, 71.48, 0.20, "Puerto Villamil")
 
+# Isabela (Galápagos): tarifa de agua del GAD (ordenanza de 2018) y rebaja temporal del 50 % (reforma de 2026).
+_EC_WATER_GAL_ISA = {"value": 2.60, "verified": True, "source": (
+    "GAD Municipal de Isabela (2018). Ordenanza municipal que regula el servicio público y funcionamiento del sistema "
+    "de agua potable y su estructura tarifaria en el cantón Isabela, Registro Oficial 370, 19-nov-2018, pp. 46-47, "
+    "art. 43, pliego tarifario con medidor (tarifa sobre todo el consumo según el nivel mensual): categoría "
+    "productiva, 150 m³/mes o más, 2.60 USD/m³ (5-20 m³: 1.62; 35-60 m³: 2.27; 70-100 m³: 2.43); deroga la "
+    "ordenanza del nuevo sistema (RO 524, 4-mar-2016). Tarifa nominal: la reforma publicada en el Registro Oficial "
+    "Edición Especial 1601, 19-ago-2026, manda cobrar el 50 % (1.30 USD/m³) como compensación temporal a los usuarios "
+    "hasta que funcione el nuevo sistema de agua potable; la rebaja de 2021 (RO EE 1630) fue solo de julio a "
+    "diciembre de 2021 y la reforma de 2025 (RO EE 619) no cambia tarifas. Tarifa del cantón de la planta")}
+
 LOCATIONS = {
     "EC": _loc("Ecuador continental", "Ecuador", "EC",
                {"electricity_USD_kWh": _EC_ELEC, "natural_gas_USD_MJ": _EC_NG, "discount_rate": _EC_TSD,
@@ -1096,7 +1107,8 @@ LOCATIONS = {
                         "water_USD_m3": _EC_WATER_GAL_SCR}),
     "EC_GAL_ISA": _loc("Ecuador, Galápagos (Isabela)", "Galápagos, Ecuador", "EC_GAL_ISA",
                        {"electricity_USD_kWh": _EC_ELEC, "discount_rate": _EC_TSD,
-                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA}),
+                        "labor_USD_worker_y": _EC_LAB_GAL, "ash_disposal_USD_t": _EC_ASH_GAL_ISA,
+                        "water_USD_m3": _EC_WATER_GAL_ISA}),
     "MX": _loc("México", "México", "MX", {"discount_rate": _MX_TSD, "electricity_USD_kWh": _MX_ELEC,
                                            "labor_USD_worker_y": _MX_LAB, "water_USD_m3": _MX_WATER,
                                            "ash_disposal_USD_t": _MX_ASH}),
