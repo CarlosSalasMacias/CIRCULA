@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **Chile: gas con el poder calorífico de Metrogas.** 9 300 kcal/m³ (38.94 MJ/m³, base de la CNE) en lugar del supuesto de 37.26: 0.0219 → 0.0209 USD/MJ, por revisar.
+- **Perú: gas con el pliego de diciembre.** Pliego de Cálidda de diciembre de 2026 (categoría C): 0.00639 → 0.00635 USD/MJ, ahora verificado; la Ley 27735 se contrastó con su texto.
+- **Chile: tasa de descuento.** Tasa social de descuento del Ministerio de Desarrollo Social y Familia (precios sociales 2026): 5.5 %, verificada.
 - **Perú: gas con el poder calorífico de Camisea.** 40.4 MJ/m³ en lugar del supuesto de 37.26: 0.0069 → 0.0064 USD/MJ, por revisar.
 - **Chile: electricidad corregida.** Se quitó el transporte contado dos veces y se usa el pliego de Enel de diciembre de 2026 (AT4.3, Santiago): 0.1825 → 0.1654 USD/kWh, ahora verificada.
 - **Chile: mano de obra verificada.** Se suma la cotización adicional por riesgo de la industria (0.96 %, D.S. 110 de 1968 con el ajuste del D.L. 3501): 8 875 → 8 954 USD/año.
