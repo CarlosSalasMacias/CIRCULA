@@ -833,21 +833,23 @@ _CO_WATER = {"value": 1.3288, "verified": True, "source": (
     "1.3288 USD/m³; cargo fijo 11 876.64 COP/mes. Sin el alcantarillado (7 251.90 COP/m³). " + _CO_TRM +
     ". Indicativo: tarifa de Bogotá; la de cada municipio es distinta")}
 
-_CO_LAB = {"value": 9532.16, "verified": False, "status": "calculated", "source": (
+_CO_LAB = {"value": 9689.52, "verified": True, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con el salario mínimo (Decreto 1469 de 2025: 1 750 905 COP/mes), en COP/año: "
-    "salario 12 × 1 750 905 = 21 010 860; prima de servicios de un mes (Código Sustantivo del Trabajo, art. 306) = "
-    "1 750 905; cesantías de un mes (art. 249) = 1 750 905; intereses de 12 % sobre las cesantías = 210 109; pensión, "
-    "12 % a cargo del empleador (Ley 100 de 1993, art. 20: el empleador paga 75 % de la cotización; 16 % = 13.5 % más "
-    "los incrementos de 2004-2006 y el punto adicional que el artículo permite desde 2008) = "
-    "2 521 303; riesgos laborales, clase IV con la tarifa inicial de 4.350 % (Decreto 1772 de 1994, art. 13; supuesto, "
-    "la clase la asigna la ARL según la actividad; clases I a V: 0.522 a 6.960 %) = 913 972; caja de compensación "
-    "familiar, 4 % de la nómina de salarios (Ley 21 de 1982, arts. 9, 12 y 17) = 840 434; auxilio de transporte, "
-    "12 × 249 095 (Decreto 1470 de 2025, art. 1: trabajadores que devengan hasta 2 salarios mínimos) = 2 989 140. "
-    "Total 31 987 628 COP/año = 9 532.16 USD/año. " + _CO_TRM + ". Sin SENA (2 %), ICBF ni salud: el Estatuto "
-    "Tributario, art. 114-1 (Ley 1819 de 2016, art. 65), exonera a las sociedades declarantes de renta por los "
-    "trabajadores que devengan menos de 10 salarios mínimos. Las vacaciones (15 días hábiles, art. 186) se pagan con "
-    "el salario. Cota inferior: la prima y las cesantías se calculan sobre el salario, sin el auxilio de transporte "
-    "(la norma que lo incluye en su base no se consultó; unos 160 USD/año más), y la clase de riesgo es supuesta")}
+    "salario 12 × 1 750 905 = 21 010 860; auxilio de transporte, 12 × 249 095 (Decreto 1470 de 2025, art. 1: "
+    "trabajadores que devengan hasta 2 salarios mínimos) = 2 989 140; prima de servicios de un mes (Código Sustantivo "
+    "del Trabajo, art. 306) = 2 000 000; cesantías de un mes (art. 249) = 2 000 000; intereses de 12 % sobre las "
+    "cesantías = 240 000. La prima y las cesantías se liquidan sobre salario más auxilio (1 750 905 + 249 095 = "
+    "2 000 000) porque la Ley 1 de 1963, art. 7, lo considera incorporado al salario para la liquidación de "
+    "prestaciones sociales (texto citado en Corte Suprema de Justicia, Sala de Casación Laboral, sentencia de 30 de "
+    "junio de 1989, rad. 2994, que limita esa inclusión a las prestaciones sociales). Pensión, 12 % a cargo del "
+    "empleador (Ley 100 de 1993, art. 20: el empleador paga 75 % de la cotización; 16 % = 13.5 % más los incrementos "
+    "de 2004-2006 y el punto adicional que el artículo permite desde 2008) = 2 521 303; riesgos laborales, clase IV "
+    "con la tarifa inicial de 4.350 % (Decreto 1772 de 1994, art. 13; supuesto, la clase la asigna la ARL según la "
+    "actividad; clases I a V: 0.522 a 6.960 %) = 913 972; caja de compensación familiar, 4 % de la nómina de salarios "
+    "(Ley 21 de 1982, arts. 9, 12 y 17) = 840 434. Total 32 515 709 COP/año = 9 689.52 USD/año. " + _CO_TRM + ". "
+    "Sin SENA (2 %), ICBF ni salud: el Estatuto Tributario, art. 114-1 (Ley 1819 de 2016, art. 65), exonera a las "
+    "sociedades declarantes de renta por los trabajadores que devengan menos de 10 salarios mínimos. Las vacaciones "
+    "(15 días hábiles, art. 186) se pagan con el salario")}
 
 _CO_ELEC = {"value": 0.2568, "verified": True, "source": (
     "Enel Colombia S.A. E.S.P. (2026). Tarifas de energía eléctrica reguladas por la CREG, noviembre de 2026 (pliego "
