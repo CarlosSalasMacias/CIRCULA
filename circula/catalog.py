@@ -874,15 +874,14 @@ _PE_ELEC = {"value": 0.1144, "verified": True, "source": (
     "potencia de generación 57.81 + distribución 16.90 S/./kW-mes en 7920 h/año con carga constante = 11.32 (sin "
     "exceso en fuera de punta). Total 0.3968 S/./kWh; " + _PE_TC + ". Sin cargo fijo (5.04 S/./mes). Contraste: Luz "
     "del Sur, Lima Sur, pliego del 4-nov-2026, MT2 sin el IGV de 18 %: 0.1145 USD/kWh")}
-_PE_NG = {"value": 0.00639, "verified": False, "source": (
-    "Osinergmin (2026). Pliego tarifario de Gas Natural de Lima y Callao S.A., servicio de agosto de 2026 (RCD "
-    "054-2016-OS/CD, 089-2026-OS/CD y 144-2026-OS/CD), sin IGV, categoría C (17 501 a 300 000 Sm³/mes): precio medio "
-    "del gas 0.48442453 + transporte 0.18939527 + FISE 0.00691097 + distribución variable 0.17679667 S/./Sm³, más "
-    "comercialización fija 0.1591 y distribución fija 0.9821 S/./(Sm³/día) al mes con consumo constante = 0.8950 "
-    "S/./Sm³. " + _PE_TC + ". Poder calorífico del gas seco de Camisea que llega a los clientes: 1 084 BTU/pie³ = "
-    "40.4 MJ/m³ (Osinergmin-GART, Espinoza y Révolo, Regulación del servicio de transporte y distribución de gas "
-    "natural, lámina «La energía de Camisea»; el pliego no lo publica). "
-    "Por revisar: la asignación de columnas se leyó de una versión en texto del pliego y el pliego es de agosto")}
+_PE_NG = {"value": 0.00635, "verified": True, "source": (
+    "Osinergmin (2026). Pliego tarifario de Gas Natural de Lima y Callao S.A. (Cálidda), servicio de diciembre de 2026 "
+    "(RCD 054-2016-OS/CD, 089-2026-OS/CD y 144-2026-OS/CD), sin IGV, categoría C (17 501 a 300 000 Sm³/mes): precio "
+    "del gas 0.47741914 + transporte 0.18598663 + recargo FISE 0.00657531 + distribución variable 0.18192439 S/./Sm³, "
+    "más comercialización fija 0.1637 y distribución fija 1.0106 S/./(Sm³/día) al mes con consumo constante (× 12/365) "
+    "= 0.8905 S/./Sm³. " + _PE_TC + ". Poder calorífico del gas seco de Camisea que llega a los clientes: 1 084 "
+    "BTU/pie³ = 40.4 MJ/m³ (Osinergmin-GART, Espinoza y Révolo, Regulación del servicio de transporte y distribución "
+    "de gas natural, lámina «La energía de Camisea»; el pliego no lo publica)")}
 _PE_WATER = {"value": 2.7270, "verified": True, "source": (
     "SUNASS (2025). Resolución de Consejo Directivo N.º 00145-2025-SUNASS-CD (El Peruano, 23-dic-2025), anexo: "
     "SEDAPAL, quinto año del periodo regulatorio 2022-2027, categoría industrial, 0 a más m³: agua potable 9.46 "
@@ -897,8 +896,9 @@ _PE_LAB = {"value": 5883.48, "verified": False, "status": "calculated", "source"
     "Vacaciones de 30 días pagadas con la remuneración. Sin asignación familiar, SCTR ni el segundo tramo de la RMV "
     "(+70 S/., primer semestre de 2027). Contrastados con su texto: el decreto de la RMV, la Ley 30334 (art. 1: "
     "las gratificaciones no pagan aportes; art. 3: el aporte a EsSalud sobre ellas se paga al trabajador como "
-    "bonificación extraordinaria) y la Ley 26790 (art. 6 a: aporte del 9 % de cargo del empleador). Por revisar: "
-    "faltan los textos de la Ley 27735 (gratificaciones) y del TUO del D. Leg. 650 (CTS)")}
+    "bonificación extraordinaria), la Ley 26790 (art. 6 a: aporte del 9 % de cargo del empleador) y la Ley 27735 "
+    "(art. 1: dos gratificaciones al año; art. 2: cada una igual a la remuneración). Por revisar: falta el texto del "
+    "TUO del D. Leg. 650 (CTS)")}
 _CO_TSD = {"value": 0.09, "verified": True, "source": (
     "DNP (2022). Resolución 1092 de 20-abr-2022, por la cual se adopta la tasa social de descuento como parámetro en "
     "la evaluación de proyectos de inversión del sector público, art. 1: 9 % efectiva anual, en términos reales, para "
