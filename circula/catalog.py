@@ -956,20 +956,23 @@ _CO_ELEC = {"value": 0.2568, "verified": True, "source": (
     "contribución, 1 033.9952 COP/kWh (0.3081 USD/kWh). Nivel 1 (propiedad de Enel): 1 016.9383. Cargo fijo de "
     "comercialización de 10 926.96 COP/factura, despreciable")}
 
-_CO_NG = {"value": 0.0193, "verified": False, "source": (
+_CO_NG = {"value": 0.0194, "verified": True, "source": (
     "Gases de Occidente S.A. E.S.P. (2026). Tarifas de gas natural, noviembre de 2026, mercado relevante de Valle y "
     "norte del Cauca (Resolución CREG 137 de 2013): usuario regulado industrial, costo unitario variable 2 757.63 "
     "COP/m³ para 0-30 000 m³/mes (2 594.63 de 30 001 a 75 000), con suministro, transporte y distribución hasta la "
-    "planta. " + _CO_TRM + ". Poder calorífico: mezcla Cusiana/Cupiagua del nodo Mariquita, que abastece el "
-    "occidente (UPME e INCOMBUSTION-Natura, Consultoría técnica para el fortalecimiento y mejora de la base de datos "
-    "de factores de emisión de los combustibles colombianos, FECOC, informe final, Tabla 3, cromatografías de TGI de "
-    "enero a octubre de 2016): PCI 38.47 MJ/m³ st (46.65 MJ/kg) y PCS 51.55 MJ/kg, de donde PCS = 38.47 × 51.55 / "
-    "46.65 = 42.51 MJ/m³ st, la misma base (superior) que Chile y Perú; 0.8218 USD/m³ / 42.51 = 0.0193 USD/MJ. Está "
-    "dentro del intervalo del RUT, 35.4-42.8 MJ/m³ (Tibaquirá et al., UTP, informe final GNL a pequeña escala, 2019). "
-    "Desde la Resolución CREG 137 de 2013 el volumen facturado ya no se corrige a un poder calorífico de referencia "
-    "(CREG, Concepto 5096 de 2014). Por revisar: la composición es de 2016 y la tarifa no publica el poder calorífico "
-    "del gas entregado. Contraste: costo unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, "
-    "Boletín tarifario de gas combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
+    "planta. " + _CO_TRM + " = 0.8218 USD/m³. Poder calorífico del gas entregado: TGI, Boletín Electrónico de "
+    "Operaciones, Reporte de cromatografías específicas de puntos de entrada y salida, noviembre de 2026, punto "
+    "CALI (el mismo gas que Yumbo, Jamundí, Palmira y el resto del Valle, alimentados desde Mariquita): HV "
+    "1.13306-1.13992, media 1.13783 miles de BTU/pie³, poder calorífico superior por AGA Report 3 / ASTM D3588 a "
+    "14.65 psia y 60 °F, las condiciones del m³ estándar facturado en Colombia (TGI, BEO, Poder calorífico del gas); "
+    "la composición publicada del 1-nov-2026 (CH4 84.01 %, C2H6 9.98 %, C3H8 3.03 %) da 1 136.6 BTU/pie³ con los "
+    "poderes caloríficos ideales de GPA 2145, igual al HV publicado. 1 137.83 BTU/pie³ = 42.39 MJ/m³ (superior, la "
+    "misma base que Chile y Perú); 0.8218 USD/m³ / 42.39 = 0.0194 USD/MJ. Desde la Resolución CREG 137 de 2013 el "
+    "volumen facturado ya no se corrige a un poder calorífico de referencia (CREG, Concepto 5096 de 2014). "
+    "Contrastes: mezcla Cusiana/Cupiagua del nodo Mariquita en 2016, PCS 42.51 MJ/m³ (UPME e INCOMBUSTION-Natura, "
+    "FECOC, informe final, Tabla 3); intervalo del RUT, 35.4-42.8 MJ/m³ (Tibaquirá et al., UTP, 2019); costo "
+    "unitario variable nacional ponderado de junio de 2026, 2 912.47 COP/m³ (SSPD, Boletín tarifario de gas "
+    "combustible por redes, II trimestre de 2026, sección 4.1, usuarios residenciales)")}
 
 _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
