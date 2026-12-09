@@ -887,7 +887,7 @@ _PE_WATER = {"value": 2.7270, "verified": True, "source": (
     "SEDAPAL, quinto año del periodo regulatorio 2022-2027, categoría industrial, 0 a más m³: agua potable 9.46 "
     "S/./m³ (saneamiento 4.51 aparte; cargo fijo 6.32 S/./mes). " + _PE_TC + " = 2.7270 USD/m³. Sin el "
     "alcantarillado, como en los demás países. La tarifa se reajusta con el IPM")}
-_PE_LAB = {"value": 5883.48, "verified": False, "status": "calculated", "source": (
+_PE_LAB = {"value": 5883.48, "verified": True, "status": "calculated", "source": (
     "Costo legal por trabajador en 2026 con la remuneración mínima vital de 1 230 S/./mes desde el 1-oct-2026 "
     "(Decreto Supremo N.º 015-2026-TR, art. 1.2), en S/./año: remuneración 12 × 1 230 = 14 760; dos gratificaciones "
     "de una remuneración (Ley 27735) = 2 460; bonificación extraordinaria de 9 % sobre las gratificaciones (Ley 30334) "
@@ -897,8 +897,10 @@ _PE_LAB = {"value": 5883.48, "verified": False, "status": "calculated", "source"
     "(+70 S/., primer semestre de 2027). Contrastados con su texto: el decreto de la RMV, la Ley 30334 (art. 1: "
     "las gratificaciones no pagan aportes; art. 3: el aporte a EsSalud sobre ellas se paga al trabajador como "
     "bonificación extraordinaria), la Ley 26790 (art. 6 a: aporte del 9 % de cargo del empleador) y la Ley 27735 "
-    "(art. 1: dos gratificaciones al año; art. 2: cada una igual a la remuneración). Por revisar: falta el texto del "
-    "TUO del D. Leg. 650 (CTS)")}
+    "(art. 1: dos gratificaciones al año; art. 2: cada una igual a la remuneración). CTS: remuneración computable "
+    "con 1/6 de la gratificación del semestre (SUNAFIL, Intendencia Nacional de Prevención y Asesoría, Cálculo de los "
+    "beneficios sociales, 2022, sobre el TUO del D. Leg. 650 aprobado por D.S. 001-97-TR y su reglamento, D.S. "
+    "004-97-TR); el texto del TUO no se consultó")}
 _CO_TSD = {"value": 0.09, "verified": True, "source": (
     "DNP (2022). Resolución 1092 de 20-abr-2022, por la cual se adopta la tasa social de descuento como parámetro en "
     "la evaluación de proyectos de inversión del sector público, art. 1: 9 % efectiva anual, en términos reales, para "
