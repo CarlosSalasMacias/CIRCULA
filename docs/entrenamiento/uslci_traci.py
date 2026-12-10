@@ -9,6 +9,10 @@ openLCA con «defaultProvider», sin ecoinvent:
     python docs/entrenamiento/uslci_traci.py 8d1daa68-bede-347a-86a4-aeca5383906c
     python docs/entrenamiento/uslci_traci.py 5bcf8b86-866d-45b6-8e00-e1ea39c03c53 --sin "Transport;"
 
+Con ``--repo <grupo/repositorio>`` se usa otro repositorio del Federal LCA Commons (por ejemplo,
+``Federal_LCA_Commons/commons_merged`` para la electricidad por tecnología del U.S. Electricity Baseline).
+Con ``--directo <prefijo>`` se informa aparte lo que emiten los procesos cuyo nombre empieza por ese prefijo (por
+ejemplo, ``"Electricity - "`` separa las chimeneas de las centrales de la cadena de suministro).
 Con ``--sin <texto>`` se quitan del proceso objetivo las entradas cuyo flujo contiene ese texto (por ejemplo, el
 transporte al relleno, que CIRCULA ya cuenta aparte).
 
@@ -34,20 +38,20 @@ import urllib.request
 
 import numpy as np
 
-BASE = ("https://www.lcacommons.gov/lca-collaboration/ws/public/browse/"
-        "National_Renewable_Energy_Laboratory/USLCI_Database_Public/")
+REPO = "National_Renewable_Energy_Laboratory/USLCI_Database_Public"
+BASE = "https://www.lcacommons.gov/lca-collaboration/ws/public/browse/{}/"
 TRACI_URL = "https://www.epa.gov/sites/default/files/2015-12/traci_2_1_2014_dec_10_0.xlsx"
 CACHE = os.environ.get("USLCI_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "circula_uslci"))
 CATS = ["GWP", "AP", "EP", "ODP", "PM", "SMOG", "ECOTOX"]
 
 
 def _get(kind, ref):
-    fn = os.path.join(CACHE, kind, ref + ".json")
+    fn = os.path.join(CACHE, REPO.replace("/", "__"), kind, ref + ".json")
     os.makedirs(os.path.dirname(fn), exist_ok=True)
     if not os.path.exists(fn):
         for k in range(4):
             try:
-                data = urllib.request.urlopen(BASE + kind + "/" + ref, timeout=60).read()
+                data = urllib.request.urlopen(BASE.format(REPO) + kind + "/" + ref, timeout=60).read()
                 json.loads(data)
                 open(fn, "wb").write(data)
                 break
@@ -91,7 +95,9 @@ def _alloc(d):
     return lambda e: val
 
 
-def inventory(target, procs, flows, units, drop=()):
+def inventory(target, procs, flows, units, drop=(), part=None):
+    """Emisiones del sistema por flujo elemental. Con ``part`` (prefijo de nombre), devuelve además las emisiones de
+    los procesos cuyo nombre empieza por ese prefijo (sin el proceso objetivo)."""
     def to_ref(e):
         fl = flows[e["flow"]["@id"]]
         cf = next(x["conversionFactor"] for x in fl["flowProperties"]
@@ -124,10 +130,12 @@ def inventory(target, procs, flows, units, drop=()):
     f = np.zeros(len(ids))
     f[ix[target]] = A[ix[target], ix[target]]
     s = np.linalg.solve(A, f)
-    g = {}
+    g, gp = {}, {}
     for fid, j, v in B:
         g[fid] = g.get(fid, 0.0) + v * s[j]
-    return g, cut
+        if part and ids[j] != target and procs[ids[j]]["name"].startswith(part):
+            gp[fid] = gp.get(fid, 0.0) + v * s[j]
+    return (g, cut, gp) if part else (g, cut)
 
 
 def traci21():
@@ -187,9 +195,15 @@ def characterize(g, flows):
 
 if __name__ == "__main__":
     target = sys.argv[1]
+    if "--repo" in sys.argv:
+        REPO = sys.argv[sys.argv.index("--repo") + 1]
     drop = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--sin"]
+    part = sys.argv[sys.argv.index("--directo") + 1] if "--directo" in sys.argv else None
     procs, flows, units = download(target)
-    g, cut = inventory(target, procs, flows, units, drop)
+    if part:
+        g, cut, gp = inventory(target, procs, flows, units, drop, part)
+    else:
+        g, cut = inventory(target, procs, flows, units, drop)
     res = characterize(g, flows)
     ref = next(e for e in procs[target]["exchanges"] if e.get("isQuantitativeReference"))
     print(procs[target]["name"], procs[target].get("version"), procs[target].get("lastChange"))
@@ -197,3 +211,8 @@ if __name__ == "__main__":
     print(f"procesos: {len(procs)}; entradas cortadas (sin proveedor): {cut}")
     for k in CATS:
         print(f"{k:7s} {res[k]:.4g}")
+    if part:
+        rp = characterize(gp, flows)
+        print(f"solo procesos «{part}…» (emisiones directas de las centrales):")
+        for k in CATS:
+            print(f"{k:7s} {rp[k]:.4g}")

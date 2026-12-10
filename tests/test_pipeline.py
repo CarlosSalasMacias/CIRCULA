@@ -763,3 +763,34 @@ def test_precios_mexico():
     assert mx["ash_disposal_USD_t"] == round(7 * UMA / FX, 2) == 44.55
     assert mx["natural_gas_USD_MJ"] == catalog.PARAMS["natural_gas_USD_MJ"]["value"]   # sin fuente oficial aún
     assert catalog.param_origin("water_USD_m3", 0.6364, "MX")[1] == "verified"
+
+
+def test_redes_cl_co_pe_calculadas_con_metodo_hibrido():
+    # Chile, Colombia y Perú: GWP oficial; las otras seis categorías calculadas con datos publicados
+    # (docs/entrenamiento/30_red_cl_co_pe.md): RETC en Chile y U.S. Electricity Baseline por tecnología × mix oficial
+    import importlib.util
+    from circula import catalog, pipeline
+    spec = importlib.util.spec_from_file_location("red_cl_co_pe", ROOT / "docs" / "entrenamiento" / "red_cl_co_pe.py")
+    rcp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rcp)
+    tc = catalog.TRACI
+    for cat, d in rcp.TRACI.items():   # los factores TRACI copiados en el script son los del catálogo
+        for s, v in d.items():
+            assert abs(v - tc[cat]["cf"][s]) < 1e-12, (cat, s)
+    prop = {"AP": "AP_kgSO2eq_kWh", "EP": "EP_kgNeq_kWh", "SMOG": "SMOG_kgO3eq_kWh", "PM": "PM_kgPM25eq_kWh",
+            "ODP": "ODP_kgCFC11eq_kWh", "ECOTOX": "ECOTOX_CTUe_kWh"}
+    gwp = {"CL": 0.247, "CO": 0.220, "PE": 0.151}
+    for gid in ("CL", "CO", "PE"):
+        g = catalog.GRIDS[gid]["props"]
+        f = rcp.factors(gid)
+        assert g["GWP_kgCO2eq_kWh"] == gwp[gid]
+        for cat, p in prop.items():
+            assert g[p] == float(f"{f[cat]:.4g}"), (gid, p)
+        assert set(catalog.GRID_CALCULATED_PROPS[gid]) == set(prop.values())
+        assert not set(catalog.GRID_CALCULATED_PROPS[gid]) & set(catalog.GRID_VERIFIED_PROPS.get(gid, []))
+        # contraste sin ajustar: el GWP del método se declara en la fuente, no sustituye al oficial
+        assert f"{f['GWP']:.3g}" in catalog.GRIDS[gid]["source"]
+    # de la red solo queda pendiente el GWP de Perú (sin cambio en este método)
+    for loc in ("CL", "CO", "PE"):
+        pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": loc})) if t == "red"}
+        assert pend == ({"PE.GWP_kgCO2eq_kWh"} if loc == "PE" else set()), (loc, pend)
