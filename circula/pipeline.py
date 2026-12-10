@@ -141,7 +141,9 @@ def unverified_items(cfg):
     for k, b in catalog.BACKGROUND.items():
         if not b["verified"]:
             lit = b.get("literature_cats") or []
-            lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "")
+            calc = b.get("calculated_cats") or []
+            lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "") + (
+                f" (sin {', '.join(calc)}, calculados con datos publicados)" if calc else "")
             items.append(("segundo plano", k, lab, b["source"]))
     fs_own = {k for k, v in effective_feedstock_props(cfg).items() if k in catalog.PARAMS and v not in (None, "")}
     for k, pr in catalog.PARAMS.items():

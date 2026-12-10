@@ -186,8 +186,15 @@ def test_parametros_calibrados_y_su_estado():
     for k in ("transport_fixed_USD_t", "transport_USD_tkm", "tortuosity", "transport_roundtrip"):
         assert P[k]["status"] == "literature" and "Golecha" in P[k]["source"]
     bg = catalog.BACKGROUND
-    assert bg["truck"]["factors"]["GWP"] == 0.13 and bg["natural_gas"]["factors"]["GWP"] == 0.067
-    assert bg["truck"]["literature_cats"] == ["GWP"] and "Taskhiri" in bg["natural_gas"]["source"]
+    assert bg["truck"]["factors"]["GWP"] == 0.13 and "Taskhiri" in bg["truck"]["source"]
+    assert bg["truck"]["literature_cats"] == ["GWP"]
+    # gas natural: AP-42 §1.4 (calderas pequeñas sin control; lb/10^6 scf, PCS 1 020 Btu/scf) + 8.8 g/MJ de cadena (NETL)
+    ng = bg["natural_gas"]
+    assert "AP-42" in ng["source"] and "2481535" in ng["source"] and ng["calculated_cats"] == ["GWP", "AP", "EP", "SMOG", "PM"]
+    k = 0.429923 / 1020 / 1000
+    assert abs(ng["factors"]["GWP"] - ((120000 + 25 * 2.3 + 298 * 2.2) * k + 0.0088)) < 1e-12
+    assert abs(ng["factors"]["GWP"] - 0.0597) < 1e-4
+    assert abs(ng["factors"]["AP"] - (0.6 + 0.7 * 100) * k) < 1e-15
     assert set(catalog.STATUS_LABELS) == {"verified", "calibrated", "literature", "indicative", "assumption", "convention", "physical",
                                          "calculated"}
     assert catalog.STATUS_LABELS["calibrated"] == "calibrado con datos publicados"
