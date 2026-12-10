@@ -7,6 +7,10 @@ openLCA con «defaultProvider», sin ecoinvent:
 
     pip install numpy openpyxl
     python docs/entrenamiento/uslci_traci.py 8d1daa68-bede-347a-86a4-aeca5383906c
+    python docs/entrenamiento/uslci_traci.py 5bcf8b86-866d-45b6-8e00-e1ea39c03c53 --sin "Transport;"
+
+Con ``--sin <texto>`` se quitan del proceso objetivo las entradas cuyo flujo contiene ese texto (por ejemplo, el
+transporte al relleno, que CIRCULA ya cuenta aparte).
 
 Reglas del cálculo
 ------------------
@@ -87,7 +91,7 @@ def _alloc(d):
     return lambda e: val
 
 
-def inventory(target, procs, flows, units):
+def inventory(target, procs, flows, units, drop=()):
     def to_ref(e):
         fl = flows[e["flow"]["@id"]]
         cf = next(x["conversionFactor"] for x in fl["flowProperties"]
@@ -102,6 +106,8 @@ def inventory(target, procs, flows, units):
         for e in procs[p]["exchanges"]:
             fl = flows[e["flow"]["@id"]]
             isref = e.get("isQuantitativeReference")
+            if p == target and e.get("isInput") and any(t in fl["name"] for t in drop):
+                continue                                   # entrada excluida a propósito (--sin)
             if not e.get("isInput") and fl["flowType"] == "PRODUCT_FLOW" and not isref:
                 continue                                   # coproducto (asignado)
             v = to_ref(e) * (-1.0 if e.get("isInput") else 1.0) * (1.0 if isref else fac(e))
@@ -181,10 +187,13 @@ def characterize(g, flows):
 
 if __name__ == "__main__":
     target = sys.argv[1]
+    drop = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--sin"]
     procs, flows, units = download(target)
-    g, cut = inventory(target, procs, flows, units)
+    g, cut = inventory(target, procs, flows, units, drop)
     res = characterize(g, flows)
+    ref = next(e for e in procs[target]["exchanges"] if e.get("isQuantitativeReference"))
     print(procs[target]["name"], procs[target].get("version"), procs[target].get("lastChange"))
+    print(f"por 1 {ref['unit']['name']} de «{ref['flow']['name']}»; entradas excluidas: {drop or 'ninguna'}")
     print(f"procesos: {len(procs)}; entradas cortadas (sin proveedor): {cut}")
     for k in CATS:
         print(f"{k:7s} {res[k]:.4g}")

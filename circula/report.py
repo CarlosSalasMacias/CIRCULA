@@ -1366,7 +1366,10 @@ def _methods(R):
         f"unidad; el camión ({n(catalog.BACKGROUND['truck']['factors']['GWP'], 3)} kg CO₂-eq/t·km) se calcula con la "
         f"U.S. Life Cycle Inventory Database (National Renewable Energy Laboratory, 2026) y TRACI 2.1; el gas natural se calcula con AP-42 §1.4 (U.S. Environmental Protection Agency, 1998) para la combustión y con "
         f"Khutal et al. (2024) para el GWP de la cadena de suministro ({n(catalog.BACKGROUND['natural_gas']['factors']['GWP'], 3)} kg CO₂-eq/MJ en PCS), "
-        f"y las demás categorías de segundo plano son indicativas. Las emisiones de transporte usan "
+        f"y la disposición de cenizas en relleno ({n(catalog.BACKGROUND['ash_disposal']['factors']['GWP'], 3)} kg CO₂-eq/t, "
+        f"maquinaria del relleno sin el transporte) se calcula también con la U.S. Life Cycle Inventory Database y TRACI 2.1. "
+        f"La ecotoxicidad de las cenizas no incluye lixiviados y las demás categorías de segundo plano que no tienen fuente "
+        f"abierta son indicativas. Las emisiones de transporte usan "
         f"t·km de ida con la tortuosidad τ·d. Los resultados se desglosan por etapa: transporte, HTC por calor y electricidad, secado, "
         f"gasificación y combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor."]))
     sec.append(("2.8 Análisis de costos del ciclo de vida (LCCA)", [

@@ -190,6 +190,10 @@ def test_parametros_calibrados_y_su_estado():
     tr = bg["truck"]
     assert tr["factors"]["GWP"] == 0.08754 and "USLCI" in tr["source"] and "Taskhiri" in tr["source"]
     assert set(tr["calculated_cats"]) == set(catalog.CATEGORIES) and "literature_cats" not in tr
+    # cenizas: USLCI (relleno de inertes, sin transporte; por t = por tonelada corta / 0.90718); ECOTOX sin lixiviados
+    ash = bg["ash_disposal"]
+    assert ash["factors"]["GWP"] == 23.45 and "inert material" in ash["source"] and "lixiviados" in ash["source"]
+    assert "ECOTOX" not in ash["calculated_cats"] and len(ash["calculated_cats"]) == 6
     # gas natural: AP-42 §1.4 (calderas pequeñas sin control; lb/10^6 scf, PCS 1 020 Btu/scf) + 8.8 g/MJ de cadena (NETL)
     ng = bg["natural_gas"]
     assert "AP-42" in ng["source"] and "2481535" in ng["source"] and ng["calculated_cats"] == ["GWP", "AP", "EP", "SMOG", "PM"]

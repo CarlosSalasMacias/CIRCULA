@@ -1222,7 +1222,6 @@ ECOTOX_SPECIES = {"f_acids": "acetic_acid", "f_furans": "furfural", "f_phenolics
 # ---------------------------------------------------------------------------------------------------------
 # Segundo plano (valores por unidad; las 7 categorías). Indicativos.
 # ---------------------------------------------------------------------------------------------------------
-_B_SRC = f"Valor indicativo (orden de magnitud de ecoinvent/USLCI). {PENDING}"
 # Camión, por t·km. Respaldo calculado con USLCI y TRACI 2.1 (docs/entrenamiento/28_camion_uslci.md y
 # docs/entrenamiento/uslci_traci.py), para usar cuando no haya dato local.
 _TRUCK_FACTORS = {"GWP": 0.08754, "AP": 1.295e-4, "EP": 8.041e-6, "ODP": 1.575e-10, "PM": 5.628e-6, "SMOG": 2.858e-3,
@@ -1237,6 +1236,19 @@ _TRUCK_SRC = (
     "Limitación: flota de EE. UU. con control de emisiones reciente; una flota latinoamericana más antigua emite más "
     "NOx y PM por t·km, así que AP, EP, smog y PM son probablemente una cota inferior. Sin vehículo ni carreteras. "
     "Contraste: Taskhiri et al. (2019, Tabla 7; ecoinvent) dan 0.13 kg CO2-eq/t·km. Datos USLCI de DOE/NREL/Alliance")
+# Disposición de cenizas en relleno, por t. Respaldo calculado con USLCI y TRACI 2.1 (docs/entrenamiento/
+# 29_cenizas_uslci.md), sin el transporte al relleno, que CIRCULA cuenta aparte (camión × ash_km).
+_ASH_FACTORS = {"GWP": 23.45, "AP": 0.3268, "EP": 0.02078, "ODP": 4.518e-8, "PM": 0.01914, "SMOG": 7.524,
+                "ECOTOX": 0.0903}
+_ASH_SRC = (
+    "Respaldo calculado con fuentes abiertas, para usar si no hay dato local. USLCI (NREL, Federal LCA Commons, "
+    "repositorio USLCI_Database_Public), proceso «Municipal solid waste landfilling of inert material» (EE. UU.; "
+    "adaptado de WARM v16 de la EPA; datos de 1996-2018; versión 00.00.041 del 24-sep-2026; consultado el "
+    "2026-12-10), por tonelada corta convertida a tonelada (÷ 0.90718), sin su entrada de transporte (18.1 t·mi por "
+    "tonelada corta), que CIRCULA ya cuenta con el camión. Queda la maquinaria del relleno (diésel) con su cadena de "
+    "proveedores, caracterizada con TRACI 2.1 (hoja oficial de la EPA; GWP del AR4). Ecotoxicidad: cota inferior, "
+    "sin lixiviados (el proceso trata el material como inerte y la ceniza de biomasa contiene metales); "
+    f"{PENDING}. Datos USLCI de DOE/NREL/Alliance")
 # Gas natural, por MJ de combustible en PCS (la base de los precios del catálogo). Respaldo calculado con fuentes
 # abiertas, para usar cuando no haya dato local primario:
 # * combustión: U.S. EPA, AP-42 §1.4 Natural Gas Combustion (7/98; revisión editorial 10/2026), lb por 10^6 scf con
@@ -1269,10 +1281,9 @@ BACKGROUND = {
     "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible (PCS)",
                     "source": _NG_SRC, "verified": False, "calculated_cats": ["GWP", "AP", "EP", "SMOG", "PM"],
                     "factors": _NG_FACTORS},
-    "ash_disposal": {"label": "Disposición de cenizas (relleno)", "label_en": "Ash disposal (landfill)", "unit": "t", "source": _B_SRC,
-                     "verified": False,
-                     "factors": {"GWP": 10.0, "AP": 0.05, "EP": 0.01, "SMOG": 1.0, "PM": 0.01,
-                                 "ECOTOX": 5.0, "ODP": 1.0e-7}},
+    "ash_disposal": {"label": "Disposición de cenizas (relleno)", "label_en": "Ash disposal (landfill)", "unit": "t",
+                     "source": _ASH_SRC, "verified": False,
+                     "calculated_cats": ["GWP", "AP", "EP", "ODP", "PM", "SMOG"], "factors": _ASH_FACTORS},
 }
 
 # ---------------------------------------------------------------------------------------------------------
@@ -1434,7 +1445,6 @@ _SOURCE_EN = sorted(
      (_S_PRICE, f"Indicative price; replace with the local value. {PENDING}"),
      (_S_CAPEX, f"Indicative reference cost (estimate class 4-5; Peters et al., 2003). {PENDING}"),
      ("Propiedad física del agua, promedio 25-250 °C", "Physical property of water, 25-250 °C average"),
-     (_B_SRC, f"Indicative value (order of magnitude of ecoinvent/USLCI). {PENDING}"),
      (_G_SRC, f"Indicative value (order of magnitude of IEA/ecoinvent). {PENDING}"),
      ("(fuente secundaria, ecoinvent)", "(secondary source, ecoinvent)"),
      ("El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI).",
