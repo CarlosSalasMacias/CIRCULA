@@ -662,20 +662,29 @@ _EC_SRC = 'Ministerio de Ambiente y Energía et al. (2026), con la Comisión Té
 # de los mismos motores (Tabla 4: 1.02e-7 / 0.776). PM y ecotoxicidad siguen genéricas.
 _GAL_NOX_CO2 = 6.97e-3 / 0.672
 _GAL_ODP_GWP = 1.02e-7 / 0.776
+# Ecotoxicidad de Galápagos: razón ecotoxicidad/GWP del ciclo de vida de «Electricity - OIL - US average» (U.S.
+# Electricity Baseline, Federal LCA Commons; 74.88 CTUe y 1747 kg CO2-eq por MWh); docs/entrenamiento/
+# 31_red_ecuador_odp_ecotox.md y docs/entrenamiento/red_cl_co_pe.py.
+_GAL_ECOTOX_GWP = 74.88 / 1747
 
 
 def _grid_gal(name, gwp):
     nox = _GAL_NOX_CO2 * gwp
     return _grid(name, gwp, 0.7 * nox, 0.04429 * nox, 24.793589743589738 * nox,
-                 8.0e-5 * gwp / 0.19, 0.50 * gwp / 0.19, _GAL_ODP_GWP * gwp,
+                 8.0e-5 * gwp / 0.19, _GAL_ECOTOX_GWP * gwp, _GAL_ODP_GWP * gwp,
                  (f"GWP: {gwp} t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP y smog: indicativos, cota inferior "
                   "con el NOx directo de los motores de combustión interna de Ecuador (Ramirez, Rivela, Boero y "
                   "Melendres, 2019, Lights and shadows of the environmental impacts of fossil-based electricity "
                   "generation technologies: A contribution based on the Ecuadorian experience, Energy Policy 125, "
                   "467-477, Tabla 2, FO-ICE: NOx 6.97e-3 y CO2 0.672 kg/kWh) escalado al GWP y caracterizado con "
-                  "TRACI; sin SO2 ni cadena de suministro. ODP: razón ODP/GWP de ciclo de vida de los mismos motores "
-                  "(Tabla 4, CML: 1.02e-7 / 0.776). PM y ecotoxicidad: indicativas, escaladas con el GWP desde "
-                  f"valores genéricos. {PENDING}"))
+                  "TRACI; sin SO2 ni cadena de suministro. ODP: calculado con la razón ODP/GWP de ciclo de vida de los "
+                  "mismos motores (Tabla 4, CML: 1.02e-7 / 0.776) por el GWP oficial. Ecotoxicidad: respaldo calculado "
+                  "con fuentes abiertas, sin factor oficial: razón ecotoxicidad/GWP del ciclo de vida de la generación "
+                  "con petróleo de la U.S. Electricity Baseline (Federal LCA Commons, «Electricity - OIL - US average», "
+                  "v. 03.00.000, TRACI 2.1: 74.88 CTUe y 1747 kg CO2-eq por MWh) por el GWP oficial; incompleta (el "
+                  "inventario trae pocos metales). Contraste sin ajustar: la misma base da una razón ODP/GWP de 5.07e-8, "
+                  "frente a 1.31e-7 de los motores ecuatorianos. Datos USLCI de DOE/NREL/Alliance. PM: indicativo, "
+                  f"escalado con el GWP desde un valor genérico. {PENDING}"))
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
 # Chile, Colombia y Perú: AP, EP, smog, PM, ODP y ecotoxicidad calculados con un método híbrido (dato nacional donde lo
 # hay y, si no, la U.S. Electricity Baseline del Federal LCA Commons por tecnología); docs/entrenamiento/
@@ -700,21 +709,22 @@ _GRID_PE_SRC = ("AP, EP, smog y PM: sin datos nacionales de chimenea abiertos; "
 GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
     # GWP oficial. AP, EP, smog y PM: calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md,
-    # docs/entrenamiento/red_ecuador_traci.py; GRID_CALCULATED_PROPS). ECOTOX y ODP siguen indicativos y pendientes.
+    # docs/entrenamiento/red_ecuador_traci.py; GRID_CALCULATED_PROPS). ODP y ECOTOX: USLCI por tecnología × mix de 2025
+    # (docs/entrenamiento/31_red_ecuador_odp_ecotox.md).
     "EC": _grid("Ecuador continental (S.N.I.)", 0.1113,
                 1.378e-3, 4.402e-5, 2.104e-2, 1.199e-4,
-                0.50 * 0.1113 / 0.19,
-                0.1113 * 3.95e-8 / 0.351,
+                1.044e-2, 1.354e-8,
                 ("GWP: 0.1113 t CO2-eq/MWh, año 2025. " + _EC_SRC + ". AP, EP, smog y PM: calculados con datos "
                  "publicados (Ramirez et al., 2019, Energy Policy 125, 467-477, Tablas 2 y 4; ARCONEL, Estadística del "
                  "Sector Eléctrico Ecuatoriano 2025, Tabla 4; CENACE, Informe Anual 2025, Fig. 1.7; Ramirez et al., "
                  "2020, Renewable and Sustainable Energy Reviews 134, 110373, Tabla 4; factores TRACI del catálogo); "
-                 "método en docs/entrenamiento/26_red_ecuador_traci.md. ODP: indicativo, con la razón ODP/GWP del mix "
-                 "ecuatoriano de 2012 (1 kWh distribuido: GWP 0.351 kg CO2-eq, ODP 3.95e-8 kg CFC-11-eq; CML-IA) de "
-                 "Ramirez, Rivela, Boero, Melendres y Espinoza (2015), Life cycle assessment of the electricity network "
-                 "in Ecuador, CILCA 2015, Tabla 2, escalada al GWP de 2025. Ecotoxicidad: indicativa, escalada con el "
-                 "GWP desde un valor genérico (el inventario de chimenea solo trae unos pocos metales y omite la cadena "
-                 f"de suministro). {PENDING}")),
+                 "método en docs/entrenamiento/26_red_ecuador_traci.md. " + _GRID_HYB.format(
+                     _GRID_USLCI, "la producción bruta de 2025 por tecnología (ARCONEL, Tabla 4; gas natural de CENACE, "
+                     "Fig. 1.7)", "0.265") + ". Contraste sin ajustar del ODP: la razón ODP/GWP del mix ecuatoriano de "
+                 "2012 (Ramirez, Rivela, Boero, Melendres y Espinoza, 2015, CILCA 2015, Tabla 2: 3.95e-8 / 0.351) por el "
+                 "GWP de 2025 da 1.25e-8 kg CFC-11-eq/kWh. Las centrales de petróleo de EE. UU. emiten más por kWh que "
+                 "las ecuatorianas (contraste de GWP), así que la parte térmica puede estar sobrestimada, mientras que la "
+                 "ecotoxicidad omite metales")),
     "EC_GAL_SCZ": _grid_gal("Ecuador, Galápagos (Santa Cruz)", 0.6764),
     "EC_GAL_SCR": _grid_gal("Ecuador, Galápagos (San Cristóbal)", 0.6623),
     "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
@@ -760,7 +770,9 @@ GRIDS = {
 GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CL", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 # Propiedades «calculadas con datos publicados»: CIRCULA las calcula con un método documentado y reproducible a partir
 # de inventarios y estadísticas oficiales publicados, pero ninguna fuente primaria reporta el valor. No son pendientes.
-GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"],
+GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
+                                "ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"],
+                         **{g: ["ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"] for g in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")},
                          **{g: ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
                                 "ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"] for g in ("CL", "CO", "PE")}}
 

@@ -1,6 +1,8 @@
-"""Factores TRACI por kWh (AP, EP, smog, PM, ODP y ecotoxicidad) de las redes de Chile, Colombia y Perú.
+"""Factores TRACI por kWh (AP, EP, smog, PM, ODP y ecotoxicidad) de las redes de Chile, Colombia y Perú, y ODP y
+ecotoxicidad de las de Ecuador continental y Galápagos.
 
-Cálculo reproducible de las matrices «CL», «CO» y «PE» de circula/catalog.py (docs/entrenamiento/30_red_cl_co_pe.md).
+Cálculo reproducible de las matrices «CL», «CO», «PE», «EC» y «EC_GAL_*» de circula/catalog.py
+(docs/entrenamiento/30_red_cl_co_pe.md y docs/entrenamiento/31_red_ecuador_odp_ecotox.md).
 Solo usa la biblioteca estándar:
 
     python docs/entrenamiento/red_cl_co_pe.py
@@ -18,6 +20,10 @@ Método híbrido: dato nacional donde lo hay y, si no, base abierta internaciona
    petróleo y biomasa en AP, EP, smog y PM. La cadena de suministro sigue siendo la de USLCI.
 4. Ponderación con la generación oficial del mismo año que el GWP oficial del catálogo: Chile 2025 (CEN), Colombia
    2024 (XM) y Perú 2024 (MINEM). Denominador: generación total, incluida la no asignada.
+5. Ecuador continental: solo ODP y ecotoxicidad (AP, EP, smog y PM ya son nacionales; red_ecuador_traci.py), con el
+   mix de 2025 de ARCONEL. Galápagos: la ecotoxicidad es el GWP oficial de cada isla por la razón ecotoxicidad/GWP del
+   ciclo de vida de la generación con petróleo de USLCI (las islas generan con motores diésel; el resto es solar y
+   eólica, sin carga apreciable).
 """
 CATS = ["GWP", "AP", "EP", "SMOG", "PM", "ODP", "ECOTOX"]
 # 1. kg (o CTUe) por MWh generado; uslci_traci.py <id> --repo Federal_LCA_Commons/commons_merged --directo "Electricity - "
@@ -50,6 +56,11 @@ MIX = {
     # gas; diésel/carbón/residual -> petróleo; bagazo/biogás -> biomasa; calor de proceso sin carga.
     "PE": {"HYDRO": 32033.0, "GAS": 24577.0 + 383.0, "OIL": 952.0, "BIOMASS": 649.0, "WIND": 3866.0, "SOLAR": 1317.0,
            "total": 63795.0},
+    # ARCONEL, Estadística del Sector Eléctrico Ecuatoriano 2025, Tabla 4 (producción bruta del S.N.I., la misma de
+    # red_ecuador_traci.py); CENACE, Informe Anual 2025, Fig. 1.7 (gas natural 486.24 GWh). MCI, turbovapor y el
+    # turbogás que no es de gas -> petróleo; biomasa y biogás -> biomasa.
+    "EC": {"HYDRO": 28124.02, "WIND": 185.82, "SOLAR": 31.65, "BIOMASS": 370.72 + 42.94,
+           "OIL": 2528.09 + 1749.44 + (932.12 - 486.24), "GAS": 486.24, "total": 33964.78},
 }
 # 3. RETC 2025 (MMA, datosretc.mma.gob.cl, ckan_fp_2025_da.xlsx, columna emision_retc), t/año, centrales de generación
 # (CIIU D351011, D351012 y D351019). SO2 (la fila SOx lo duplica) y PM2.5 primario.
@@ -79,6 +90,13 @@ def factors(grid):
     return out
 
 
+def galapagos_ecotox_per_gwp():
+    """CTUe por kg CO2-eq: razón de ciclo de vida de la generación con petróleo de USLCI."""
+    oil = USLCI["OIL"]["total"]
+    return oil[CATS.index("ECOTOX")] / oil[CATS.index("GWP")]
+
+
 if __name__ == "__main__":
     for g in MIX:
         print(g, "  ".join(f"{c} {v:.4g}" for c, v in factors(g).items()))
+    print("Galápagos, ecotoxicidad/GWP:", f"{galapagos_ecotox_per_gwp():.4g}", "CTUe/kg CO2-eq")

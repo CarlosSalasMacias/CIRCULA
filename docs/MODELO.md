@@ -189,6 +189,9 @@ híbrido, con dato nacional donde lo hay (emisiones de chimenea del RETC 2025 en
 vida por tecnología de la U.S. Electricity Baseline (Federal LCA Commons) con TRACI 2.1, ponderados con la generación
 oficial (CEN 2025, XM 2024, MINEM 2024). La fuente se declara por país y categoría; la ecotoxicidad es una cota inferior
 (docs/entrenamiento/30_red_cl_co_pe.md).
+Ecuador continental y Galápagos: ODP y ecotoxicidad con el mismo método (USLCI por tecnología × producción de 2025 de
+ARCONEL en el continente; en Galápagos, ODP de los motores ecuatorianos y ecotoxicidad con la razón ecotoxicidad/GWP
+de la generación con petróleo de USLCI por el GWP oficial; docs/entrenamiento/31_red_ecuador_odp_ecotox.md).
 
 ## 8. LCCA (USD por unidad funcional)
 
