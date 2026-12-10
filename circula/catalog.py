@@ -1223,9 +1223,20 @@ ECOTOX_SPECIES = {"f_acids": "acetic_acid", "f_furans": "furfural", "f_phenolics
 # Segundo plano (valores por unidad; las 7 categorías). Indicativos.
 # ---------------------------------------------------------------------------------------------------------
 _B_SRC = f"Valor indicativo (orden de magnitud de ecoinvent/USLCI). {PENDING}"
-_B_TASK = ("Taskhiri et al. (2019), Computers & Chemical Engineering 124:302-316, Tabla 7, p. 309 (fuente secundaria, "
-           "ecoinvent): {}. El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI). "
-           f"{PENDING}")
+# Camión, por t·km. Respaldo calculado con USLCI y TRACI 2.1 (docs/entrenamiento/28_camion_uslci.md y
+# docs/entrenamiento/uslci_traci.py), para usar cuando no haya dato local.
+_TRUCK_FACTORS = {"GWP": 0.08754, "AP": 1.295e-4, "EP": 8.041e-6, "ODP": 1.575e-10, "PM": 5.628e-6, "SMOG": 2.858e-3,
+                  "ECOTOX": 3.106e-4}
+_TRUCK_SRC = (
+    "Respaldo calculado con fuentes abiertas, para usar si no hay dato local. U.S. Life Cycle Inventory Database "
+    "(USLCI; NREL, Federal LCA Commons, repositorio USLCI_Database_Public), proceso «Transport, combination truck; "
+    "short-haul; diesel powered» (Estados Unidos, flota de 2024 modelada con MOVES4; versión 01.00.003 del "
+    "10-mar-2026; consultado el 2026-12-10), con su cadena de proveedores por defecto (367 procesos: diésel, "
+    "refinería, crudo, electricidad), asignación del propio USLCI y entradas sin proveedor cortadas, caracterizado "
+    "con TRACI 2.1 (hoja oficial de la EPA; GWP del AR4); cálculo reproducible publicado con el código. "
+    "Limitación: flota de EE. UU. con control de emisiones reciente; una flota latinoamericana más antigua emite más "
+    "NOx y PM por t·km, así que AP, EP, smog y PM son probablemente una cota inferior. Sin vehículo ni carreteras. "
+    "Contraste: Taskhiri et al. (2019, Tabla 7; ecoinvent) dan 0.13 kg CO2-eq/t·km. Datos USLCI de DOE/NREL/Alliance")
 # Gas natural, por MJ de combustible en PCS (la base de los precios del catálogo). Respaldo calculado con fuentes
 # abiertas, para usar cuando no haya dato local primario:
 # * combustión: U.S. EPA, AP-42 §1.4 Natural Gas Combustion (7/98; revisión editorial 10/2026), lb por 10^6 scf con
@@ -1253,10 +1264,8 @@ _NG_SRC = (
     "IPCC (2006), Vol. 2, cap. 1, Tabla 1.4, 56 100 kg/TJ en PCI. AP, EP, smog y PM: solo combustión (cota inferior, "
     "sin la cadena de suministro). ODP y ecotoxicidad: indicativas. " f"{PENDING}")
 BACKGROUND = {
-    "truck": {"label": "Transporte por camión", "label_en": "Truck transport", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
-              "verified": False, "literature_cats": ["GWP"],
-              "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
-                          "ECOTOX": 0.15, "ODP": 2.0e-9}},
+    "truck": {"label": "Transporte por camión", "label_en": "Truck transport", "unit": "t·km", "source": _TRUCK_SRC,
+              "verified": False, "calculated_cats": list(CATEGORIES), "factors": _TRUCK_FACTORS},
     "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible (PCS)",
                     "source": _NG_SRC, "verified": False, "calculated_cats": ["GWP", "AP", "EP", "SMOG", "PM"],
                     "factors": _NG_FACTORS},
