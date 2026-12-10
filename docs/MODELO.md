@@ -184,6 +184,12 @@ siguen siendo indicativas. Cenizas en relleno, por t: respaldo calculado con USL
 cuenta con el camión): GWP 23.45 kg CO₂-eq/t; la ecotoxicidad no incluye lixiviados y queda pendiente
 (docs/entrenamiento/29_cenizas_uslci.md).
 
+**Redes de Chile, Colombia y Perú.** GWP oficial. AP, EP, smog, PM, ODP y ecotoxicidad: calculados con un método
+híbrido, con dato nacional donde lo hay (emisiones de chimenea del RETC 2025 en Chile) y, si no, factores de ciclo de
+vida por tecnología de la U.S. Electricity Baseline (Federal LCA Commons) con TRACI 2.1, ponderados con la generación
+oficial (CEN 2025, XM 2024, MINEM 2024). La fuente se declara por país y categoría; la ecotoxicidad es una cota inferior
+(docs/entrenamiento/30_red_cl_co_pe.md).
+
 ## 8. LCCA (USD por unidad funcional)
 
 - OPEX: compra y acopio de biomasa (USD/t b.h.), transporte (ver abajo), agua de reposición (USD/m³),

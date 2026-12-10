@@ -677,6 +677,26 @@ def _grid_gal(name, gwp):
                   "(Tabla 4, CML: 1.02e-7 / 0.776). PM y ecotoxicidad: indicativas, escaladas con el GWP desde "
                   f"valores genéricos. {PENDING}"))
 _G_SRC = f"Valor indicativo (orden de magnitud de IEA/ecoinvent). {PENDING}"
+# Chile, Colombia y Perú: AP, EP, smog, PM, ODP y ecotoxicidad calculados con un método híbrido (dato nacional donde lo
+# hay y, si no, la U.S. Electricity Baseline del Federal LCA Commons por tecnología); docs/entrenamiento/
+# 30_red_cl_co_pe.md y docs/entrenamiento/red_cl_co_pe.py. El GWP sigue siendo el oficial.
+_GRID_USLCI = ("factores de ciclo de vida por tecnología de la U.S. Electricity Baseline (Federal LCA Commons, procesos "
+               "«Electricity - <tecnología> - US average», v. 03.00.000, con su cadena de proveedores, caracterizados con "
+               "TRACI 2.1; hidráulica sin las emisiones directas que la base atribuye a la central)")
+_GRID_HYB = ("Respaldo calculado con fuentes abiertas, sin factor oficial: ODP y ecotoxicidad (incompleta: el inventario "
+             "trae pocos metales) con {}, ponderados con {}. Contraste sin ajustar: el mismo método da un GWP de {} kg "
+             "CO2-eq/kWh (ciclo de vida, con la biomasa de EE. UU.), frente al factor oficial. Datos USLCI de "
+             "DOE/NREL/Alliance")
+_GRID_CL_SRC = ("AP, EP, smog y PM: emisiones de chimenea de las centrales de generación del RETC 2025 (Ministerio del Medio "
+                "Ambiente, emisiones al aire de fuentes puntuales, CIIU D35101x: SO2 17 692 t, NOx 22 158 t, PM2.5 377 t, CO "
+                "12 548 t) entre la generación bruta del SEN de 2025 (85 150 GWh; Coordinador Eléctrico Nacional, generación "
+                "por tecnología), más la cadena de suministro con " + _GRID_USLCI + ". " + _GRID_HYB.format(
+                    "los mismos factores", "la generación bruta de 2025 por tecnología del CEN", "0.327"))
+_GRID_CO_SRC = ("AP, EP, smog y PM: sin datos nacionales de chimenea abiertos; " + _GRID_USLCI + ". " + _GRID_HYB.format(
+    "los mismos factores", "la generación de 2024 por recurso de XM (API pública, métrica Gene; 83 263 GWh)", "0.263"))
+_GRID_PE_SRC = ("AP, EP, smog y PM: sin datos nacionales de chimenea abiertos; " + _GRID_USLCI + ". " + _GRID_HYB.format(
+    "los mismos factores", "la producción de 2024 por recurso del MINEM (Principales indicadores del sector eléctrico, "
+    "enero de 2026, Cuadro N° 4; 63 795 GWh)", "0.232"))
 GRIDS = {
     # Ecuador: informe oficial 2025 (factor para inventarios, no el margen combinado MDL de 0.3484/0.4924).
     # GWP oficial. AP, EP, smog y PM: calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md,
@@ -700,7 +720,7 @@ GRIDS = {
     "EC_GAL_ISA": _grid_gal("Ecuador, Galápagos (Isabela)", 0.9866),
     # Las categorías distintas del GWP no tienen factor oficial: se escalan con el GWP desde los valores
     # indicativos anteriores (supuesto: proporcionales a la generación fósil) y quedan sin verificar.
-    "CL": _grid("Chile", 0.247, *[v * 0.247 / 0.35 for v in (1.3e-3, 1.4e-4, 2.1e-2, 1.5e-4, 0.90, 7.0e-9)],
+    "CL": _grid("Chile", 0.247, 5.333e-4, 7.956e-5, 9.351e-3, 2.845e-5, 1.439e-3, 5.379e-9,
                 ("GWP: 0.247 t CO2-eq/MWh, Sistema Eléctrico Nacional (SEN), promedio anual de 2025 (Ministerio de "
                  "Energía, Factores de Emisión, visualización en Energía Abierta de la Comisión Nacional de Energía, "
                  "https://energiaabierta.cl/visualizaciones/factor-de-emision-sic-sing/, consultada el 2026-12-09). "
@@ -708,12 +728,11 @@ GRIDS = {
                  "los 12 meses de 2025. Desde enero de 2026 el ministerio usa otra metodología (Res. Ex. 61/2026), lo "
                  "que puede romper la serie. La serie actual da 0.213 para 2024, por encima del 0.2021 que HuellaChile "
                  "(Ministerio del Medio Ambiente, reglas de contabilidad V02, 20-feb-2026) citó del mismo portal: la serie parece "
-                 "revisada. Demás categorías: escaladas con el GWP. "
-                 f"{PENDING}")),
-    "CO": _grid("Colombia", 0.220, *[v * 0.220 / 0.17 for v in (6.0e-4, 7.0e-5, 1.0e-2, 7.0e-5, 0.40, 3.4e-9)],
+                 "revisada. " + _GRID_CL_SRC)),
+    "CO": _grid("Colombia", 0.220, 1.175e-3, 1.297e-4, 2.485e-2, 7.819e-5, 2.522e-3, 5.203e-9,
                 ("GWP: 0.220 t CO2-eq/MWh, factor del Sistema Interconectado Nacional 2024 para inventarios de GEI "
                  "(UPME, Resolución 000085 de 23-02-2026, art. 1.B; https://docs.upme.gov.co/Normatividad/085_2026.pdf, "
-                 "consultada el 2026-12-01). Demás categorías: indicativas, escaladas con el GWP. " f"{PENDING}")),
+                 "consultada el 2026-12-01). " + _GRID_CO_SRC)),
     # Redes de los estudios de entrenamiento (docs/ENTRENAMIENTO.md §3.2): factores INDICATIVOS con fuente pendiente,
     # solo para la verificación de la jerarquía de etapas (circula/verificacion.py); no son datos oficiales.
     "ES": _grid("España (indicativo)", 0.17, *[v * 0.17 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
@@ -722,7 +741,7 @@ GRIDS = {
                 f"GWP ≈ 0.25 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
     "SA": _grid("Arabia Saudí (indicativo)", 0.57, *[v * 0.57 / 0.19 for v in (7.0e-4, 8.0e-5, 1.1e-2, 8.0e-5, 0.50, 4.0e-9)],
                 f"GWP ≈ 0.57 kg CO2-eq/kWh, orden de magnitud sin fuente primaria. Demás categorías: escaladas. {PENDING}"),
-    "PE": _grid("Perú", 0.151, *[v * 0.151 / 0.20 for v in (7.5e-4, 8.0e-5, 1.2e-2, 8.0e-5, 0.50, 4.0e-9)],
+    "PE": _grid("Perú", 0.151, 7.56e-4, 9.464e-5, 1.726e-2, 4.825e-5, 1.399e-3, 3.454e-9,
                 ("GWP: 0.151 t CO2-eq/MWh, consumo de electricidad del SEIN, factor de 2024 del MINAM para Huella de "
                  "Carbono Perú (0.151070845 t CO2e/MWh), tal como lo cita el informe de huella de carbono corporativa "
                  "2024 de Compañía de Minas Buenaventura (A2G, 13-may-2025, Tabla 10; sus anexos dan 0.1536 para 2021, "
@@ -731,8 +750,7 @@ GRIDS = {
                  "plataforma Huella de Carbono Perú lo entrega solo a organizaciones con RUC (RM 185-2021-MINAM, guía, "
                  "11.2: usa los factores del INGEI) y su ficha técnica de factores por consumo de electricidad (0.151, "
                  "FEG = emisiones de generación / electricidad generada en el SEIN) ya no está en dominios oficiales. "
-                 "El Inventario Nacional de GEI 2000-2021 no da un factor de red. Demás categorías: escaladas con el "
-                 "GWP.")),
+                 "El Inventario Nacional de GEI 2000-2021 no da un factor de red. " + _GRID_PE_SRC)),
     "MX": _grid("México", 0.444, *[v * 0.444 / 0.43 for v in (1.6e-3, 1.7e-4, 2.6e-2, 1.8e-4, 1.1, 8.6e-9)],
                 ("GWP: 0.444 t CO2-eq/MWh, Factor de Emisión del Sistema Eléctrico Nacional 2024 (SEMARNAT, aviso "
                  "de 28-02-2025, con base en la notificación de la CRE; "
@@ -742,7 +760,9 @@ GRIDS = {
 GRID_VERIFIED_PROPS = {g: ["GWP_kgCO2eq_kWh"] for g in ("CL", "CO", "MX", "EC", "EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}  # propiedades verificadas dentro de una matriz
 # Propiedades «calculadas con datos publicados»: CIRCULA las calcula con un método documentado y reproducible a partir
 # de inventarios y estadísticas oficiales publicados, pero ninguna fuente primaria reporta el valor. No son pendientes.
-GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"]}
+GRID_CALCULATED_PROPS = {"EC": ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh"],
+                         **{g: ["AP_kgSO2eq_kWh", "EP_kgNeq_kWh", "SMOG_kgO3eq_kWh", "PM_kgPM25eq_kWh",
+                                "ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"] for g in ("CL", "CO", "PE")}}
 
 
 # ---------------------------------------------------------------------------------------------------------

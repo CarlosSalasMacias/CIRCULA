@@ -83,7 +83,7 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
    da la DQO tratada, así que no hay evidencia sólida para modificar e_tr.
 6. **Humedad de la torta.** El modelo (0.510) coincide con Urbanowska (0.513). Sin cambio.
 
-Nota aparte, sin relación con los ajustes del proceso: la red de Ecuador continental tiene AP, EP, smog y PM «calculados con datos publicados» (estado nuevo, entre «verificado» e «indicativo»); método y límites en [entrenamiento/26_red_ecuador_traci.md](entrenamiento/26_red_ecuador_traci.md).
+Nota aparte, sin relación con los ajustes del proceso: la red de Ecuador continental tiene AP, EP, smog y PM «calculados con datos publicados» (estado nuevo, entre «verificado» e «indicativo»); método y límites en [entrenamiento/26_red_ecuador_traci.md](entrenamiento/26_red_ecuador_traci.md). Las redes de Chile, Colombia y Perú tienen el mismo estado en AP, EP, smog, PM, ODP y ecotoxicidad, con un método híbrido (RETC en Chile; U.S. Electricity Baseline por tecnología ponderada con el mix oficial donde no hay dato nacional): [entrenamiento/30_red_cl_co_pe.md](entrenamiento/30_red_cl_co_pe.md).
 
 ## 3. Las cuatro verificaciones
 
