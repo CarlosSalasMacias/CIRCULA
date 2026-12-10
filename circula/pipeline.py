@@ -139,7 +139,7 @@ def unverified_items(cfg):
             if not ok:
                 items.append(("TRACI", f"{cat}.{sub}", f"TRACI {cat}: {sub}", info["source"]))
     for k, b in catalog.BACKGROUND.items():
-        if not b["verified"]:
+        if not b["verified"] and set(catalog.CATEGORIES) - set(b.get("calculated_cats") or []):
             lit = b.get("literature_cats") or []
             calc = b.get("calculated_cats") or []
             lab = b["label"] + (f" (sin {', '.join(lit)}, de literatura)" if lit else "") + (

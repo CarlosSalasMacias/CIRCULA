@@ -186,8 +186,10 @@ def test_parametros_calibrados_y_su_estado():
     for k in ("transport_fixed_USD_t", "transport_USD_tkm", "tortuosity", "transport_roundtrip"):
         assert P[k]["status"] == "literature" and "Golecha" in P[k]["source"]
     bg = catalog.BACKGROUND
-    assert bg["truck"]["factors"]["GWP"] == 0.13 and "Taskhiri" in bg["truck"]["source"]
-    assert bg["truck"]["literature_cats"] == ["GWP"]
+    # camión: USLCI + TRACI 2.1 (docs/entrenamiento/uslci_traci.py); Taskhiri (0.13) solo como contraste
+    tr = bg["truck"]
+    assert tr["factors"]["GWP"] == 0.08754 and "USLCI" in tr["source"] and "Taskhiri" in tr["source"]
+    assert set(tr["calculated_cats"]) == set(catalog.CATEGORIES) and "literature_cats" not in tr
     # gas natural: AP-42 §1.4 (calderas pequeñas sin control; lb/10^6 scf, PCS 1 020 Btu/scf) + 8.8 g/MJ de cadena (NETL)
     ng = bg["natural_gas"]
     assert "AP-42" in ng["source"] and "2481535" in ng["source"] and ng["calculated_cats"] == ["GWP", "AP", "EP", "SMOG", "PM"]

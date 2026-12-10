@@ -172,12 +172,14 @@ electricidad), secado, gasificación/combustión, tratamiento de efluentes, emis
 (si aplica). Estas son las *hotspots* de la Figura 1.
 
 **Transporte del residuo.** Las emisiones usan t·km de ida con tortuosidad: `t·km = (t de residuo) · τ · d`, donde d es la distancia en línea recta de entrada (los factores por t·km de las
-bases de datos ya incluyen el retorno vacío). Camión: 0.13 kg CO₂-eq/t·km (Taskhiri et al., 2019, Tabla 7, p. 309; fuente
-secundaria; estado `literature`, solo GWP). Gas natural, por MJ en PCS: respaldo calculado con fuentes abiertas para usar
+bases de datos ya incluyen el retorno vacío). Camión, por t·km: respaldo calculado con USLCI
+(proceso «Transport, combination truck; short-haul; diesel powered», flota de EE. UU. de 2024, con su cadena de
+proveedores) y TRACI 2.1, en las siete categorías: GWP 0.0875 kg CO₂-eq/t·km (método en
+docs/entrenamiento/28_camion_uslci.md; contraste: 0.13 de Taskhiri et al., 2019, fuente secundaria). Gas natural, por MJ en PCS: respaldo calculado con fuentes abiertas para usar
 cuando no haya dato local. La combustión sale de AP-42 §1.4 (U.S. EPA, calderas pequeñas sin control: CO₂, CH₄, N₂O, NOx,
 CO, PM y SO₂) caracterizada con TRACI, y la cadena de suministro suma 8.8 g CO₂-eq/MJ (NETL; Khutal et al., 2024, GWP del
 AR6). Resultado: GWP 0.060 kg CO₂-eq/MJ; AP, EP, smog y PM solo de combustión (cota inferior). ODP y ecotoxicidad del gas,
-y las demás categorías del camión y de las cenizas, siguen siendo indicativas.
+y las categorías de las cenizas, siguen siendo indicativas.
 
 ## 8. LCCA (USD por unidad funcional)
 
