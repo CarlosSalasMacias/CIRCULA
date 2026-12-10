@@ -179,7 +179,10 @@ docs/entrenamiento/28_camion_uslci.md; contraste: 0.13 de Taskhiri et al., 2019,
 cuando no haya dato local. La combustión sale de AP-42 §1.4 (U.S. EPA, calderas pequeñas sin control: CO₂, CH₄, N₂O, NOx,
 CO, PM y SO₂) caracterizada con TRACI, y la cadena de suministro suma 8.8 g CO₂-eq/MJ (NETL; Khutal et al., 2024, GWP del
 AR6). Resultado: GWP 0.060 kg CO₂-eq/MJ; AP, EP, smog y PM solo de combustión (cota inferior). ODP y ecotoxicidad del gas,
-y las categorías de las cenizas, siguen siendo indicativas.
+siguen siendo indicativas. Cenizas en relleno, por t: respaldo calculado con USLCI
+(«Municipal solid waste landfilling of inert material», adaptado de WARM v16) y TRACI 2.1, sin su transporte (CIRCULA lo
+cuenta con el camión): GWP 23.45 kg CO₂-eq/t; la ecotoxicidad no incluye lixiviados y queda pendiente
+(docs/entrenamiento/29_cenizas_uslci.md).
 
 ## 8. LCCA (USD por unidad funcional)
 
