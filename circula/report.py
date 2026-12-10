@@ -186,6 +186,12 @@ REFERENCES = [
     "Umeda, K., Nakamura, S., Lu, D., & Yoshikawa, K. (2019). Biomass gasification employing low-temperature "
     "carbonization pretreatment for tar reduction. *Biomass and Bioenergy, 126*, 142–149. "
     "https://doi.org/10.1016/j.biombioe.2019.05.002",
+    "Khutal, H., Kirchner-Ortiz, K. M., Blackhurst, M., Willems, N., Matthews, H. S., Rai, S., Yanai, G., Chivukula, K., "
+    "Jamieson, M., & Skone, T. J. (2024). *Life cycle analysis of natural gas extraction and power generation: U.S. 2020 "
+    "emissions profile* (DOE/NETL). National Energy Technology Laboratory. https://doi.org/10.2172/2481535",
+    "U.S. Environmental Protection Agency. (1998). *Compilation of air pollutant emission factors (AP-42), Volume I, "
+    "Section 1.4: Natural gas combustion* (editorial revision, October 2026). "
+    "https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-compilation-air-emissions-factors-stationary-sources",
     "U.S. Environmental Protection Agency. (2003). *Compilation of air pollutant emission factors (AP-42), Volume I, "
     "Section 1.6: Wood residue combustion in boilers*. https://www.epa.gov/air-emissions-factors-and-quantification/ap-42-compilation-air-emissions-factors-stationary-sources",
     "U.S. Environmental Protection Agency. (2022). *Tool for the Reduction and Assessment of Chemical and other "
@@ -768,9 +774,11 @@ def make_tables(R):
     for key, bgd in catalog.BACKGROUND.items():
         vals = "; ".join(f"{c} {n(v, 3)}" for c, v in bgd["factors"].items())
         lit = bgd.get("literature_cats") or []
+        calc = bgd.get("calculated_cats") or []
         rows.append([f"Background: {bgd.get('label_en', bgd['label'])}", vals, f"per {catalog.unit_en(bgd['unit'])}",
                      catalog.source_en(bgd["source"]),
-                     _vmark(bgd["verified"]) if not lit else
+                     f"Calculated from published data for {', '.join(calc)}; {PENDING.lower()} for the others" if calc
+                     else _vmark(bgd["verified"]) if not lit else
                      f"Literature, secondary source, for {', '.join(lit)}; {PENDING.lower()} for the others"] + _NO_MC)
     o2s = R["obj2"]
     T["table2_inventory_cost"] = {"title": "Table S1. Life-cycle inventory and cost parameters: complete list with "
@@ -1352,8 +1360,10 @@ def _methods(R):
         f"respiratorios (PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2, idénticos a los de 2.1 para estas sustancias; el de eutrofización es de TRACI 2.1, porque TRACI 2.2 lo sustituye por factores espaciales separados para agua dulce y agua marina. Las emisiones de primer plano, "
         f"que son combustión, efluente y cenizas, se caracterizan con los factores de la Tabla S1 del material suplementario; el segundo plano, "
         f"que incluye electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas, usa factores por "
-        f"unidad; el camión (0.13 kg CO₂-eq/t·km) y el gas natural (0.067 kg CO₂-eq/MJ) son de Taskhiri et al. (2019, "
-        f"Tabla 7), una fuente secundaria, y las demás categorías de segundo plano son indicativas. Las emisiones de transporte usan "
+        f"unidad; el camión (0.13 kg CO₂-eq/t·km) es de Taskhiri et al. (2019, "
+        f"Tabla 7), una fuente secundaria; el gas natural se calcula con AP-42 §1.4 (U.S. Environmental Protection Agency, 1998) para la combustión y con "
+        f"Khutal et al. (2024) para el GWP de la cadena de suministro ({n(catalog.BACKGROUND['natural_gas']['factors']['GWP'], 3)} kg CO₂-eq/MJ en PCS), "
+        f"y las demás categorías de segundo plano son indicativas. Las emisiones de transporte usan "
         f"t·km de ida con la tortuosidad τ·d. Los resultados se desglosan por etapa: transporte, HTC por calor y electricidad, secado, "
         f"gasificación y combustión, tratamiento de efluentes, emisiones del efluente y crédito de vapor."]))
     sec.append(("2.8 Análisis de costos del ciclo de vida (LCCA)", [

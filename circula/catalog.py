@@ -1226,22 +1226,40 @@ _B_SRC = f"Valor indicativo (orden de magnitud de ecoinvent/USLCI). {PENDING}"
 _B_TASK = ("Taskhiri et al. (2019), Computers & Chemical Engineering 124:302-316, Tabla 7, p. 309 (fuente secundaria, "
            "ecoinvent): {}. El resto de las categorías son valores indicativos (orden de magnitud de ecoinvent/USLCI). "
            f"{PENDING}")
+# Gas natural, por MJ de combustible en PCS (la base de los precios del catálogo). Respaldo calculado con fuentes
+# abiertas, para usar cuando no haya dato local primario:
+# * combustión: U.S. EPA, AP-42 §1.4 Natural Gas Combustion (7/98; revisión editorial 10/2026), lb por 10^6 scf con
+#   PCS de 1 020 Btu/scf (1 lb/MMBtu = 0.429923 kg/GJ). Tabla 1.4-1 (p. 1.4-5), calderas pequeñas (< 100 MMBtu/h) sin
+#   control: NOx 100 (como NO2), CO 84. Tabla 1.4-2 (p. 1.4-6): CO2 120 000, CH4 2.3, N2O 2.2 (sin control),
+#   PM total 7.6 (nota c: todo < 1 µm, vale como PM2.5), SO2 0.6 (2 000 granos de S por 10^6 scf).
+# * cadena de suministro, solo GWP: 8.8 g CO2-eq/MJ PCS (NETL, Khutal et al., 2024, p. 2; GWP del AR6).
+# Caracterización con TRACI (CATEGORIES y TRACI de este módulo). ODP y ECOTOX siguen indicativos.
+_NG_KG_MJ = 0.429923 / 1020.0 / 1000.0          # lb/10^6 scf -> kg/MJ (PCS)
+_NG_EF = {s: v * _NG_KG_MJ for s, v in {"CO2": 120000.0, "CH4": 2.3, "N2O": 2.2, "NOx": 100.0, "CO": 84.0,
+                                         "PM2.5": 7.6, "SO2": 0.6}.items()}
+_NG_SUPPLY_GWP = 0.0088
+_NG_FACTORS = {c: sum(v * TRACI[c]["cf"].get(s, 0.0) for s, v in _NG_EF.items()) for c in ("GWP", "AP", "EP", "SMOG", "PM")}
+_NG_FACTORS["GWP"] += _NG_SUPPLY_GWP
+_NG_FACTORS.update({"ECOTOX": 0.004, "ODP": 3.0e-10})
+_NG_SRC = (
+    "Respaldo calculado con fuentes abiertas, para usar si no hay dato local; por MJ de gas en PCS. Combustión: U.S. "
+    "EPA, AP-42, sección 1.4, Natural Gas Combustion (7/98; revisión editorial 10/2026), calderas pequeñas sin "
+    "control, Tabla 1.4-1 (NOx 100 y CO 84 lb/10^6 scf) y Tabla 1.4-2 (CO2 120 000, CH4 2.3, N2O 2.2, PM total 7.6, "
+    "todo < 1 µm, y SO2 0.6 lb/10^6 scf), con PCS de 1 020 Btu/scf, caracterizada con TRACI (GWP del AR4: CH4 25, "
+    "N2O 298). Cadena de suministro, solo GWP: 8.8 g CO2-eq/MJ PCS en EE. UU. (2020), de la producción a la "
+    "distribución (IC 95 %: 5.7-12.7; GWP del AR6, no del AR4), Khutal, Kirchner-Ortiz, Blackhurst, Willems, "
+    "Matthews, Rai, Yanai, Chivukula, Jamieson y Skone (2024), Life Cycle Analysis of Natural Gas Extraction and Power "
+    "Generation: U.S. 2020 Emissions Profile, NETL, doi:10.2172/2481535, p. 2. Contraste del CO2 de combustión: "
+    "IPCC (2006), Vol. 2, cap. 1, Tabla 1.4, 56 100 kg/TJ en PCI. AP, EP, smog y PM: solo combustión (cota inferior, "
+    "sin la cadena de suministro). ODP y ecotoxicidad: indicativas. " f"{PENDING}")
 BACKGROUND = {
     "truck": {"label": "Transporte por camión", "label_en": "Truck transport", "unit": "t·km", "source": _B_TASK.format("GWP = 0.13 kg CO2-eq/t·km"),
               "verified": False, "literature_cats": ["GWP"],
               "factors": {"GWP": 0.13, "AP": 6.0e-4, "EP": 6.0e-5, "SMOG": 1.5e-2, "PM": 2.0e-5,
                           "ECOTOX": 0.15, "ODP": 2.0e-9}},
-    "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible",
-                    "source": _B_TASK.format(
-                        "GWP = 0.067 kg CO2-eq/MJ. Contraste de la cadena de suministro: en EE. UU. (2020), de la "
-                        "producción a la distribución, 8.8 g CO2-eq/MJ (IC 95 %: 5.7-12.7; IPCC AR6, 100 años, PCS); "
-                        "Khutal, Kirchner-Ortiz, Blackhurst, Willems, Matthews, Rai, Yanai, Chivukula, Jamieson y "
-                        "Skone (2024), Life Cycle Analysis of Natural Gas Extraction and Power Generation: U.S. 2020 "
-                        "Emissions Profile, NETL, doi:10.2172/2481535, p. 2. El resto del factor (≈ 58 g/MJ) "
-                        "corresponde a la combustión"), "verified": False,
-                    "literature_cats": ["GWP"],
-                    "factors": {"GWP": 0.067, "AP": 3.0e-5, "EP": 3.0e-6, "SMOG": 8.0e-4, "PM": 1.0e-6,
-                                "ECOTOX": 0.004, "ODP": 3.0e-10}},
+    "natural_gas": {"label": "Gas natural (combustión y cadena)", "label_en": "Natural gas (combustion and supply chain)", "unit": "MJ de combustible (PCS)",
+                    "source": _NG_SRC, "verified": False, "calculated_cats": ["GWP", "AP", "EP", "SMOG", "PM"],
+                    "factors": _NG_FACTORS},
     "ash_disposal": {"label": "Disposición de cenizas (relleno)", "label_en": "Ash disposal (landfill)", "unit": "t", "source": _B_SRC,
                      "verified": False,
                      "factors": {"GWP": 10.0, "AP": 0.05, "EP": 0.01, "SMOG": 1.0, "PM": 0.01,
@@ -1373,7 +1391,7 @@ for _n, _txt in CASE_ASSUMPTIONS.items():     # dato de proyecto: supuesto decla
 # Variantes en inglés para las Tablas 2 y S1 del manuscrito (la interfaz sigue en español). Las unidades y las
 # fuentes genéricas de este catálogo se traducen aquí; las fuentes con cita propia se dejan tal cual.
 # ---------------------------------------------------------------------------------------------------------
-UNIT_EN = {"h/año": "h/year", "MJ de combustible": "MJ fuel", "años": "years", "trabajadores": "workers", "USD/año": "USD/year",
+UNIT_EN = {"h/año": "h/year", "MJ de combustible": "MJ fuel", "MJ de combustible (PCS)": "MJ fuel (HHV)", "años": "years", "trabajadores": "workers", "USD/año": "USD/year",
            "1/(unidad logR0)": "1/(log R0 unit)", "kWh/kg DQO": "kWh/kg COD", "USD/kg DQO": "USD/kg COD",
            "kWh/kg aire": "kWh/kg air", "kWh/t b.s.": "kWh/t d.b.", "USD/t b.h.": "USD/t w.b.",
            "kW térmicos": "kW thermal", "kg/h evaporados": "kg/h evaporated"}

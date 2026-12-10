@@ -68,8 +68,10 @@ Los datos fuera de ese dominio solo se usan como anclaje, y se declara.
    τ = 1.35 y k_rt = 2 (ida y vuelta: β se aplica a los km recorridos); d es la distancia de entrada EN LÍNEA RECTA y τ la convierte en distancia por carretera. Las emisiones usan t·km de ida (τ·d),
    porque los factores de t·km de las bases de datos ya incluyen el retorno vacío. El caso Leiva-González usa
    τ = 1 y k_rt = 1, que reproduce sus 4.29 + 0.20 × 300 = 64.29 USD/t.
-4. **Factores de segundo plano.** Camión: 0.13 kg CO2-eq/t·km. Gas natural: 0.067 kg CO2-eq/MJ. Ambos de Taskhiri
-   et al. (2019, Tabla 7), una fuente secundaria. Se marcan como «literatura», no como «verificado».
+4. **Factores de segundo plano.** Camión: 0.13 kg CO2-eq/t·km, de Taskhiri et al. (2019, Tabla 7), una fuente
+   secundaria, marcado como «literatura», no como «verificado». Gas natural: calculado con AP-42 §1.4 (combustión) y
+   NETL (Khutal et al., 2024; cadena de suministro), 0.060 kg CO2-eq/MJ en PCS; los 0.067 de Taskhiri quedan como
+   contraste.
 5. **Tratamiento del efluente.** La ósmosis inversa en tres etapas consume ≈ 0.33 kWh/kg de DQO separada (Lombardi,
    cálculo propio), pero solo concentra la DQO y el retenido sigue necesitando gestión. La ultrafiltración sola
    elimina el 25–30 % (Urbanowska). **Se mantiene e_tr = 1.2 kWh/kg** (destrucción de DQO), con una incertidumbre
