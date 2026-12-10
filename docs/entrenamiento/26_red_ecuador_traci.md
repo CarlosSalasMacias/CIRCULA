@@ -7,7 +7,7 @@ vía 3 de la «Búsqueda de fuentes TRACI para la red de Ecuador» de [23_precio
 
 **Estado: «calculado con datos publicados»** (etiqueta verde azulada en la interfaz; «Calculated from published data» en la
 Tabla S1). CIRCULA lo calcula con un método documentado y reproducible, pero ninguna fuente primaria reporta el valor.
-No es «verificado». ECOTOX y ODP de la red EC siguen indicativos y pendientes.
+No es «verificado». ECOTOX y ODP de la red EC: calculados después con USLCI × mix de 2025 (31_red_ecuador_odp_ecotox.md).
 
 Reproducible con `python3 docs/entrenamiento/red_ecuador_traci.py` (solo biblioteca estándar). Los valores del catálogo
 son los `total` del script a 4 cifras significativas; `tests/test_pipeline.py` comprueba que coinciden.

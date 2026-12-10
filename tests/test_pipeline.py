@@ -352,9 +352,9 @@ def test_precios_ecuador():
     assert catalog.param_origin("ash_disposal_USD_t", 30.08, "EC_MAN_PVJ")[1] == "indicative"
     assert catalog.LOCATIONS["EC_MAN_PVJ"]["grid"] == "EC"
     # red de Ecuador: GWP oficial; AP, EP, smog y PM calculados con datos publicados (docs/entrenamiento/26_red_ecuador_traci.md);
-    # ODP indicativo con la razón del mix ecuatoriano de 2012 (Ramirez et al., 2015) escalada al GWP
+    # ODP y ECOTOX: USLCI por tecnología × mix de 2025 (docs/entrenamiento/31_red_ecuador_odp_ecotox.md)
     g = catalog.GRIDS["EC"]["props"]
-    assert abs(g["ODP_kgCFC11eq_kWh"] / g["GWP_kgCO2eq_kWh"] - 3.95e-8 / 0.351) < 1e-15
+    assert (g["ODP_kgCFC11eq_kWh"], g["ECOTOX_CTUe_kWh"]) == (1.354e-8, 1.044e-2)
     assert g["GWP_kgCO2eq_kWh"] == 0.1113
     import importlib.util
     spec = importlib.util.spec_from_file_location("red_ecuador_traci", ROOT / "docs" / "entrenamiento" / "red_ecuador_traci.py")
@@ -373,12 +373,12 @@ def test_precios_ecuador():
     assert (g["AP_kgSO2eq_kWh"], g["EP_kgNeq_kWh"], g["SMOG_kgO3eq_kWh"], g["PM_kgPM25eq_kWh"]) == (
         1.378e-3, 4.402e-5, 2.104e-2, 1.199e-4)
     calc = catalog.GRID_CALCULATED_PROPS["EC"]
-    assert set(calc) == set(rec.EC_CALCULATED) and len(calc) == 4
+    assert set(calc) == set(rec.EC_CALCULATED) | {"ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"} and len(calc) == 6
     assert not set(calc) & set(catalog.GRID_VERIFIED_PROPS["EC"])
     assert catalog.catalog_json("x")["grid_calculated_props"]["EC"] == calc
-    # pendientes del pipeline: las cuatro calculadas no se señalan; ECOTOX y ODP sí
+    # pendientes del pipeline: ninguna propiedad de la red de Ecuador continental
     pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": "EC"})) if t == "red"}
-    assert pend == {"EC.ECOTOX_CTUe_kWh", "EC.ODP_kgCFC11eq_kWh"}
+    assert pend == set()
     # Tabla S1: estado de cada propiedad de la red
     from circula import report
     ses = pipeline.Session()
@@ -386,9 +386,9 @@ def test_precios_ecuador():
     rows = [r for r in report.make_tables(ses.R)["table2_inventory_cost"]["rows"] if r[0].startswith("Grid (")]
     status = {r[0].split(": ", 1)[1]: r[4] for r in rows}
     assert len(rows) == 7
-    assert sum(v == "Calculated from published data" for v in status.values()) == 4
+    assert sum(v == "Calculated from published data" for v in status.values()) == 6
     assert sum(v == "Verified, primary source" for v in status.values()) == 1
-    assert sum(v == report.PENDING for v in status.values()) == 2
+    assert sum(v == report.PENDING for v in status.values()) == 0
     assert "Calculated from published data" in report.TABLE2_NOTE
     # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
     # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
@@ -400,6 +400,9 @@ def test_precios_ecuador():
         assert abs(gp["EP_kgNeq_kWh"] - tc["EP"]["cf"]["NOx"] * nox) < 1e-15
         assert abs(gp["SMOG_kgO3eq_kWh"] - tc["SMOG"]["cf"]["NOx"] * nox) < 1e-12
         assert abs(gp["ODP_kgCFC11eq_kWh"] / gp["GWP_kgCO2eq_kWh"] - 1.02e-7 / 0.776) < 1e-15
+        # ecotoxicidad: razón ecotoxicidad/GWP de «Electricity - OIL - US average» (USLCI) por el GWP oficial
+        assert abs(gp["ECOTOX_CTUe_kWh"] / gp["GWP_kgCO2eq_kWh"] - 74.88 / 1747) < 1e-15
+        assert catalog.GRID_CALCULATED_PROPS[gid] == ["ODP_kgCFC11eq_kWh", "ECOTOX_CTUe_kWh"]
         assert catalog.GRID_VERIFIED_PROPS[gid] == ["GWP_kgCO2eq_kWh"]
 
     # GDMTH, mediana del SIN: horas por franja de la Tabla 5 y FIX de octubre de 2026
@@ -790,6 +793,12 @@ def test_redes_cl_co_pe_calculadas_con_metodo_hibrido():
         assert not set(catalog.GRID_CALCULATED_PROPS[gid]) & set(catalog.GRID_VERIFIED_PROPS.get(gid, []))
         # contraste sin ajustar: el GWP del método se declara en la fuente, no sustituye al oficial
         assert f"{f['GWP']:.3g}" in catalog.GRIDS[gid]["source"]
+    # Ecuador continental y Galápagos: ODP y ECOTOX con el mismo script
+    fe = rcp.factors("EC")
+    assert catalog.GRIDS["EC"]["props"]["ODP_kgCFC11eq_kWh"] == float(f"{fe['ODP']:.4g}")
+    assert catalog.GRIDS["EC"]["props"]["ECOTOX_CTUe_kWh"] == float(f"{fe['ECOTOX']:.4g}")
+    assert f"{fe['GWP']:.3g}" in catalog.GRIDS["EC"]["source"]
+    assert abs(catalog._GAL_ECOTOX_GWP - rcp.galapagos_ecotox_per_gwp()) < 1e-15
     # de la red solo queda pendiente el GWP de Perú (sin cambio en este método)
     for loc in ("CL", "CO", "PE"):
         pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": loc})) if t == "red"}
