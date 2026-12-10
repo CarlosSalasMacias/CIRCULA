@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Gas natural de segundo plano con fuentes abiertas.** Combustión de AP-42 §1.4 (U.S. EPA) caracterizada con TRACI y cadena de suministro de NETL (Khutal et al., 2024): GWP 0.067 → 0.060 kg CO2-eq/MJ en PCS (antes, Taskhiri et al., 2019). AP, EP, smog y PM son solo de combustión; ODP y ecotoxicidad siguen indicativos.
+- **Ecuador: salvedad en la tasa de descuento.** Se mantiene el 12 % (literatura, sin norma oficial). Se declara que los autores la llaman nominal mientras CIRCULA trabaja a precios constantes, y se añade como contraste la tasa activa referencial del BCE (6.94 % en diciembre de 2026).
+- **Galápagos: agua de Isabela verificada.** Tarifa productiva de 150 m³/mes o más de la ordenanza de 2018 (RO 370): 2.60 USD/m³. Es la tarifa nominal, sin el cobro temporal del 50 % que fija la reforma de 2026.
+- **Galápagos: agua de Santa Cruz verificada.** Tarifa industrial de más de 50 m³/mes en Puerto Ayora (ordenanza 92-CC-GADMSC-2020), sin alcantarillado: 1.55 USD/m³.
+- **Ecuador continental: contrastes del agua.** Tarifas industriales del bloque más alto de Cuenca (1.325 USD/m³) y Guaranda (0.63 USD/m³); el valor indicativo de 1.50 USD/m³ no cambia.
+- **Galápagos: agua de San Cristóbal verificada.** Tarifa industrial de más de 50 m³/mes (ordenanza ORD-004-GADCSC-2016), sin alcantarillado: 1.92 USD/m³.
+
 - **Chile: gas verificado.** La base de poder calorífico superior (9 300 kcal/m³), que el aviso de Metrogas no declara, se toma de Energas, Gasvalpo y la CNE. El valor no cambia (0.0143 USD/MJ).
 - **Colombia: gas verificado.** Poder calorífico superior medido por TGI en Cali en noviembre de 2026 (42.39 MJ/m³) en lugar de la composición de 2016: 0.0193 → 0.0194 USD/MJ, verificado.
 - **Interfaz: cacao por defecto.** La aplicación abre con la cáscara de mazorca de cacao (caso de estudio) en lugar de la mezcla de referencia de Leiva-González. El borrador ya no deja párrafos de más de 140 palabras al partir los largos.
