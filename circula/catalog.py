@@ -981,14 +981,17 @@ _CO_NG = {"value": 0.0194, "verified": True, "source": (
 _EC_TSD = {"value": 0.12, "verified": False, "status": "literature", "source": (
     "Castillo y Zhangallimbay (2021), La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador, Revista de la CEPAL 134, 77-98: la SENPLADES (hoy Secretaría Nacional "
-    "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79). No es la "
-    "norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20. "
+    "de Planificación) evalúa los proyectos públicos con una tasa administrativa fija de 12 % (pp. 77 y 79), que los "
+    "autores llaman «tasa nominal estándar» (p. 77) sin fijar una fuente; CIRCULA trabaja a precios constantes, así que "
+    "aplicarla como tasa real tiende a sobrestimar el costo anualizado del capital. No es la norma oficial, que no se encontró. Los autores proponen 11 % para los años 1-5 y 4 % para los años 6-20. "
     "Coinciden el BID (Armendáriz, Andrián, Contreras y Hirs, 2021, IDB-TN-2171: el único precio social que usa Ecuador es la TSD de 12 %) "
     "y el perfil del proyecto público PROFECPIAM (sept-2024, Tabla 51: tasa de descuento 12,00 %). La Guía "
     "metodológica y la Norma Técnica del Sistema Nacional de Planificación Participativa (RO 3S 635, 2022) exigen VAN "
     "y TIR, pero no fijan la tasa. Contraste: las tasas activas efectivas referenciales del crédito productivo del "
     "BCE en diciembre de 2026 son 6.94 % (corporativo), 9.18 % (empresarial) y 8.52 % (PYMES), con máximas de 7.57, "
-    "9.78 y 9.23 % (Banco Central del Ecuador, Tasas de interés, diciembre de 2026). Son costo de deuda, no tasa de "
+    "9.78 y 9.23 % (Banco Central del Ecuador, Tasas de interés, diciembre de 2026). La serie de la tasa activa "
+    "referencial del BCE (segmento productivo corporativo, Resolución 603-2020-F) va de 10.43 % en dic-2024 a 7.76 % "
+    "en dic-2025 y 6.94 % en dic-2026 (BCE, indicador Tasa Activa Referencial, carga de noviembre de 2026). Son costo de deuda, no tasa de "
     "descuento, y quedan por debajo del 12 %")}
 
 _EC_LAB = {"value": 7874.72, "verified": True, "status": "calculated", "source": (
