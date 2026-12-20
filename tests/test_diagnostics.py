@@ -41,7 +41,7 @@ def test_diagnosticos_cacao(cacao):
 
 
 # Cadenas de lenguaje de auditoría que no pueden llegar al borrador ni al material suplementario (van al registro
-# interno del paquete: pendientes_autor.md y verificacion_fuentes.csv)
+# interno, registro_interno.docx, que se exporta aparte del paquete)
 PROHIBIDAS = ("Source status", "Indicative", "to be checked", "Calibration assumption", "PENDIENTE", "verificar",
               "Verified", "cálculo propio", "Contraste", "model documentation", "secondary source", "docs/",
               "debe verificarse", "informado por el usuario", "el validador", "CIRCULA exige", "Esquema CARS")
