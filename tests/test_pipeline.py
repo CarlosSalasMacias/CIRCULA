@@ -112,7 +112,7 @@ def test_docx(sess):
     assert "2.12 Reproducibilidad" not in texto and "Disponibilidad de datos y código" in texto
     # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
     from docx.enum.section import WD_ORIENT
-    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 1      # Tabla 3 (la Tabla 1, con citas cortas, cabe en vertical)
+    assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 2      # Tablas 2 y 3 (la Tabla 1, con citas cortas, cabe en vertical)
     cab = [c.text for c in d.tables[1].rows[0].cells]
     assert cab[3] == "Source" and "Source status" not in cab and len(d.tables[1].rows) <= 25   # Tabla 2 corta
     assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto

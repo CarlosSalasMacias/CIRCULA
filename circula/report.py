@@ -342,7 +342,7 @@ EQUATIONS = [
 EQUATIONS_NOTE = ("Origin: Published, used as given in the source; Adapted, published form with the changes stated; "
                   "This study, functional form proposed by the authors, with the literature it is "
                   "based on or contrasted with; Balance, mass or energy balance, stoichiometry or definition. "
-                  "Parameter values and their sources are in Table ⟦S:params⟧.")
+                  "Parameter values and their sources are in Tables ⟦T:feed⟧, ⟦T:keypar⟧ and ⟦S:params⟧.")
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -497,11 +497,20 @@ BASIS_NOTE = ("Data basis: " + "; ".join(f"«{BASIS[k]}», {v}" for k, v in _BAS
               + ". Values marked as uncertain are propagated in the Monte Carlo analysis.")
 
 
-def _basis_note(labels):
+def _basis_cats(labels, exclude=()):
+    """Categorías de «Data basis» (claves de BASIS) que aparecen en las etiquetas, en el orden de _BASIS_DEF."""
+    labels = [str(x) for x in labels]
+    return [k for k in _BASIS_DEF if k not in exclude
+            and any(BASIS[k] in x or BASIS[k].lower() in x for x in labels)]
+
+
+def _basis_note(labels, lead="Data basis: ", tail=" Values marked as uncertain are propagated in the Monte Carlo "
+                                                     "analysis."):
     """Leyenda de la columna «Data basis» con solo las categorías que aparecen en la tabla."""
-    used = [k for k in _BASIS_DEF if any(BASIS[k] in str(x) for x in labels)]
-    return ("Data basis: " + "; ".join(f"«{BASIS[k]}», {_BASIS_DEF[k]}" for k in used)
-            + ". Values marked as uncertain are propagated in the Monte Carlo analysis.")
+    used = labels if isinstance(labels, tuple) else _basis_cats(labels)
+    if not used:
+        return ""
+    return lead + "; ".join(f"«{BASIS[k]}», {_BASIS_DEF[k]}" for k in used) + "." + tail
 
 
 def _basis(status):
@@ -905,14 +914,23 @@ def make_tables(R):
                                      "columns": ["Parameter", "Value", "Unit", "Source"],
                                      "rows": [r[:3] + [_source_cell(r[3])] for r in rows],
                                      "sources_full": [r[3] for r in rows],
-                                     "note": "Full references are listed in the References section; the complete "
-                                             "parameter list, with the data basis of each value, is given in "
-                                             "Table ⟦S:params⟧ (Supplementary Material)."}
-    # ---------------- Table 2
-    rows, full_s1 = [], []
+                                     "note": "Full references are listed in the References section. The data basis and "
+                                             "Monte Carlo range of the other parameters are given in Table "
+                                             "⟦T:keypar⟧ and Table ⟦S:params⟧ (Supplementary Material)."}
+    # ---------------- Table 2 (texto principal): parámetros influyentes y precios locales; se eligen antes que la S1,
+    # que lista solo los parámetros que no están en las Tablas 1 y 2
     skip = {"feed_kg_h", "operating_h_y", "transport_km", "ER"}   # ya están en la Table 1
+    sens, o2 = R["sens"], R["obj2"]
+    top = set()
+    for col in ("LCC", o2):
+        top |= set(sens[col].abs().sort_values(ascending=False).index[:6])
+    local = [k for k in catalog.LOCAL_PARAMS + catalog.PROJECT_PARAMS if k not in skip]
+    keys = sorted(top, key=lambda k: -max(abs(sens.loc[k, "LCC"]), abs(sens.loc[k, o2]))) + \
+        [k for k in local if k not in top]
+    # ---------------- Table S1: el resto de los parámetros
+    rows, full_s1 = [], []
     for k, pr in catalog.PARAMS.items():
-        if k not in skip - {"ER"}:          # ER se repite en la S1 porque varía en el Monte Carlo
+        if k not in (skip - {"ER"}) | set(keys):     # ER se repite en la S1 porque varía en el Monte Carlo
             src, st = catalog.param_origin(k, p[k] if not isinstance(p[k], (bool, np.bool_)) else None,
                                            cfg.get("location"), cfg["feedstock"]["id"])
             rows.append([pr["label_en"], (("Yes" if p[k] else "No") if isinstance(p[k], (bool, np.bool_)) else n(p[k])),
@@ -949,41 +967,37 @@ def make_tables(R):
                      f"{_basis('literature')} ({', '.join(lit)}); {PENDING.lower()} (others)"] + _NO_MC)
         full_s1.append(catalog.source_en(bgd["source"]))
     o2s = R["obj2"]
-    T["table2_inventory_cost"] = {"title": "Table ⟦S:params⟧. Life-cycle inventory and cost parameters: complete list with "
+    rows2, full2 = [], []
+    for k in keys:
+        pr = catalog.PARAMS[k]
+        src, st = catalog.param_origin(k, p[k], cfg.get("location"), cfg["feedstock"]["id"])
+        full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), catalog.source_en(src)))
+        rows2.append([pr["label_en"], nv(p[k]), catalog.unit_en(pr["unit"]), _source_cell(full2[-1]), _smark(st)]
+                     + _mc_cols(R, k))
+    cats2 = _basis_cats(r[4] for r in rows2)
+    T["table2_inventory_cost"] = {"title": "Table ⟦S:params⟧. Other life-cycle inventory and cost parameters, with "
                                            "sources, data basis, Monte Carlo ranges and rank correlations",
                                   "columns": ["Parameter", "Value", "Unit", "Source", "Data basis",
                                               "Monte Carlo range", "ρ LCC", f"ρ {o2s}"], "rows": rows,
                                   "sources_full": full_s1,
-                                  "note": TABLE_S1_MC_NOTE + " " + _basis_note(r[4] for r in rows)}
+                                  "note": "Parameters listed in Tables ⟦T:feed⟧ and ⟦T:keypar⟧ are not repeated. "
+                                          "Columns and symbols as in Table ⟦T:keypar⟧."
+                                          + _basis_note(tuple(_basis_cats((r[4] for r in rows), exclude=cats2)),
+                                                        lead=" Other data basis categories: ", tail="")}
     T["table_s2_equations"] = {"title": "Table ⟦S:eq⟧. Model equations and their origin",
                                "columns": ["Block", "Equation", "Meaning", "Origin", "Source"],
                                "rows": [list(e) for e in EQUATIONS], "note": EQUATIONS_NOTE}
-    # ---------------- Table 2 (texto principal): parámetros influyentes y precios locales
-    sens, o2 = R["sens"], R["obj2"]
-    top = set()
-    for col in ("LCC", o2):
-        top |= set(sens[col].abs().sort_values(ascending=False).index[:6])
-    local = [k for k in catalog.LOCAL_PARAMS + catalog.PROJECT_PARAMS if k not in skip]
-    keys = sorted(top, key=lambda k: -max(abs(sens.loc[k, "LCC"]), abs(sens.loc[k, o2]))) + \
-        [k for k in local if k not in top]
-    rows, full2 = [], []
-    for k in keys:
-        pr = catalog.PARAMS[k]
-        src, st = catalog.param_origin(k, p[k], cfg.get("location"), cfg["feedstock"]["id"])
-        rho = (lambda c: n(sens.loc[k, c], 2) if k in sens.index else "–")
-        full2.append(_src(R, catalog.CONFIG_PATHS.get(k, f"params.{k}"), catalog.source_en(src)))
-        rows.append([pr["label_en"], nv(p[k]), catalog.unit_en(pr["unit"]), _source_cell(full2[-1]),
-                     rho("LCC"), rho(o2)])
+    # ---------------- Table 2 (texto principal)
     T["table2_key_parameters"] = {
         "title": f"Table ⟦T:keypar⟧. Most influential parameters at the TOPSIS compromise (six largest |ρ| for LCC and for "
                  f"{o2}) and local price parameters",
-        "columns": ["Parameter", "Value", "Unit", "Source", "ρ LCC", f"ρ {o2}"], "rows": rows,
-        "sources_full": full2,
-        "note": f"ρ: Spearman rank correlation with each objective in the Monte Carlo analysis "
-                f"(n = {R['mc'].get('n_used', R['mc']['n'])}; approximate standard error ≤ "
-                f"{n((R.get('diag') or {}).get('spearman_se_bound') or float('nan'), 2)}); – : not varied. The complete "
-                "parameter list, with the data basis and Monte Carlo range of each value, is given in Table "
-                "⟦S:params⟧ (Supplementary Material)."}
+        "columns": ["Parameter", "Value", "Unit", "Source", "Data basis", "Monte Carlo range", "ρ LCC", f"ρ {o2}"],
+        "rows": rows2, "sources_full": full2,
+        "note": TABLE_S1_MC_NOTE.replace("ρ: Spearman rank correlation", "ρ: Spearman rank correlation (n = "
+                                         f"{R['mc'].get('n_used', R['mc']['n'])}; approximate standard error ≤ "
+                                         f"{n((R.get('diag') or {}).get('spearman_se_bound') or float('nan'), 2)})")
+                + " " + _basis_note([r[4] for r in rows2])
+                + " The other parameters are listed in Table ⟦S:params⟧ (Supplementary Material)."}
     # ---------------- Table 3: Pareto / compromiso
     F, X, out = R["front"]["F"], R["front"]["X"], R["front"]["out"]
     m = len(F)
@@ -1298,23 +1312,23 @@ def _note_yinf(R):
 
 
 def _note_spec(R):
-    """Nota suplementaria: especiación de los orgánicos del efluente."""
-    p = R["p"]
-    return [f"La especiación de los orgánicos residuales del efluente (f_acids = {n(p['f_acids'])}, f_furans = "
-            f"{n(p['f_furans'])}, f_phenolics = {n(p['f_phenolics'])}) es un supuesto, no un ajuste. La orientan las "
+    """Nota suplementaria: en qué se basa la especiación de los orgánicos del efluente (los valores, los factores
+    USEtox y los rangos del Monte Carlo están en Métodos 2.6 y en las Tablas 2 y S1)."""
+    return ["La especiación de los orgánicos residuales del efluente es un supuesto, no un ajuste. La orientan las "
             "medidas de Urbanowska et al. (2020), con ácidos orgánicos dominantes, fenoles ~5 % de lo cuantificado y "
             "sin furanos detectados, y de Corvalán et al. (2021), con ácido acético 29.07 y fenol 1.95 kg/t; la "
-            "fracción de furanos es una cota, ya que no se detectaron. Ambas fracciones varían en el Monte Carlo "
-            "(±100 % los furanos y ±50 % los fenólicos) y f_acids cierra la suma. Los factores USEtox de TRACI 2.2 "
-            f"(U.S. Environmental Protection Agency, 2022) son {n(catalog.TRACI['ECOTOX']['cf']['acetic_acid'])} "
-            f"(ácido acético), {n(catalog.TRACI['ECOTOX']['cf']['furfural'])} (furfural) y "
-            f"{n(catalog.TRACI['ECOTOX']['cf']['phenol'])} (fenol) CTUe/kg."]
+            "fracción de furanos es una cota, porque no se detectaron."]
 
 
 def _note_feed(R):
     """Nota suplementaria: procedencia de las propiedades del residuo."""
-    t = _clean_src(_DOC_PATH.sub("", str(R["feedstock"]["source"])))
+    t = str(R["feedstock"]["source"]).split("docs/")[0]
+    if _y_inf_is_cocoa(R):        # el ajuste de y∞ se describe en su propia nota
+        t = t.split("Rendimiento asintótico del hidrochar")[0]
+    t = _clean_src(_DOC_PATH.sub("", t))
     t = re.sub(r"[\s.;,]+$", "", _CUT_SRC.split(t)[0].strip())
+    # sin revista, volumen ni DOI: están en la lista de referencias
+    t = re.sub(r"(\(\d{4}[a-z]?\)), [^;()]*?\d+(?:\(\d+\))?:[^,;]*, doi:[^,;\s]+", r"\1", t)
     return [f"Procedencia de las propiedades de la Tabla ⟦T:feed⟧ ({R['feedstock']['name']}): {t.rstrip('. ')}."]
 
 
@@ -1398,8 +1412,7 @@ def _yield_point_txt(R):
             f"y₀ ≈ 1 ({nv(ys['y0'])}, con y∞ reajustado) la curva lo alcanza ({n(100 * pt['Y_high'], 3)} %), porque empieza a caer en log R₀ = 3, así que el "
             f"modelo subestima el rendimiento de este residuo a baja severidad. El dato puede estar sobrestimado (el "
             f"hidrochar se secó a 40 °C y el ácido cítrico equivale al 3 % de la masa de cáscara), por lo que no entra en "
-            f"el caso base y se evalúa como escenario de rendimiento alto, con y₀ = {nv(ys['y0'])} e y∞ = {nv(ys['y_inf'])} "
-            f"reajustado con ese y₀ (sección 3.7). ")
+            f"el caso base y se evalúa como escenario de rendimiento alto, con y₀ ≈ 1 e y∞ reajustado (sección 3.7). ")
 
 
 def _yield_scen_txt(R):
@@ -1408,7 +1421,7 @@ def _yield_scen_txt(R):
     if not ys:
         return ""
     b, h, fu, rt = ys["base"], ys["high"], _fu_es(R), R.get("routes")
-    t = (f"Escenario de rendimiento alto (sección 2.3; y₀ = {nv(ys['y0'])}, y∞ = {nv(ys['y_inf'])}), en el diseño de "
+    t = (f"Escenario de rendimiento alto ({'Nota ⟦N:yinf⟧' if _y_inf_is_cocoa(R) else 'sección 2.3'}; y₀ = {nv(ys['y0'])}, y∞ = {nv(ys['y_inf'])}), en el diseño de "
          f"compromiso, con las variables de decisión fijas y sin reoptimizar: Y_daf pasa de {n(b['Y_daf'])} a {n(h['Y_daf'])} y EY de {n(b['EY'])} a "
          f"{n(h['EY'])}; " + "; ".join(f"el {k} pasa de {n(b[k])} a {n(h[k])}" for k in ys["keys"]
                                        if k not in ("Y_daf", "EY")) + f" por {fu}")
@@ -1508,8 +1521,8 @@ def _methods(R):
     sec.append(("2.1 Unidad funcional y límites del sistema", [
         f"Los modelos de proceso, de inventario y de costo descritos en esta sección, la optimización multiobjetivo y "
         f"el análisis de incertidumbre se implementaron en CIRCULA v{R['version']}, una herramienta de código abierto "
-        f"(véase Disponibilidad de datos y código). Los parámetros, con la base de sus datos y su rango en el Monte "
-        f"Carlo, están en la Tabla ⟦S:params⟧ y las ecuaciones y su origen en la Tabla ⟦S:eq⟧ del material "
+        f"(véase Disponibilidad de datos y código). Los parámetros que no figuran en las tablas del texto, con la base "
+        f"de sus datos y su rango en el Monte Carlo, están en la Tabla ⟦S:params⟧ y las ecuaciones y su origen en la Tabla ⟦S:eq⟧ del material "
         f"suplementario. "
         f"La unidad funcional es {fu_es} ({_fu_es(R)}) y todos los resultados, que incluyen el costo del ciclo de vida, los impactos y los objetivos, se "
         f"expresan por esa unidad (ISO 14040:2006; ISO 14044:2006). El sistema se analiza de la cuna a la puerta de "
@@ -1658,7 +1671,7 @@ def _methods(R):
         f"Se realizó un Monte Carlo de {R['mc']['n']} simulaciones en la solución de "
         f"compromiso, con distribuciones triangulares independientes sobre {n_unc} parámetros escalares marcados "
         f"como inciertos. Cada amplitud ± es la fracción del valor tabulado que fija el semirrango de la triangular y es la "
-        f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. La Tabla ⟦S:params⟧ da, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo. Se reportan media, desviación estándar e intervalo de incertidumbre paramétrica del 95 %, "
+        f"efectivamente muestreada: {mc_amplitude_text(R)} Las fracciones de especiación se muestrean con f_acids = 1 − el resto. Las Tablas ⟦T:keypar⟧ y ⟦S:params⟧ dan, para cada parámetro, el rango muestreado y su ρ de Spearman con cada objetivo. Se reportan media, desviación estándar e intervalo de incertidumbre paramétrica del 95 %, "
         f"calculado con los percentiles 2.5–97.5. Los multiplicadores grid_mult y background_mult son comunes: escalan a la vez "
         f"las siete categorías, con correlación total entre categorías. La sensibilidad global es el coeficiente de correlación de rangos de "
         f"Spearman (1904) entre cada parámetro y los dos objetivos. Cada probabilidad del Monte Carlo se informa con el número de simulaciones factibles y su intervalo de confianza del 95 % de Clopper y Pearson (1934), que solo refleja el error de muestreo; el error estándar de ρ se acota con √(1.06/(n − 3)) (Fieller et al., 1957). Los intervalos solo recogen la incertidumbre de los "
@@ -2123,11 +2136,12 @@ def _steam_text(R, stm):
                        + (f" (con la prensa de la sección 3.7 exportaría {n(pr_['rows']['base']['Q_exp_MJ_h'])}-"
                           f"{n(pr_['rows']['no_loss']['Q_exp_MJ_h'])} MJ/h)." if route == "direct" and pr_ else "."))
             continue
-        par.append(f"La ruta {rname[route]} exporta {n(a['Q_exp_MJ_FU'])} MJ de vapor por {fu}; con el crédito, "
-                   + _y([f"el {k} pasa de {n(a[k])} a {n(b[k])} {unit[k]}/{fu}" for k in stm["keys"]]) + ".")
-    txt = (" ".join(par) + " El crédito supone que una industria cercana usa el vapor en lugar del de una caldera de "
-           "gas natural (expansión del sistema; ISO 14044:2006); sin ese usuario, el vapor no se acredita, que es "
-           f"el caso {'alternativo' if stm['base_credit'] else 'base'} de este estudio (Tabla ⟦S:steam⟧).")
+        alt = a if stm["base_credit"] else b       # el caso que no está en el texto principal
+        par.append(f"La ruta {rname[route]} exporta {n(a['Q_exp_MJ_FU'])} MJ de vapor por {fu}; "
+                   + ("sin el crédito, " if stm["base_credit"] else "con el crédito (expansión del sistema; ISO "
+                                                                     "14044:2006), ")
+                   + _y([f"el {k} es {n(alt[k])} {unit[k]}/{fu}" for k in stm["keys"]]) + " (Tabla ⟦S:steam⟧).")
+    txt = " ".join(par)
     if ("direct", True) in rows:
         flips = [k for k in stm["keys"]
                  if (rows[("htc", False)][k] < rows[("direct", False)][k]) != (rows[("htc", True)][k] < rows[("direct", True)][k])]
@@ -2553,25 +2567,22 @@ def _topsis_text(R):
     if len({r["idx"] for r in rows}) == 1:
         return " El compromiso es el mismo con normalización min-max y con pesos 0.75/0.25 o 0.25/0.75."
     rr = ts["range_ratio"]
-    lab = {"vector": "vectorial", "minmax": "min-max"}
 
     names = ("T", "t", "Rw", "ε", "r", "η_tr")
     X = np.array([r["x"] for r in rows])
     var = [j for j in range(X.shape[1]) if np.ptp(X[:, j]) > 0.01 * max(abs(X[:, j]).max(), 1e-12)]
     fixed = [j for j in range(X.shape[1]) if j not in var]
 
-    def one(r):
-        return (f"{lab[r['normalization']]} {nv(r['weights'][0])}/{nv(r['weights'][1])}: LCC {n(r['f1'])} USD/{fu}, "
-                f"{o2} {n(r['f2'])}" + "".join(f", {names[j]} = {n(r['x'][j], 3)}" for j in var))
     span = ("" if None in rr else
             f" En el frente, el {o2} varía un factor {n(rr[1], 2)} y el LCC un factor {n(rr[0], 3)}.")
     fx = [names[j] for j in fixed]
     keep = (" En todos ellos se mantienen " + (", ".join(fx[:-1]) + " y " + fx[-1] if len(fx) > 1 else fx[0]) + "."
             if fixed and var else "")
-    return (span + " El compromiso depende de la normalización y de los pesos de TOPSIS (normalización y pesos LCC/"
-            f"{o2}): " + "; ".join(one(r) for r in rows if not r["base"]) + ". Las cifras de este artículo corresponden "
-            "al compromiso con normalización vectorial y pesos iguales; las demás son puntos del mismo frente de "
-            "Pareto (Figura ⟦F:pareto⟧)." + keep)
+    oth = [r for r in rows if not r["base"]]
+    f1, f2 = [r["f1"] for r in oth], [r["f2"] for r in oth]
+    return (span + " Con las otras normalizaciones y pesos, el compromiso se desplaza por el mismo frente de Pareto "
+            f"(Figura ⟦F:pareto⟧), con un LCC de {n(min(f1))} a {n(max(f1))} USD/{fu} y un {o2} de {n(min(f2))} a "
+            f"{n(max(f2))} {_obj2(R)['unit']}/{fu} (Tabla ⟦S:topsis⟧)." + keep)
 
 
 def _abstract(R):
@@ -2979,18 +2990,16 @@ def _scale_text(R):
     others = [r for r in sc if r is not b]
     intens = all(abs(r[k] / b[k] - 1) < 0.005 for r in others for k in dict.fromkeys(("GWP", o2)) if b[k])
     return [
-        f"Con las variables de decisión del compromiso fijas, el LCC del caso base ({_nv(round(b['feed_dry_kg_h']))} kg/h de "
-        f"sólidos secos durante {_nv(b['operating_h_y'])} h/año, es decir {_nv(round(b['t_y']))} t/año tal como se "
-        f"recibe) es {n(b['LCC'])} USD/{fu}. "
-        + " ".join(f"En el escenario «{r['label'][:1].lower() + r['label'][1:]}» ({_nv(round(r['t_y']))} t/año"
-                   + (f", {_nv(round(r['feed_dry_kg_h']))} kg/h de sólidos secos" if r.get("regional") else "")
-                   + f") es {n(r['LCC'])} USD/{fu}, "
-                   f"{'+' if r['LCC'] >= b['LCC'] else ''}{pct(r, 'LCC')} %." for r in others)
+        "Con las variables de decisión del compromiso fijas, el LCC respecto del caso base cambia "
+        + _y([f"{'+' if r['LCC'] >= b['LCC'] else ''}{pct(r, 'LCC')} % en el escenario "
+              f"«{r['label'][:1].lower() + r['label'][1:]}» ({_nv(round(r['t_y']))} t/año"
+              + (f", {_nv(round(r['feed_dry_kg_h']))} kg/h de sólidos secos" if r.get("regional") else "") + ")"
+              for r in others]) + " (Tabla ⟦S:scale⟧)."
         + (f" El GWP y el {o2} por {fu} no cambian, porque son magnitudes intensivas: la escala solo mueve los "
            "costos." if intens else
            f" El GWP y el {o2} por {fu} cambian {', '.join(pct(r, 'GWP') + ' %' for r in others)} y "
            f"{', '.join(pct(r, o2) + ' %' for r in others)}, respectivamente.")
-        + " El CAPEX se reescala con el exponente de cada equipo (Tabla ⟦S:scale⟧). El radio de acopio y el personal "
+        + " El CAPEX se reescala con el exponente de cada equipo. El radio de acopio y el personal "
           "se mantienen fijos en todos los escenarios, aunque el radio necesario crece aproximadamente con la raíz "
           "cuadrada del caudal; por eso las economías de escala que muestran estos escenarios son optimistas."
         + "".join(f" El escenario «{r['label'][:1].lower() + r['label'][1:]}» "
@@ -3193,7 +3202,7 @@ def _new_document():
 # Tablas del texto principal y del material suplementario: clave de la marca → (clave en make_tables, anchos en cm,
 # tamaño de letra, horizontal)
 _MAIN_TABLES = {"feed": ("table1_feedstock_process", [5.0, 3.6, 1.8, 5.6], 8, False),
-                "keypar": ("table2_key_parameters", [5.0, 1.6, 1.8, 5.0, 1.4, 1.6], 8, False),
+                "keypar": ("table2_key_parameters", [5.0, 1.8, 2.0, 6.6, 3.4, 3.4, 1.4, 1.6], 8, True),
                 "pareto": ("table3_pareto", [4.3, 1.6, 1.6, 2.2, 1.4, 1.4, 1.4, 3.0, 3.4, 1.8, 1.6], 8, True),
                 "mc": ("table4_montecarlo", [4.2, 2.6, 1.7, 1.5, 1.4, 2.0, 2.0], 8, False),
                 "routes": ("table6_routes", [3.6, 2.4, 1.8, 2.2, 1.8, 2.2, 1.6, 2.0], 8, False),
@@ -3203,8 +3212,8 @@ _SUPP_TABLES = {"params": ("table2_inventory_cost", [4.6, 3.2, 1.9, 7.0, 3.0, 3.
                 "scale": ("table5_scale", None, 8), "steam": ("table7_steam", None, 8),
                 "topsis": ("table_topsis_sensitivity", None, 8),
                 "validation": ("table5_validation", [5.0, 2.0, 2.0, 2.2, 2.4, 3.4, 1.7, 1.8, 2.0], 8)}
-_SUPP_DESC = {"params": "lista completa de parámetros con la base de sus datos, su rango en el Monte Carlo y su ρ de "
-                        "Spearman", "eq": "ecuaciones del modelo y su origen",
+_SUPP_DESC = {"params": "parámetros que no figuran en las Tablas ⟦T:feed⟧ y ⟦T:keypar⟧, con la base de sus datos, su "
+                        "rango en el Monte Carlo y su ρ de Spearman", "eq": "ecuaciones del modelo y su origen",
               "scale": "escenarios de escala y de régimen de operación", "steam": "crédito por el vapor exportado",
               "topsis": "sensibilidad del compromiso a la normalización y a los pesos de TOPSIS",
               "validation": "comparación del modelo con el estudio publicado"}
@@ -3228,6 +3237,13 @@ def _refs_block(doc, refs, size=None):
         _runs(pr, ref, size=size)
         pr.paragraph_format.left_indent = Cm(1.0)
         pr.paragraph_format.first_line_indent = Cm(-1.0)
+
+
+def _main_refs(R):
+    """Referencias de la lista del artículo (las calcula build_docx; si aún no se generó el borrador, se genera)."""
+    if "_main_refs" not in R:
+        build_docx(R)
+    return set(R["_main_refs"])
 
 
 def build_supplementary_docx(R):
@@ -3257,10 +3273,16 @@ def build_supplementary_docx(R):
             if t:
                 _add_table(doc, t["title"], t["columns"], t["rows"], widths_cm=widths, font_pt=pt, note=t.get("note"))
     txt = _doc_text(doc)
+    main = _main_refs(R)
     refs = [r for r in _reference_list(R, tables, [txt]) if _cited(r, txt)]
+    extra = [r for r in refs if r not in main]
     if refs:
         doc.add_heading("Referencias del material suplementario", level=1)
-        _refs_block(doc, refs, size=Pt(8))
+        _runs(doc.add_paragraph(), ("Se listan solo las referencias que no figuran en el artículo; las demás citas de "
+                                    "este material están en la lista de referencias del artículo.") if extra else
+              "Todas las referencias citadas en este material están en la lista de referencias del artículo.",
+              italic=True)
+        _refs_block(doc, extra, size=Pt(8))
     buf = io.BytesIO()
     _scrub_doc(doc)
     doc.save(buf)
@@ -3512,6 +3534,7 @@ def build_docx(R):
 
     doc.add_heading("Referencias", level=1)
     refs = [r for r in _reference_list(R, tables) if _cited(r, _doc_text(doc))]
+    R["_main_refs"] = refs
     _refs_block(doc, refs)
 
     buf = io.BytesIO()

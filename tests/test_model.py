@@ -573,18 +573,18 @@ def test_referencias_suplementario_sin_pendientes(sesion_cacao):
     txt = "\n".join(p.text for p in d.paragraphs)
     refs = txt[txt.index("Referencias del material suplementario"):]
     assert "por completar" not in refs and "DATO PENDIENTE" not in refs
-    assert "U.S. Environmental Protection Agency. (2022)" in refs and "Environmental Protection Agency (2022)" not in refs.replace(
-        "U.S. Environmental Protection Agency. (2022)", "")
-    # Ramirez et al. (2015) y Henderson et al. (2021) no son la base de ningún valor tabulado: van al registro interno
-    # (Henderson se cita en Métodos 2.7, en el borrador)
-    for autor in ("Castillo, J. G., & Zhangallimbay",):
-        assert autor in refs
-    # la tasa de descuento tiene la misma fuente principal en la Tabla 2 y en la Tabla S1
+    # sin redundancia con el artículo: solo las referencias que no están en su lista (las demás se citan igual)
+    main = report._main_refs(sesion_cacao.R)
+    assert "U.S. Environmental Protection Agency. (2022)" not in refs and any(
+        r.startswith("U.S. Environmental Protection Agency. (2022)") for r in main)
+    assert "Castillo, J. G., & Zhangallimbay" not in refs and "Las demás citas" not in refs
+    assert "Stepovoy" in refs
+    # la tasa de descuento está en la Tabla 2 y no se repite en la Tabla S1
     T = sesion_cacao.R.get("tables") or report.make_tables(sesion_cacao.R)
 
     def fila(t):
-        return next(r for r in T[t]["rows"] if r[0] == "Discount rate")
-    assert "Castillo" in fila("table2_key_parameters")[3] and "Castillo" in fila("table2_inventory_cost")[3]
+        return next((r for r in T[t]["rows"] if r[0] == "Discount rate"), None)
+    assert "Castillo" in fila("table2_key_parameters")[3] and fila("table2_inventory_cost") is None
     assert "Armend" not in fila("table2_key_parameters")[3]
 
 
@@ -595,7 +595,7 @@ def test_tablas_en_ingles_sin_restos_en_espanol(sesion_cacao):
         for r in T[t]["rows"]:
             assert r[2] not in ("trabajadores", "USD/año", "1/(unidad logR0)", "kWh/kg DQO", "USD/kg DQO", "años")
             assert not str(r[3]).startswith(("Valor de ingeniería indicativo", "Supuesto del caso de estudio"))
-    s1 = {r[0]: r for r in T["table2_inventory_cost"]["rows"]}
+    s1 = {r[0]: r for t in ("table2_key_parameters", "table2_inventory_cost") for r in T[t]["rows"]}
     assert s1["Plant lifetime"][2] == "years" and "Saba et al. (2019)" in s1["Plant lifetime"][3]
     assert s1["Water specific heat (25-250 C)"][4] == "Physical property"
     assert "Cifras extraídas" not in s1["Energy densification coefficient (d1)"][3]
