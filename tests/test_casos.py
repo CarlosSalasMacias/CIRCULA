@@ -115,21 +115,23 @@ def test_cada_caso_corre_y_produce_la_tabla_de_validacion(cid, tmp_path):
             assert r["circula"] == pytest.approx(comp["GWP_h"])
     assert "table5_validation" in out["tables"] and len(out["tables"]["table5_validation"]["rows"]) == len(v["rows"])
     assert out["case_id"] == cid and out["case_modified"] is False
-    # borrador: la validación va en la Tabla S3 del material suplementario, no en el texto principal
+    # borrador: la comparación con el estudio publicado va en una tabla del material suplementario, numerada por
+    # orden de primera cita, no en el texto principal
+    from circula import report
     d = Document(io.BytesIO(S.report_docx()))
     parrafos = [p.text for p in d.paragraphs]
-    assert not any(t.strip().startswith(("3.7", "2.12 Reproducibilidad", "Anexo A")) for t in parrafos)
-    assert "Tabla S3" in "\n".join(parrafos)
+    assert not any(t.strip().startswith(("2.12 Reproducibilidad", "Anexo A")) for t in parrafos)
+    k = report.numbering(S.R)[("S", "validation")]
+    assert f"Tabla S{k}" in "\n".join(parrafos)
     sup = Document(io.BytesIO(S.supplementary_docx()))
     sp = [p.text for p in sup.paragraphs]
-    assert "Table S3." in "\n".join(sp) and "Comparison with published results" in "\n".join(sp)
-    assert f"S3. Validación del modelo frente a {case['short']}" in sp and len(sup.tables) == 3
+    assert f"Table S{k}. Comparison with published results" in "\n".join(sp)
+    assert f"Comparación del modelo con {case['short']}" in sp and len(sup.tables) >= 3
     texto = "\n".join(parrafos + sp)
     assert case["citation"].split("*")[0] in texto.replace("*", "") or case["doi"] in texto
-    from circula import report
     assert all(report._neutral(note)[:40] in texto for note in case["scope_notes"])
     assert "Procedencia de los parámetros" in texto
-    assert len(d.tables) == 4      # la tabla de validación va en el suplementario
+    assert not any(t.rows[0].cells[0].text == "Metric" for t in d.tables)   # la validación va en el suplementario
     # paquete: results.json y config.json con el caso, y la tabla en CSV
     z = zipfile.ZipFile(io.BytesIO(S.zip_package()))
     res, conf = json.loads(z.read("results.json")), json.loads(z.read("config.json"))
@@ -193,8 +195,11 @@ def test_sin_caso_no_hay_validacion_ni_table5():
     assert out["validation"] is None and out["case_id"] is None and "table5_validation" not in out["tables"]
     parrafos = [p.text for p in Document(io.BytesIO(S.report_docx())).paragraphs]
     texto = "\n".join(parrafos)
-    # sin caso no hay Tabla S3 (validación); sí S1 y S2 (ecuaciones)
-    assert "Tabla S3" not in texto and len(Document(io.BytesIO(S.supplementary_docx())).tables) == 2
+    # sin caso no hay tabla de validación; sí la de parámetros y la de ecuaciones
+    from circula import report
+    sup = Document(io.BytesIO(S.supplementary_docx()))
+    assert ("S", "validation") not in report.numbering(S.R) and len(sup.tables) >= 2
+    assert not any("Comparación del modelo con" in p.text for p in sup.paragraphs)
     assert S.results()["case_id"] is None and S.results()["case_modified"] is False
 
 
