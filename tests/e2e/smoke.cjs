@@ -1,5 +1,5 @@
 // Prueba de humo en un navegador real (Chromium + Playwright): carga la aplicación, espera a que Pyodide esté
-// listo, ejecuta el análisis por defecto y descarga el borrador Word y el paquete .zip. Después recorre los tres casos del
+// listo, ejecuta el análisis por defecto y descarga el borrador Word, el paquete .zip y el registro interno. Después recorre los tres casos del
 // selector (leiva2025, urbanowska2020, benavente2017): comprueba la tarjeta del caso, ejecuta y exige la tabla «CIRCULA
 // frente al estudio publicado» con veredictos; edita un campo y comprueba el aviso de caso modificado.
 //   node tests/e2e/smoke.cjs [carpeta_del_sitio]
@@ -67,7 +67,7 @@ const srv = http.createServer((req, res) => {
   } catch (e) { console.log('NO RESULTS'); console.log(logs.slice(-30).join('\n')); await page.screenshot({ path: path.join(OUT, 'fail.png'), fullPage: true }); process.exit(1); }
   console.log('run in', (Date.now() - t1) / 1000, 's');
   await page.screenshot({ path: path.join(OUT, 'results.png'), fullPage: true });
-  for (const [re, out] of [[/Word/, 'borrador.docx'], [/zip/, 'paquete.zip']]) {
+  for (const [re, out] of [[/Word/, 'borrador.docx'], [/zip/, 'paquete.zip'], [/registro interno/, 'registro_interno.docx']]) {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.getByRole('button', { name: re }).click()]);
     const f = path.join(OUT, out); await dl.saveAs(f);
     const size = fs.statSync(f).size; console.log('downloaded', out, size);

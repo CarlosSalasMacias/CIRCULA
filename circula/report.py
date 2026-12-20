@@ -478,8 +478,8 @@ def _src(R, key, default):
 # Tablas (inglés). Cada tabla: {"title", "columns", "rows"}
 # ---------------------------------------------------------------------------------------------------------
 # Base de los datos de cada parámetro en la Tabla S1: categorías neutras de calidad de datos para el lector. El estado
-# de verificación de cada fuente (verificado, pendiente...) es un registro interno (verificacion_fuentes.csv del
-# paquete), no va al manuscrito ni al material suplementario.
+# de verificación de cada fuente (verificado, pendiente...) es un registro interno (registro_interno.docx, que se exporta
+# aparte del paquete), no va al manuscrito ni al material suplementario.
 PENDING = "Engineering estimate"
 BASIS = {"measured": "Feedstock-specific measurement", "calibrated": "Calibrated to published data",
          "verified": "Primary published data", "calculated": "Derived from published data",
@@ -3536,11 +3536,10 @@ def _indicative_influential(R, thr=0.2):
 
 
 def author_pending(R):
-    """pendientes_autor.md: indicaciones de redacción y datos que completan o revisan los autores."""
+    """Pendientes de los autores (markdown) para el registro interno: indicaciones de redacción y datos que completan o revisan los autores."""
     tables = R.get("tables") or make_tables(R)
     intro, disc, concl = _guide(R)
     L = [f"# Pendientes de los autores (CIRCULA v{R['version']})", "",
-         "Registro interno: no forma parte del manuscrito ni del material suplementario.", "",
          "## Resumen", "",
          f"- Añadir al inicio 1-2 oraciones sobre {_res(R)}{_place(R)}: cuánto se genera y qué problema causa su "
          "manejo actual (datos oficiales del lugar).",
@@ -3580,7 +3579,7 @@ def author_pending(R):
 
 
 def source_registry_rows(R):
-    """verificacion_fuentes.csv: cada fila de las tablas con su fuente corta, su base y la fuente completa."""
+    """Verificación de fuentes del registro interno: cada fila de las tablas con su fuente corta, su base y la fuente completa."""
     tables = R.get("tables") or make_tables(R)
     rows = []
     for tk in ("table1_feedstock_process", "table2_key_parameters", "table2_inventory_cost"):

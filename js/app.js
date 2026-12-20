@@ -505,6 +505,7 @@ function updateButtons() {
   $("b-docx").disabled = !ready || busy || !state.hasResults;
   $("b-supp").disabled = !ready || busy || !state.hasResults;
   $("b-zip").disabled = !ready || busy || !state.hasResults;
+  $("b-reg").disabled = !ready || busy || !state.hasResults;
   $("b-run").title = hasErr ? "Corrija los errores de validación para ejecutar" : "";
 }
 function setBusy(b) { state.busy = b; updateButtons(); }
@@ -646,6 +647,7 @@ $("b-run").onclick = () => {
 $("b-docx").onclick = () => { setBusy(true); worker.postMessage({ cmd: "docx" }); };
 $("b-supp").onclick = () => { setBusy(true); worker.postMessage({ cmd: "supp" }); };
 $("b-zip").onclick = () => { setBusy(true); worker.postMessage({ cmd: "zip" }); };
+$("b-reg").onclick = () => { setBusy(true); worker.postMessage({ cmd: "registro" }); };
 $("b-defaults").onclick = () => {
   state.touched = new Set();
   try { localStorage.removeItem(LS_TOUCHED); } catch (_) { /* sin almacenamiento */ }

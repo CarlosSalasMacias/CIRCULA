@@ -25,8 +25,9 @@ CIRCULA/
 │   │                       por humedad con Clopper-Pearson, factor de equilibrio del segundo plano, límites activos)
 │   ├── report.py           borrador .docx y material suplementario (APA 7; tablas, figuras y notas numeradas por
 │   │                       orden de primera cita con marcas ⟦T:·⟧, ⟦F:·⟧, ⟦S:·⟧, ⟦N:·⟧)
-│   ├── export.py           paquete .zip (figuras, tablas CSV, results.json, config.json, reproduce_analysis.py y
-│   │                       registro_interno/: pendientes del autor, verificación de fuentes, cambios)
+│   ├── export.py           paquete .zip publicable (figuras, tablas CSV, results.json, config.json,
+│   │                       reproduce_analysis.py) y, aparte, registro_interno.docx (pendientes de los autores,
+│   │                       verificación de fuentes, cambios; no publicable)
 │   └── pipeline.py         Session: API única para el worker, la CLI y el script de reproducción
 ├── run_cli.py              ejecución local: python run_cli.py config_ejemplo.json | --caso leiva2025
 ├── config_ejemplo.json

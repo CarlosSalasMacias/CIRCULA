@@ -9,7 +9,10 @@ Contenido:
   circula/               copia del paquete que produjo el análisis
   reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9;
                          --estricto: identidad, 1e-12)
-  requirements.txt, LEEME.md, borrador_circula.docx, material_suplementario.docx y registro_interno/
+  requirements.txt, LEEME.md, borrador_circula.docx y material_suplementario.docx
+
+El paquete es publicable tal cual: no contiene el registro interno de verificación de fuentes ni las
+indicaciones para los autores, que se exportan aparte con `build_internal_registry` (registro_interno.docx).
 """
 from __future__ import annotations
 
@@ -288,27 +291,13 @@ los intervalos de Monte Carlo (y en Spearman). Imprime la diferencia máxima en 
 «Frente de Pareto: diferencia máxima 0.00 %») y devuelve código de salida 0 solo si se cumple. Limitación: una
 variable o un objetivo situado justo en el borde de una celda de la rejilla puede redondearse de forma distinta en otra
 plataforma; es improbable, y el modo estricto lo detecta.
-
-## Registro interno (no publicable)
-
-La carpeta `registro_interno/` no forma parte del manuscrito ni del material suplementario:
-
-- `pendientes_autor.md`: indicaciones de redacción (Introducción, Discusión, Conclusiones), datos de la portada y
-  referencias por completar.
-- `verificacion_fuentes.csv`: cada parámetro con su fuente corta (la de las tablas), su base de datos y la fuente
-  completa del catálogo, para verificarla con el documento primario.
-- `cambios_version.md`: versión del modelo y valores de esta configuración que difieren de los del catálogo.
-
-Los valores marcados `verified = false` en `tables/parameters.csv` y `tables/unverified_items.csv` se verifican con
-el documento primario antes de enviar el manuscrito.
 """
 
 
 def changes_md(R):
-    """cambios_version.md: versión del modelo y valores de la configuración distintos de los del catálogo."""
+    """Versión y cambios de la configuración (markdown) para el registro interno: versión del modelo y valores de la configuración distintos de los del catálogo."""
     from . import pipeline
     L = [f"# Versión y cambios de la configuración (CIRCULA v{R['version']})", "",
-         "Registro interno: no forma parte del manuscrito ni del material suplementario.", "",
          f"- Semilla de NSGA-II: {R['cfg']['optimization']['seed']}; Monte Carlo: {R['mc']['seed']}.",
          f"- Caso de validación: {R['cfg'].get('case_id') or 'ninguno'}.", "",
          "## Valores de esta configuración distintos del catálogo", ""]
@@ -349,6 +338,19 @@ def _versions():
     return "\n".join(out) + "\n"
 
 
+def _parameter_rows(R):
+    """Filas de tables/parameters.csv: fuente corta y base de los datos, como en la Tabla S1 (sin estado de
+    verificación, que es del registro interno)."""
+    rows = []
+    for k, pr in catalog.PARAMS.items():
+        v = R["p"][k]
+        src, st = catalog.param_origin(k, v if not isinstance(v, bool) else None, R["cfg"].get("location"),
+                                       R["cfg"]["feedstock"]["id"])
+        rows.append([k, v, pr["unit"], pr["label_en"], report._source_cell(catalog.source_en(src)), report._smark(st),
+                     pr["uncertain"], R["mc"]["pm"].get(k, "")])
+    return rows
+
+
 def tables_csv(R):
     """{nombre de archivo: bytes CSV}."""
     out = {}
@@ -371,11 +373,9 @@ def tables_csv(R):
     cf = R["comp"]["cost_FU"]
     out["cost_breakdown.csv"] = _csv([[catalog.COST_LABELS[k], v] for k, v in cf.items()],
                                      ["item", f"USD per {plotting.fu_label(R['fu'])}"])
-    out["parameters.csv"] = _csv(
-        [[k, R["p"][k], pr["unit"], pr["label_en"], pr["source"], pr["verified"], pr["status"], pr["uncertain"],
-          R["mc"]["pm"].get(k, "")] for k, pr in catalog.PARAMS.items()],
-        ["parameter", "value_used", "unit", "label", "source", "verified", "status", "uncertain", "pm_used"])
-    out["unverified_items.csv"] = _csv(R["unverified"], ["kind", "key", "label", "source"])
+    out["parameters.csv"] = _csv(_parameter_rows(R),
+                                 ["parameter", "value_used", "unit", "label", "source", "data_basis", "uncertain",
+                                  "pm_used"])
     val = R.get("validation")
     if val:      # comparación con el estudio publicado del caso de validación (cifras completas, sin redondeo)
         out["validation_vs_published.csv"] = _csv(
@@ -412,11 +412,59 @@ def build_zip(R):
         z.writestr("LEEME.md", LEEME.format(version=R["version"], seed=R["cfg"]["optimization"]["seed"]))
         z.writestr("borrador_circula.docx", report.build_docx(R))
         z.writestr("material_suplementario.docx", report.build_supplementary_docx(R))
-        z.writestr("registro_interno/pendientes_autor.md", report.author_pending(R))
-        z.writestr("registro_interno/verificacion_fuentes.csv", _csv(
-            report.source_registry_rows(R),
-            ["table", "parameter", "value", "unit", "source_short", "data_basis_or_status", "source_full"]))
-        z.writestr("registro_interno/cambios_version.md", changes_md(R))
+    return buf.getvalue()
+
+
+def _md_to_docx(doc, md, level0=1):
+    """Escribe en el documento un markdown simple (#, ##, ###, viñetas «- » y párrafos)."""
+    from . import report as _r
+    for line in md.splitlines():
+        t = line.rstrip()
+        if not t.strip():
+            continue
+        h = len(t) - len(t.lstrip("#"))
+        if h and t[h:h + 1] == " ":
+            doc.add_heading(t[h + 1:], level=min(level0 + h - 1, 4))
+        elif t.startswith("- "):
+            _r._runs(doc.add_paragraph(style="List Bullet"), t[2:], markup=False)
+        else:
+            _r._runs(doc.add_paragraph(), t, markup=False)
+
+
+def build_internal_registry(R):
+    """registro_interno.docx: documento de trabajo de los autores, aparte del paquete publicable.
+
+    Reúne las indicaciones de redacción y los datos por completar (pendientes de los autores), la versión y los cambios de la
+    configuración, los valores que el análisis usa sin verificar y la verificación de fuentes de cada parámetro (fuente
+    corta de las tablas, base de los datos y fuente completa del catálogo)."""
+    from docx.enum.section import WD_ORIENT
+    from docx.shared import Cm
+    doc = report._new_document()
+    sec = doc.sections[0]
+    sec.orientation, sec.page_width, sec.page_height = WD_ORIENT.LANDSCAPE, Cm(29.7), Cm(21.0)
+    doc.add_heading(f"Registro interno (CIRCULA v{R['version']})", level=0)
+    report._runs(doc.add_paragraph(), "Documento de trabajo de los autores: no forma parte del manuscrito, del "
+                 "material suplementario ni del paquete de reproducibilidad, y no se publica.", italic=True,
+                 markup=False)
+    pend = report.author_pending(R).split("\n", 1)[1]
+    doc.add_heading("Pendientes de los autores", level=1)
+    _md_to_docx(doc, pend, level0=2)
+    doc.add_heading("Versión y cambios de la configuración", level=1)
+    _md_to_docx(doc, changes_md(R).split("\n", 1)[1], level0=2)
+    doc.add_heading("Valores sin verificar que usa el análisis", level=1)
+    if R.get("unverified"):
+        report._add_table(doc, f"Tabla R1. Valores sin verificar ({len(R['unverified'])})",
+                          ["Tipo", "Clave", "Etiqueta", "Fuente y estado"], [list(r) for r in R["unverified"]],
+                          widths_cm=[2.2, 3.4, 6.0, 13.1], font_pt=7.5)
+    else:
+        doc.add_paragraph("Ninguno.")
+    doc.add_heading("Verificación de fuentes", level=1)
+    report._add_table(doc, "Tabla R2. Fuente corta de cada fila de las tablas, base de los datos y fuente completa del "
+                           "catálogo, para verificarla con el documento primario",
+                      ["Tabla", "Parámetro", "Valor", "Unidad", "Fuente corta", "Base o estado", "Fuente completa"],
+                      report.source_registry_rows(R), widths_cm=[2.6, 3.6, 1.6, 1.6, 3.6, 2.6, 9.1], font_pt=7)
+    buf = io.BytesIO()
+    doc.save(buf)
     return buf.getvalue()
 
 

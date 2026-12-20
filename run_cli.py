@@ -3,7 +3,8 @@
 Caso de validación publicado:  python run_cli.py --caso leiva2025   (ids en circula/cases.py)
 Verificaciones del entrenamiento: python run_cli.py --verificar   (escribe docs/VALIDACION.md)
 
-Guarda en la carpeta de salida: resumen.json, figuras PNG, borrador .docx y el paquete .zip de reproducibilidad.
+Guarda en la carpeta de salida: resumen.json, figuras PNG, borrador y material suplementario (.docx), el paquete .zip
+de reproducibilidad (publicable) y, aparte, registro_interno.docx (documento de trabajo de los autores, no publicable).
 """
 import argparse
 import json
@@ -42,7 +43,9 @@ def main():
     for name, data in S.figures().items():
         (out / "figures" / f"{name}.png").write_bytes(data)
     (out / "borrador_circula.docx").write_bytes(S.report_docx())
+    (out / "material_suplementario.docx").write_bytes(S.supplementary_docx())
     (out / "circula_paquete.zip").write_bytes(S.zip_package())
+    (out / "registro_interno.docx").write_bytes(S.internal_registry_docx())
     print("\nResultados principales:")
     for k in resumen["kpis"]:
         ci = f"  (IC 95 %: {k['ci95'][0]:.4g} a {k['ci95'][1]:.4g})" if k.get("ci95") else ""

@@ -1338,6 +1338,12 @@ class Session:
         from . import export
         return export.build_zip(self.R)
 
+    def internal_registry_docx(self):
+        """Registro interno de los autores (no publicable), aparte del paquete .zip."""
+        self._need()
+        from . import export
+        return export.build_internal_registry(self.R)
+
     def results(self):
         """Resultados numéricos serializables (results.json): lo que reproduce_analysis.py verifica."""
         self._need()

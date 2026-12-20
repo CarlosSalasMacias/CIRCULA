@@ -100,7 +100,7 @@ def test_docx(sess):
     # palabras clave e indicaciones generadas con el residuo de la corrida
     kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
     assert "completar" not in kw and "carbonización hidrotermal" in kw
-    # sin indicaciones para los autores en el manuscrito (van a registro_interno/pendientes_autor.md)
+    # sin indicaciones para los autores en el manuscrito (van al registro interno, que se exporta aparte)
     assert "[Escriba" not in texto and "Esquema CARS" not in texto and "Indicaciones:" not in texto
     assert "BORRADOR GENERADO" not in texto
     # todo el texto en negro, cuerpo justificado, sin la sección 2.12 de reproducibilidad
@@ -165,6 +165,14 @@ def test_zip_y_reproduccion(sess, tmp_path):
               "figures/Figure_5_Tornado_600dpi.png",
               "tables/table3_pareto.csv", "tables/pareto_front_full.csv"):
         assert n in nombres, n
+    # el paquete es publicable: sin registro interno ni estado de verificación de las fuentes
+    assert not any(n.startswith("registro_interno") or "unverified" in n for n in nombres)
+    cab = z.read("tables/parameters.csv").decode().splitlines()[0].split(",")
+    assert "data_basis" in cab and "verified" not in cab and "status" not in cab
+    assert "Registro interno" not in z.read("LEEME.md").decode()
+    for n in nombres:
+        if n.endswith((".csv", ".md", ".json")):
+            assert "PENDIENTE" not in z.read(n).decode("utf-8", "ignore"), n
     z.extractall(tmp_path)
     r = subprocess.run([sys.executable, "reproduce_analysis.py"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -242,6 +250,17 @@ def test_pulido_no_deja_dominadas():
     assert r["polish_evaluations"] > 0
     F = r["F"]
     assert not (np.all(F[:, None, :] <= F[None, :, :], axis=2) & np.any(F[:, None, :] < F[None, :, :], axis=2)).any()
+
+
+def test_registro_interno_aparte(sess):
+    """El registro interno se exporta como documento propio, fuera del paquete publicable."""
+    from docx import Document
+    d = Document(io.BytesIO(sess.internal_registry_docx()))
+    texto = "\n".join(p.text for p in d.paragraphs)
+    for h in ("Pendientes de los autores", "Versión y cambios de la configuración",
+              "Valores sin verificar que usa el análisis", "Verificación de fuentes", "no se publica"):
+        assert h in texto, h
+    assert any(t.rows[0].cells[0].text == "Tabla" for t in d.tables)
 
 
 def test_reproduccion_tres_niveles_con_divergencia(sess, tmp_path):
