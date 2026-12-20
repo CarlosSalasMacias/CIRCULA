@@ -11,7 +11,7 @@ import json
 
 import numpy as np
 
-from . import __version__, cases, catalog, model, optimizer, plotting, uncertainty
+from . import __version__, cases, catalog, diagnostics, model, optimizer, plotting, uncertainty
 
 OUT_KEYS = (["LCC"] + catalog.CATEGORIES +
             ["Y_daf", "EY", "ED", "HHV_liq_MJ_kg", "logR0", "P_bar", "W_el_kWh_h", "Q_steam_MJ_h", "Q_ext_MJ_h",
@@ -1228,6 +1228,8 @@ class Session:
                 if k_ in catalog.PARAMS and catalog.PARAMS[k_]["status"] == "indicative" and abs(s_[k_]) >= 0.3:
                     sens_unv.append({"parameter": k_, "output": out_, "rho": float(s_[k_])})
         R["sens_unverified"] = sens_unv
+        prog(0.93, "Diagnósticos del compromiso…")
+        R["diag"] = diagnostics.compute(cfg, p, R, samples, obj2)
         if sens_unv:
             warnings.append("Resultados sensibles a parámetros con verified = false (|ρ| ≥ 0.3 entre los 3 "
                             "primeros): " + "; ".join(f"{d['parameter']} → {d['output']} (ρ = {d['rho']:.2f})"
@@ -1367,4 +1369,5 @@ class Session:
                             "stats": R["mc"]["stats"], "paired": R["mc"]["paired"]},
             "spearman": {"parameters": list(sens.index), "outputs": list(sens.columns),
                          "rho": sens.values},
+            "diagnostics": R.get("diag"),
         })

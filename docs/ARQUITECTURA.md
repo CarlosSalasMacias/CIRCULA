@@ -21,8 +21,12 @@ CIRCULA/
 │   ├── optimizer.py        NSGA-II (Deb et al., 2002) vectorizado y TOPSIS
 │   ├── uncertainty.py      Monte Carlo (triangulares) y correlación de rangos de Spearman
 │   ├── plotting.py         Figuras 1–5 (inglés, viridis, 85/175 mm, PNG + SVG)
-│   ├── report.py           borrador .docx (APA 7)
-│   ├── export.py           paquete .zip (figuras, tablas CSV, results.json, config.json, reproduce_analysis.py)
+│   ├── diagnostics.py      diagnósticos del compromiso (umbral térmico, régimen del Monte Carlo, probabilidades
+│   │                       por humedad con Clopper-Pearson, factor de equilibrio del segundo plano, límites activos)
+│   ├── report.py           borrador .docx y material suplementario (APA 7; tablas, figuras y notas numeradas por
+│   │                       orden de primera cita con marcas ⟦T:·⟧, ⟦F:·⟧, ⟦S:·⟧, ⟦N:·⟧)
+│   ├── export.py           paquete .zip (figuras, tablas CSV, results.json, config.json, reproduce_analysis.py y
+│   │                       registro_interno/: pendientes del autor, verificación de fuentes, cambios)
 │   └── pipeline.py         Session: API única para el worker, la CLI y el script de reproducción
 ├── run_cli.py              ejecución local: python run_cli.py config_ejemplo.json | --caso leiva2025
 ├── config_ejemplo.json
@@ -171,8 +175,8 @@ Flujo:
    [1/tolerancia, tolerancia] y `null` si el caso está modificado (la comparación se informa sin veredicto). El
    servidor también marca `modified` si el modelo de `cfg` difiere del del caso aunque la app no envíe la marca
    (la semilla, el tamaño de búsqueda, Monte Carlo y los metadatos no cuentan).
-3. `report.py` añade la Tabla S3 «Validación del modelo frente a <short>» al material suplementario, la sección 2.12
-   (procedencia), pone la procedencia en la columna *Source* de las Tablas 1 y 2, y agrega la cita a Referencias.
+3. `report.py` añade la tabla «Comparison with published results» y su texto («Comparación del modelo con <short>») al
+   material suplementario, la sección de procedencia al final de Métodos, pone la procedencia en la columna *Source* de las Tablas 1 y 2, y agrega la cita a Referencias.
 4. `export.py` guarda `case_id`, `case_modified` y `validation` en `results.json`, `case_id` y `case_modified` en
    `config.json`, y `tables/table5_validation.csv` y `tables/validation_vs_published.csv`.
 

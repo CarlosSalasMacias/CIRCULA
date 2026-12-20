@@ -57,9 +57,19 @@ def test_docx(sess):
     d = Document(io.BytesIO(sess.report_docx()))
     texto = "\n".join(p.text for p in d.paragraphs)
     for k in ("Table 1.", "Table 2.", "Table 3.", "Table 4.", "Table 5.", "Table 6.", "Figure 1.", "Figure 2.",
-              "Figure 3.", "Figure 4.", "Figure 5.", "Figure 6.", "2.12 Ruta alternativa", "3.8 HTC + gasificación", "3.9 Crédito por el vapor", "Table 7."):
+              "Figure 3.", "Figure 4.", "Figure 5.", "Figure 6.", "2.12 Ruta alternativa", "3.7 HTC + gasificación",
+              "4.1 Limitaciones del estudio"):
         assert k in texto
-    assert len(d.tables) == 7 and len(d.inline_shapes) == 6
+    # los escenarios secundarios (escala, crédito de vapor, TOPSIS) van al material suplementario
+    assert "Table 7." not in texto and "3.8 " not in texto and "3.9 " not in texto
+    assert len(d.tables) == 6 and len(d.inline_shapes) == 6
+    # tablas y figuras numeradas por orden de primera cita en el texto
+    cuerpo = texto[texto.index("2. Materiales y Métodos"):texto.index("Material suplementario")]
+    for pal, cap in (("Tabla", "Table"), ("Figura", "Figure")):
+        citas = [int(m) for m in re.findall(rf"{pal} (\d+)", cuerpo)]
+        primeras = list(dict.fromkeys(citas))
+        assert primeras == sorted(primeras) == list(range(1, len(primeras) + 1)), (pal, primeras)
+        assert all(f"{cap} {k}." in texto for k in primeras)
     # los análogos citados en los supuestos del caso de estudio figuran en Referencias
     for cita, ref in (("Lucian y Fiori, 2017", "Lucian, M., & Fiori, L. (2017)"),
                       ("González-Arias et al., 2021", "González-Arias, J., Baena-Moreno"),
@@ -69,16 +79,20 @@ def test_docx(sess):
     from circula import report
     assert d.paragraphs[0].text == report.proposed_title(sess.R) == sess.R["text"]["title"]
     autores = d.paragraphs[1].text
-    assert autores.startswith("Autor 1") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4,2*" in autores
+    assert autores.startswith("[DATO PENDIENTE: autor 1]") and "Karime Montes-Escobar2,3, Carlos Salas-Macías4,2*" in autores
     # el título propuesto va en inglés; la UBO es la segunda afiliación de Carlos Salas-Macías (comparte el n.º 2)
-    assert d.paragraphs[0].text.startswith("Valorization of ") and "hydrothermal carbonization" in d.paragraphs[0].text
+    # sin crédito por el vapor exportado el sistema se describe como tratamiento, no como valorización
+    cabeza = "Valorization of " if sess.R["p"]["steam_credit"] else "Treatment of "
+    assert d.paragraphs[0].text.startswith(cabeza) and "hydrothermal carbonization" in d.paragraphs[0].text
     _, affs = report.title_page_data()
     assert len(affs) == 4 and affs[1].startswith("Centro de Investigación y Desarrollo en Ciencias de la Ingeniería-CIDCI")
     assert "Universidad Bernardo O’Higgins" in texto and "carlos.salas@utm.edu.ec" in texto
     assert "* Autor de correspondencia" in texto and "Carlos Alfredo Salas-Macías" in texto
     assert "[Autores]" not in texto and "[Afiliación]" not in texto
-    # caso de estudio: supuestos declarados en 2.1 y escenarios de escala en 3.7
-    assert "planta hipotética de referencia" in texto and "3.7 Sensibilidad a la escala" in texto
+    # caso de estudio: supuestos declarados en 2.1 y escenarios de escala en el material suplementario
+    sup_txt = "\n".join(p.text for p in Document(io.BytesIO(sess.supplementary_docx())).paragraphs)
+    assert "planta hipotética de referencia" in texto and "Escala y régimen de operación" in sup_txt
+    assert "radio de acopio y el personal se mantienen fijos" in sup_txt
     esc = {r["label"]: r for r in sess.R["scale"]}
     assert esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"] > esc["Doble del caudal"]["LCC"]
     assert esc["Estacional (4 000 h/año)"]["LCC"] > esc["Caso base"]["LCC"]
@@ -86,7 +100,9 @@ def test_docx(sess):
     # palabras clave e indicaciones generadas con el residuo de la corrida
     kw = next(p.text for p in d.paragraphs if p.text.startswith("Palabras clave:"))
     assert "completar" not in kw and "carbonización hidrotermal" in kw
-    assert "[Escriba 2 oraciones sobre" in texto
+    # sin indicaciones para los autores en el manuscrito (van a registro_interno/pendientes_autor.md)
+    assert "[Escriba" not in texto and "Esquema CARS" not in texto and "Indicaciones:" not in texto
+    assert "BORRADOR GENERADO" not in texto
     # todo el texto en negro, cuerpo justificado, sin la sección 2.12 de reproducibilidad
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import RGBColor
@@ -97,17 +113,22 @@ def test_docx(sess):
     # tablas 1-3 en páginas horizontales; columna de estado de la fuente sin marcas ✓/✗
     from docx.enum.section import WD_ORIENT
     assert sum(sc.orientation == WD_ORIENT.LANDSCAPE for sc in d.sections) == 1      # Tabla 3 (la Tabla 1, con citas cortas, cabe en vertical)
-    assert d.tables[1].rows[0].cells[4].text == "Source status" and len(d.tables[1].rows) <= 25   # Tabla 2 corta
+    cab = [c.text for c in d.tables[1].rows[0].cells]
+    assert cab[3] == "Source" and "Source status" not in cab and len(d.tables[1].rows) <= 25   # Tabla 2 corta
     assert "Table 2. Most influential parameters" in texto and "Material suplementario" in texto
     sup = Document(io.BytesIO(sess.supplementary_docx()))
     st = "\n".join(p.text for p in sup.paragraphs)
-    assert "Table S1." in st and len(sup.tables) == 2 and len(sup.tables[0].rows) > 80
+    assert "Table S1." in st and len(sup.tables) >= 2 and len(sup.tables[0].rows) > 80
+    assert sup.tables[0].rows[0].cells[4].text == "Data basis"
     assert not any("✗" in c.text or "User input" in c.text for t in d.tables for r in t.rows for c in r.cells)
-    # los pendientes se resaltan en amarillo
+    # solo los [DATO PENDIENTE: …] se resaltan en amarillo, y solo en portada, disponibilidad y declaraciones
     from docx.enum.text import WD_COLOR_INDEX
-    marcados = [r.text for t in d.tables for row in t.rows for c in row.cells for par in c.paragraphs for r in par.runs
-                if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
-    assert "Indicative (assumption)" in marcados
+    en_tablas = [r.text for t in d.tables for row in t.rows for c in row.cells for par in c.paragraphs for r in par.runs
+                 if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
+    marcados = [r.text for p in d.paragraphs for r in p.runs if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
+    assert not en_tablas and marcados and all(m.startswith("[DATO PENDIENTE: ") for m in marcados)
+    i_res, i_disp = texto.index("Resumen"), texto.index("Disponibilidad de datos y código")
+    assert "DATO PENDIENTE" not in texto[i_res:i_disp]
 
 
 def test_etiquetas_de_fuente_del_manuscrito(sess):
@@ -123,6 +144,7 @@ def test_etiquetas_de_fuente_del_manuscrito(sess):
     for name, b in (("main", sess.report_docx()), ("sup", sess.supplementary_docx())):
         d = Document(io.BytesIO(b))
         txt = "\n".join(p.text for p in d.paragraphs) + "\n".join(c.text for t in d.tables for r in t.rows for c in r.cells)
+        txt = re.sub(r"\[DATO PENDIENTE: [^\]]*\]", "", txt)      # campos que completan los autores
         for mark in ("PENDIENTE", "pendiente de verificar", "Pending verification", "Avisos de la corrida",
                      report.USER):
             assert mark not in txt, (name, mark)
@@ -379,17 +401,17 @@ def test_precios_ecuador():
     # pendientes del pipeline: ninguna propiedad de la red de Ecuador continental
     pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": "EC"})) if t == "red"}
     assert pend == set()
-    # Tabla S1: estado de cada propiedad de la red
+    # Tabla S1: base de los datos de cada propiedad de la red
     from circula import report
     ses = pipeline.Session()
     ses.run({**CFG, "location": "EC"})
     rows = [r for r in report.make_tables(ses.R)["table2_inventory_cost"]["rows"] if r[0].startswith("Grid (")]
     status = {r[0].split(": ", 1)[1]: r[4] for r in rows}
     assert len(rows) == 7
-    assert sum(v == "Calculated from published data" for v in status.values()) == 6
-    assert sum(v == "Verified, primary source" for v in status.values()) == 1
+    assert sum(v == "Derived from published data" for v in status.values()) == 6
+    assert sum(v == "Primary published data" for v in status.values()) == 1
     assert sum(v == report.PENDING for v in status.values()) == 0
-    assert "Calculated from published data" in report.TABLE2_NOTE
+    assert "Derived from published data" in report.BASIS_NOTE
     # Galápagos (motores diésel): AP, EP y smog con el NOx directo de los motores ecuatorianos (Ramirez et al., 2019)
     # caracterizado con los factores TRACI del propio catálogo; ODP con la razón de ciclo de vida de esos motores
     tc = catalog.TRACI
@@ -488,7 +510,8 @@ def test_escenario_regional_cascarilla_manabi():
     h = esc["Caso base"]["operating_h_y"]
     assert reg["t_y"] == pytest.approx(1150.0) and reg["feed_wet_kg_h"] == pytest.approx(1150.0 * 1000 / h)
     assert reg["LCC"] > esc["Mitad del caudal"]["LCC"] > esc["Caso base"]["LCC"]
-    texto = "\n".join(p.text for p in Document(io.BytesIO(s.report_docx())).paragraphs)
+    # los escenarios de escala van en el material suplementario
+    texto = "\n".join(p.text for p in Document(io.BytesIO(s.supplementary_docx())).paragraphs)
     assert "«oferta de Manabí» (1 150 t/año, 132 kg/h de sólidos secos)" in texto and "Tsigkou et al., 2025" in texto
     assert "Tsigkou, K., Demissie" in texto and "Encuesta de Superficie y Producción" in texto
     # sin ubicación, o con otro residuo, no hay escenario regional
@@ -689,7 +712,8 @@ def test_formato_borrador_citas_leyendas_y_parrafos(sess):
             on = True
         if p.text.startswith("4. Discusión"):
             break
-        if on and not p.style.name.startswith("Heading") and not p.text.startswith(("Table", "Figure", "[")):
+        nota = bool(p.runs) and p.runs[0].font.size is not None and p.runs[0].font.size.pt < 10   # nota de tabla
+        if on and not nota and not p.style.name.startswith("Heading") and not p.text.startswith(("Table", "Figure", "[")):
             w = len(p.text.split())
             assert w <= 140 or max(len(x.split()) for x in report._sentences(p.text)) > 70, (w, p.text[:60])
 

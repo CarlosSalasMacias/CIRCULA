@@ -572,10 +572,12 @@ def test_referencias_suplementario_sin_pendientes(sesion_cacao):
     d = Document(io.BytesIO(report.build_supplementary_docx(sesion_cacao.R)))
     txt = "\n".join(p.text for p in d.paragraphs)
     refs = txt[txt.index("Referencias del material suplementario"):]
-    assert "por completar" not in refs
+    assert "por completar" not in refs and "DATO PENDIENTE" not in refs
     assert "U.S. Environmental Protection Agency. (2022)" in refs and "Environmental Protection Agency (2022)" not in refs.replace(
         "U.S. Environmental Protection Agency. (2022)", "")
-    for autor in ("Castillo, J. G., & Zhangallimbay", "Ramirez, A. D., Rivela, B., Boero, A. J.", "Henderson, A. D."):
+    # Ramirez et al. (2015) y Henderson et al. (2021) no son la base de ningún valor tabulado: van al registro interno
+    # (Henderson se cita en Métodos 2.7, en el borrador)
+    for autor in ("Castillo, J. G., & Zhangallimbay",):
         assert autor in refs
     # la tasa de descuento tiene la misma fuente principal en la Tabla 2 y en la Tabla S1
     T = sesion_cacao.R.get("tables") or report.make_tables(sesion_cacao.R)
@@ -599,9 +601,9 @@ def test_tablas_en_ingles_sin_restos_en_espanol(sesion_cacao):
     assert "Cifras extraídas" not in s1["Energy densification coefficient (d1)"][3]
 
 
-def test_seccion_3_8_no_llama_conservadora_a_la_ruta_directa(sesion_cacao):
+def test_seccion_3_7_no_llama_conservadora_a_la_ruta_directa(sesion_cacao):
     from circula import report
-    txt = _seccion(report._results(sesion_cacao.R), "3.8")
+    txt = _seccion(report._results(sesion_cacao.R), "3.7")
     assert "supuesto conservador" not in txt and "desfavorable para la ruta directa (favorable al HTC)" not in txt
     # con la prensa, el texto dice quién gana con y sin pérdida y acota el costo de la prensa
     pr = sesion_cacao.R["routes"]["press"]
@@ -629,6 +631,7 @@ def test_resumen_da_ambas_fuentes_de_calor(monkeypatch):
                     "heat_alt": {"source": "natural_gas", "base_source": "electricity",
                                  "htc": {"LCC": 393.8, "GWP": 66.8}, "direct": {"LCC": 338.7, "GWP": 526.4}}}}
     monkeypatch.setattr(rp, "_fu", lambda R: "t")
+    monkeypatch.setattr(rp, "_fu_es", lambda R: "t")
     t = rp._abstract_routes(R)
     assert "con calor externo de electricidad" in t and "Con gas natural, la comparación cambia de signo en el LCC" in t
 
@@ -681,7 +684,7 @@ def test_textos_revision_3(sesion_cacao):
     R = sesion_cacao.R
     assert "exacto por construcción" in _seccion(report._results(R), "3.1")
     assert "Castillo y Zhangallimbay (2021)" in _seccion(report._methods(R), "2.8")
-    assert "se muestrean de forma independiente" in _seccion(report._methods(R), "2.10")
+    assert "se muestrean de forma independiente" in " ".join(report._limitations(R)[1])
     ab = report._abstract_routes(R)
     assert "rendimiento medido" not in ab
 
@@ -712,7 +715,7 @@ def test_limitacion_efluentes_osmosis_inversa(sesion_cacao):
     lo = catalog.EFF_RO_REF["USD"][0] * (cod / catalog.EFF_RO_REF["COD_kg_h"]) ** R["p"]["capex_exp"]
     assert lo > ce                                   # con ósmosis inversa el CAPEX de efluentes sube
     assert "ósmosis inversa" in t and "Alkunaydiri et al., 2026" in t and "ruta directa" in t
-    assert t in _seccion(report._guide(R)[1], "4.4")     # figura en las limitaciones de 4.4
+    assert "ósmosis inversa" in " ".join(report._limitations(R)[1])     # figura en las limitaciones (4.1)
 
 
 def test_tabla_s1_segundo_plano_en_ingles(sesion_cacao):

@@ -9,7 +9,7 @@ Contenido:
   circula/               copia del paquete que produjo el análisis
   reproduce_analysis.py  script independiente: reejecuta con config.json y compara con results.json (1e-9;
                          --estricto: identidad, 1e-12)
-  requirements.txt, LEEME.md, borrador_circula.docx, material_suplementario.docx
+  requirements.txt, LEEME.md, borrador_circula.docx, material_suplementario.docx y registro_interno/
 """
 from __future__ import annotations
 
@@ -289,11 +289,42 @@ los intervalos de Monte Carlo (y en Spearman). Imprime la diferencia máxima en 
 variable o un objetivo situado justo en el borde de una celda de la rejilla puede redondearse de forma distinta en otra
 plataforma; es improbable, y el modo estricto lo detecta.
 
-## Aviso sobre los datos
+## Registro interno (no publicable)
 
-Los valores marcados `verified = false` en `tables/parameters.csv` y `tables/unverified_items.csv` son indicativos
-y deben sustituirse por datos verificados antes de publicar.
+La carpeta `registro_interno/` no forma parte del manuscrito ni del material suplementario:
+
+- `pendientes_autor.md`: indicaciones de redacción (Introducción, Discusión, Conclusiones), datos de la portada y
+  referencias por completar.
+- `verificacion_fuentes.csv`: cada parámetro con su fuente corta (la de las tablas), su base de datos y la fuente
+  completa del catálogo, para verificarla con el documento primario.
+- `cambios_version.md`: versión del modelo y valores de esta configuración que difieren de los del catálogo.
+
+Los valores marcados `verified = false` en `tables/parameters.csv` y `tables/unverified_items.csv` se verifican con
+el documento primario antes de enviar el manuscrito.
 """
+
+
+def changes_md(R):
+    """cambios_version.md: versión del modelo y valores de la configuración distintos de los del catálogo."""
+    from . import pipeline
+    L = [f"# Versión y cambios de la configuración (CIRCULA v{R['version']})", "",
+         "Registro interno: no forma parte del manuscrito ni del material suplementario.", "",
+         f"- Semilla de NSGA-II: {R['cfg']['optimization']['seed']}; Monte Carlo: {R['mc']['seed']}.",
+         f"- Caso de validación: {R['cfg'].get('case_id') or 'ninguno'}.", "",
+         "## Valores de esta configuración distintos del catálogo", ""]
+    diff = []
+    for k, pr in catalog.PARAMS.items():
+        try:
+            v = pipeline.effective_value(R["cfg"], k)
+        except Exception:  # noqa: BLE001
+            v = R["p"].get(k)
+        d = pr["value"]
+        if isinstance(v, (int, float)) and isinstance(d, (int, float)) and not isinstance(v, bool):
+            if abs(float(v) - float(d)) > 1e-9 * max(1.0, abs(float(d))):
+                diff.append(f"- {k}: {v} (catálogo: {d})")
+        elif v != d and v is not None:
+            diff.append(f"- {k}: {v} (catálogo: {d})")
+    return "\n".join(L + (diff or ["- Ninguno."])) + "\n"
 
 
 def _csv(rows, header):
@@ -381,6 +412,11 @@ def build_zip(R):
         z.writestr("LEEME.md", LEEME.format(version=R["version"], seed=R["cfg"]["optimization"]["seed"]))
         z.writestr("borrador_circula.docx", report.build_docx(R))
         z.writestr("material_suplementario.docx", report.build_supplementary_docx(R))
+        z.writestr("registro_interno/pendientes_autor.md", report.author_pending(R))
+        z.writestr("registro_interno/verificacion_fuentes.csv", _csv(
+            report.source_registry_rows(R),
+            ["table", "parameter", "value", "unit", "source_short", "data_basis_or_status", "source_full"]))
+        z.writestr("registro_interno/cambios_version.md", changes_md(R))
     return buf.getvalue()
 
 

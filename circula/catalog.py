@@ -363,7 +363,7 @@ PARAMS = {
                           "DQO separada (cálculo propio; solo concentra la DQO, el retenido sigue necesitando gestión). "
                           "La ultrafiltración sola elimina 25-30 % (Urbanowska et al., 2020). Depuración biológica municipal: "
                           "0.53 kWh/kg (Mielcarek et al., 2025, 8 años de una planta polaca) y 1.81 kWh/kg de media en "
-                          "1 215 plantas chinas con 249 mg/L de DQO (Li et al., 2021, Tabla 2); lixiviado con 17 g/L: "
+                          "1 215 plantas chinas con 249 mg/L de DQO (Li et al., 2023, Tabla 2); lixiviado con 17 g/L: "
                           "0.06-0.7 kWh/kg con biorreactor de membrana y ósmosis inversa (Alkunaydiri et al., 2026, "
                           "Tablas 4-5; cálculo propio). La oxidación electroquímica con ánodo de diamante dopado con boro "
                           "consume decenas de kWh/kg (según la página de un fabricante; no contrastado con la fuente "
