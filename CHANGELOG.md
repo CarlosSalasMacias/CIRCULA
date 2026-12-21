@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Material suplementario: calor externo en la sensibilidad de TOPSIS.** La tabla añade la columna «External heat (MJ/FU)», calculada con el mismo balance que los diagnósticos, y una nota con el umbral de autosuficiencia térmica en ε: por debajo, el diseño necesita calor externo.
 - **Informe: ρ de Spearman sin ceros falsos.** En las Tablas 2 y S1, los ρ con |ρ| < 0.1 se muestran con dos cifras significativas (−0.0017, 0.015) y el resto con dos decimales; «0» solo si el valor es exactamente cero.
 - **Informe: fuente propia de cada factor de la red.** Los factores de la red ya no se atribuyen en bloque a USLCI. En Ecuador continental, el GWP cita a Ministerio de Ambiente y Energía et al. (2026); AP, EP, smog y PM, a Ramirez et al. (2019, 2020), y ODP y ecotoxicidad, a USLCI (National Renewable Energy Laboratory, 2026), ponderados con la producción de 2025 por tecnología. Galápagos, Chile, Colombia, Perú y México citan su GWP oficial. El apartado 2.7 da el factor de la red y su fuente, y la referencia del S.N.I. vuelve a la lista del borrador.
 - **Informe: fuentes completas en las tablas.** La columna «Source» conserva todas las referencias en que se apoya cada valor, sin límite por celda (vuelven, por ejemplo, Mendecka et al., 2020, en las fracciones de fenol y furfural y Mielcarek et al., 2025, en la electricidad de tratamiento). Solo se quitan las frases de contraste; las bases de datos sin cita autor-año (USLCI, AP-42) se citan junto a las demás referencias, y los supuestos del caso citan los estudios en que se apoyan.

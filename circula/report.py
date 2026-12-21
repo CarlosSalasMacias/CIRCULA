@@ -946,6 +946,33 @@ def grid_source_cell(R):
     return "; ".join(out) or "This study"
 
 
+def external_heat_FU(X, p):
+    """Calor externo (MJ por unidad funcional) de cada diseño X, con el mismo balance que usa diagnostics.py."""
+    from . import diagnostics
+    Rv = diagnostics._ev(np.asarray(X, float), p)
+    return [float(q) / float(f) for q, f in zip(Rv["Q_ext_MJ_h"], Rv["fu_per_h"])]
+
+
+def _ext_heat_txt(q):
+    from . import diagnostics
+    return "0" if q <= diagnostics.Q_TOL else n(q)
+
+
+def _topsis_heat_note(R, qext):
+    """Nota de la tabla de sensibilidad de TOPSIS: calor externo y umbral de autosuficiencia térmica en ε."""
+    fu = _fu(R)
+    thr = [v for v in ((R.get("diagnostics") or {}).get("thermal_threshold") or {}).get("variables", [])
+           if v["variable"] == "heat_recovery"]
+    t = (f"External heat: heat that the plant's own steam does not cover, supplied by the external source (MJ/{fu}); "
+         "0 means a thermally self-sufficient design.")
+    if thr:
+        t += (f" At the base-case compromise, the design stays self-sufficient down to ε = {n(thr[0]['threshold'], 3)} "
+              "(other variables fixed); below this threshold it is no longer self-sufficient and needs external heat.")
+    if any(q > 0 and _ext_heat_txt(q) != "0" for q in qext):
+        t += " Rows with external heat > 0 are not self-sufficient."
+    return t
+
+
 def make_tables(R):
     p, cfg = R["p"], R["cfg"]
     fs = R["feedstock"]
@@ -1277,15 +1304,18 @@ def make_tables(R):
     # ---------------- sensibilidad del compromiso a TOPSIS (material suplementario)
     ts = R.get("topsis_sens")
     if ts and len(R["front"]["F"]) > 1:
+        qext = external_heat_FU([r["x"] for r in ts["rows"]], p)
         labn = {"vector": "Vector", "minmax": "Min-max"}
         T["table_topsis_sensitivity"] = {
             "title": "Table ⟦S:topsis⟧. TOPSIS compromise with vector and min-max normalization and three weight sets "
                      "(points of the same Pareto front, not re-optimized)",
             "columns": ["Normalization", "Weights (LCC/" + R["obj2"] + ")", f"LCC (USD/{fu})",
-                        f"{R['obj2']} ({_obj2(R)['unit']}/{fu})", "T (°C)", "t (min)", "Water ratio", "ε", "r", "η_tr"],
+                        f"{R['obj2']} ({_obj2(R)['unit']}/{fu})", "T (°C)", "t (min)", "Water ratio", "ε", "r", "η_tr",
+                        f"External heat (MJ/{fu})"],
             "rows": [[labn[r["normalization"]] + (" (base case)" if r["base"] else ""),
                       f"{nv(r['weights'][0])}/{nv(r['weights'][1])}", n(r["f1"]), n(r["f2"])]
-                     + [f"{v:.3g}" for v in r["x"]] for r in ts["rows"]]}
+                     + [f"{v:.3g}" for v in r["x"]] + [_ext_heat_txt(q)] for r, q in zip(ts["rows"], qext)],
+            "note": _topsis_heat_note(R, qext)}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
     if val:
