@@ -91,9 +91,12 @@ REFERENCES = [
     "Castillo, J. G., & Zhangallimbay, D. (2021). La tasa social de descuento en la evaluación de proyectos de "
     "inversión: una aplicación para el Ecuador. *Revista de la CEPAL*, (134), 77–98. "
     "https://hdl.handle.net/11362/47285",
-    "Agencia de Regulación y Control de Electricidad. (2026). *Pliego tarifario del Servicio Público de Energía "
+    "Agencia de Regulación y Control de Electricidad. (2026a). *Pliego tarifario del Servicio Público de Energía "
     "Eléctrica año 2026* (Resolución Nro. ARCONEL-029-2025). Recuperado el 20 de diciembre de 2026 de "
     "https://www.gob.ec/sites/default/files/regulations/2026-03/Resolucion-ARCONEL-029-25_Pliegos-Tarifarios-SPEE-SAPG-SCVE-2026h-compressed.pdf",
+    "Agencia de Regulación y Control de Electricidad. (2026b). *Estadística anual y multianual del sector eléctrico "
+    "ecuatoriano 2025* (ISBN 978-9942-07-946-6). ARCONEL. https://www.arconel.gob.ec",
+    "Operador Nacional de Electricidad CENACE. (2026). *Informe anual 2025*. CENACE.",
     "Concejo Metropolitano de Quito. (2025). *Ordenanza Metropolitana No. 090-2025*. Registro Oficial Edición "
     "Especial No. 55, 9 de abril de 2025. Recuperado el 20 de diciembre de 2026 de "
     "https://www.gob.ec/sites/default/files/regulations/2025-07/ORD-090-2025%20TASAS.pdf",
@@ -665,16 +668,22 @@ _CITE = re.compile(r"((?:(?:GAD Municipal|Concejo Metropolitano) de [A-ZÁÉÍÓ
 
 
 _REF_ALIAS = {"Agencia de Regulación y Control de Electricidad": "ARCONEL",
+              "Operador Nacional de Electricidad CENACE": "CENACE",
               "International Organization for Standardization": "ISO",
               "Ministerio de Ambiente y Energía": "Ministerio de Ambiente y Energía",
               "U.S. Environmental Protection Agency": "Environmental Protection Agency"}
+
+
+# Autores institucionales con más de una entrada: la cita debe llevar también el año (2026a, 2026b)
+_ALIAS_WITH_YEAR = ("ARCONEL", "CENACE")
 
 
 def _ref_key(ref):
     """Autor (o institución) y año de una entrada de Referencias, para buscar su cita en el texto."""
     for k, a in _REF_ALIAS.items():
         if ref.startswith(k):
-            return a, None
+            yr = re.match(re.escape(k) + r"\. \(((?:19|20)\d\d[a-z]?)\)", ref)
+            return a, (yr.group(1) if yr and a in _ALIAS_WITH_YEAR else None)
     m = re.match(r"([^,.(]+?)(?:,| et al\.| and | y | \(|\.)", ref)
     yr = re.search(r"\((?:19|20)\d\d", ref)
     return (m.group(1).strip() if m else ref[:20]), (yr.group(0)[1:] if yr else None)
@@ -902,12 +911,13 @@ def _source_cell(text):
 # y la ecotoxicidad de USLCI; PM es un valor escalado sin fuente.
 _MAATE = "Ministerio de Ambiente y Energía et al. (2026)"
 _NREL = "National Renewable Energy Laboratory (2026)"
+_EC_MIX = "ARCONEL (2026b); CENACE (2026)"     # producción bruta de 2025 por tecnología (Tabla 4) y gas natural (Fig. 1.7)
 _GAL_CELLS = {"GWP": _MAATE, "AP": "Ramirez et al. (2019)", "EP": "Ramirez et al. (2019)",
               "SMOG": "Ramirez et al. (2019)", "ODP": "Ramirez et al. (2019)", "ECOTOX": _NREL, "PM": "This study"}
 GRID_SOURCE_CELLS = {
-    "EC": {"GWP": _MAATE, "AP": "Ramirez et al. (2019); Ramirez et al. (2020)",
-           "EP": "Ramirez et al. (2019); Ramirez et al. (2020)", "SMOG": "Ramirez et al. (2019); Ramirez et al. (2020)",
-           "PM": "Ramirez et al. (2019); Ramirez et al. (2020)", "ODP": _NREL, "ECOTOX": _NREL},
+    "EC": {"GWP": _MAATE,
+           **{c: f"Ramirez et al. (2019); Ramirez et al. (2020); {_EC_MIX}" for c in ("AP", "EP", "SMOG", "PM")},
+           "ODP": f"{_NREL}; {_EC_MIX}", "ECOTOX": f"{_NREL}; {_EC_MIX}"},
     **{g: _GAL_CELLS for g in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}}
 # GWP oficial de las demás redes con autor institucional (la fuente del catálogo no lo cita como autor-año)
 GRID_GWP_CELLS = {"CL": "Ministerio de Energía (2026)", "CO": "UPME (2026)", "MX": "SEMARNAT (2025)",
@@ -1651,7 +1661,7 @@ def _grid_methods_es(R):
               "emisión de las centrales ecuatorianas por tecnología (Ramirez et al., 2019, 2020), y agotamiento del "
               "ozono y ecotoxicidad calculados con los factores de ciclo de vida por tecnología de la U.S. Life Cycle "
               "Inventory Database (National Renewable Energy Laboratory, 2026); en ambos casos los factores se "
-              "ponderan con la producción bruta de 2025 del S.N.I. por tecnología")
+              "ponderan con la producción bruta de 2025 del S.N.I. por tecnología (ARCONEL, 2026b; CENACE, 2026)")
     elif gid in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA"):
         t += (" tiene además acidificación, eutrofización, smog y agotamiento del ozono escalados al GWP con los "
               "factores de los motores de combustión interna ecuatorianos (Ramirez et al., 2019), y ecotoxicidad "

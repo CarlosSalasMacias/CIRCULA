@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Referencias del mix eléctrico de Ecuador.** Nuevas entradas para la Estadística anual y multianual del sector eléctrico ecuatoriano 2025 de ARCONEL (2026b; Tabla 4) y el Informe anual 2025 del CENACE (2026; Fig. 1.7), con las que se ponderan por tecnología las categorías de la red distintas del GWP; se citan en la Tabla 1, la Tabla S1 y el apartado 2.7. El pliego tarifario pasa a ARCONEL (2026a).
 - **Material suplementario: calor externo en la sensibilidad de TOPSIS.** La tabla añade la columna «External heat (MJ/FU)», calculada con el mismo balance que los diagnósticos, y una nota con el umbral de autosuficiencia térmica en ε: por debajo, el diseño necesita calor externo.
 - **Informe: ρ de Spearman sin ceros falsos.** En las Tablas 2 y S1, los ρ con |ρ| < 0.1 se muestran con dos cifras significativas (−0.0017, 0.015) y el resto con dos decimales; «0» solo si el valor es exactamente cero.
 - **Informe: fuente propia de cada factor de la red.** Los factores de la red ya no se atribuyen en bloque a USLCI. En Ecuador continental, el GWP cita a Ministerio de Ambiente y Energía et al. (2026); AP, EP, smog y PM, a Ramirez et al. (2019, 2020), y ODP y ecotoxicidad, a USLCI (National Renewable Energy Laboratory, 2026), ponderados con la producción de 2025 por tecnología. Galápagos, Chile, Colombia, Perú y México citan su GWP oficial. El apartado 2.7 da el factor de la red y su fuente, y la referencia del S.N.I. vuelve a la lista del borrador.
