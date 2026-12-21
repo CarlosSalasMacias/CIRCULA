@@ -855,7 +855,12 @@ def test_fuentes_de_la_red_y_referencias_completas():
     c = report.grid_source_cells(R)
     assert c["GWP"] == "Ministerio de Ambiente y Energía et al. (2026)"
     assert all("Ramirez et al. (2019)" in c[k] and "National" not in c[k] for k in ("AP", "EP", "SMOG", "PM"))
-    assert c["ODP"] == c["ECOTOX"] == "National Renewable Energy Laboratory (2026)"
+    assert c["ODP"] == c["ECOTOX"] == "National Renewable Energy Laboratory (2026); ARCONEL (2026b); CENACE (2026)"
+    assert all("ARCONEL (2026b)" in c[k] for k in ("AP", "EP", "SMOG", "PM"))
+    # dos entradas de ARCONEL de 2026: cada cita encuentra solo la suya
+    arc = sorted(x for x in report.REFERENCES if x.startswith("Agencia de Regulación"))
+    assert [report._cited(x, "ARCONEL (2026a)") for x in arc] == [True, False]
+    assert [report._cited(x, "ARCONEL, 2026b") for x in arc] == [False, True]
     assert report.grid_source_cell(R).startswith("Ministerio de Ambiente y Energía et al. (2026)")
     for gid in catalog.GRIDS:           # ningún GWP oficial atribuido a USLCI
         Rg = {"cfg": {"lca": {"grid": gid}, "case_id": None}, "grid": {"source": catalog.GRIDS[gid]["source"]}}

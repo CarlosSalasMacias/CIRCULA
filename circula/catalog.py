@@ -792,7 +792,7 @@ def _loc(name, country, grid, prices=None):
 # de cada franja en operación continua (168 h/semana) más el cargo por demanda repartido en 7920 h/año con carga
 # constante (FGDI = 1). Gas natural: precio en terminal del sector industrial de EP Petroecuador sin el IVA del 15 %.
 _EC_ELEC = {"value": 0.1169, "verified": True, "source": (
-    "ARCONEL (2026). Pliego tarifario del SPEE 2026 codificado, tarifa 4.4.3 industrial en medio voltaje (pp. 14, 25 y "
+    "ARCONEL (2026a). Pliego tarifario del SPEE 2026 codificado, tarifa 4.4.3 industrial en medio voltaje (pp. 14, 25 y "
     "30): energía 0.1178, 0.1318, 0.1001 y 0.1178 USD/kWh por franja, ponderada por horas en operación continua = "
     "0.1100 USD/kWh, más demanda 4.576 USD/kW-mes en 7920 h/año con carga constante = 0.0069 USD/kWh. Quito (0.1176/"
     "0.1316/0.1011; 4.129) y CNEL Guayaquil (0.1142/0.1262/0.1002; 4.003) difieren menos de 2 %")}
