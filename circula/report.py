@@ -438,8 +438,6 @@ def _num(R, text):
     return _TOKEN.sub(rep, str(text))
 
 
-
-
 def _dominant(R, cat):
     st = R["comp"]["stage_FU"][cat]
     tot = sum(max(v, 0.0) for v in st.values())
@@ -642,8 +640,23 @@ def _mc_cols(R, k):
     v, f = float(R["p"][k]), float(pm[k])
     lo, hi = sorted((v - abs(v) * f, v + abs(v) * f))
     rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:.3g} %)"
-    rho = (lambda c: f"{float(sens.loc[k, c]):.2f}".replace("-0.00", "0.00") if sens is not None and k in sens.index and c in sens.columns else "–")
+    rho = (lambda c: rho_txt(sens.loc[k, c]) if sens is not None and k in sens.index and c in sens.columns else "–")
     return [rng, rho("LCC"), rho(R["obj2"])]
+
+
+def rho_txt(v):
+    """ρ de Spearman para las tablas: dos decimales si |ρ| ≥ 0.1 y dos cifras significativas si es menor (−0.0017,
+    0.015), para no confundir un efecto pequeño con signo con uno nulo; «0» solo si es exactamente cero."""
+    v = float(v)
+    if v == 0 or not math.isfinite(v):
+        return "0" if v == 0 else "–"
+    if abs(v) >= 0.1:
+        return f"{v:.2f}"
+    d = 1 - math.floor(math.log10(abs(v)))
+    t = f"{v:.{d}f}"
+    if abs(float(t)) >= 0.1:          # el redondeo llevó a 0.10
+        return f"{v:.2f}"
+    return t
 
 
 _CITE = re.compile(r"((?:(?:GAD Municipal|Concejo Metropolitano) de [A-ZÁÉÍÓÚ][\w'’-]+(?: [A-ZÁÉÍÓÚ][\w'’-]+)*|"
@@ -809,20 +822,27 @@ def _smark(status):
     return _basis(status)
 
 
-# Partes de una fuente del catálogo que son contrastes con otros estudios o notas de trabajo: no son la base del valor
-# y van al registro interno de verificación, no a la columna de fuente.
-_CUT_SRC = re.compile(r"\.?\s*(?:Contraste|Contrast|Cota inferior de referencia|Limitación|Limitation|Coinciden con|"
-                      r"Coherente con|Otras plantas|Antes \d)\b")
-_SPECIAL_SRC = (("USLCI", "National Renewable Energy Laboratory (2026)"),
-                ("U.S. Life Cycle Inventory", "National Renewable Energy Laboratory (2026)"),
-                ("AP-42, sección 1.4", "U.S. Environmental Protection Agency (1998); Khutal et al. (2024)"),
-                ("Costo mínimo legal por trabajador", "Statutory employer cost, 2026 (labour code and social-security rates)"),
+# Frases de una fuente del catálogo que son contrastes con otros estudios o notas de trabajo: no son la base del valor
+# y van al registro interno de verificación, no a la columna de fuente. Se quita solo la frase que empieza con la marca;
+# las frases siguientes de la misma fuente (otras referencias en que se basa el valor) se conservan.
+_CUT_SRC = re.compile(r"^(?:Contraste|Contrast|Limitación|Limitation|Coinciden con|Coherente con|Otras plantas|"
+                      r"Antes \d)\b")
+_SENT = re.compile(r"(?<=[.;])\s+(?=[A-ZÁÉÍÓÚ])")
+# Bases de datos sin cita autor-año en la fuente del catálogo: se citan así, junto a las demás citas del valor
+_DB_SRC = (("USLCI", "National Renewable Energy Laboratory (2026)"),
+           ("U.S. Life Cycle Inventory", "National Renewable Energy Laboratory (2026)"),
+           ("U.S. Electricity Baseline", "National Renewable Energy Laboratory (2026)"),
+           ("AP-42, sección 1.4", "U.S. Environmental Protection Agency (1998); Khutal et al. (2024)"),
+           ("AP-42 §1.6 (2003)", "U.S. Environmental Protection Agency (2003)"))
+_INSTITUTION = re.compile(r"^([A-ZÁÉÍÓÚ][^.()]*?(?: S\.A\.(?: E\.S\.P\.)?)?(?:, [A-ZÁÉÍÓÚ][\w ]+)?) \(((?:19|20)\d\d[a-z]?)\)\.")
+# Fuentes sin cita: se resumen con esta etiqueta
+_SPECIAL_SRC = (("Costo mínimo legal por trabajador", "Statutory employer cost, 2026 (labour code and social-security rates)"),
                 ("Case-study assumption", "This study (case-study assumption)"),
                 ("Grid uncertainty", "This study"), ("Background uncertainty", "This study"))
 
 
-def _cites(t, k=4):
-    """Citas autor-año de un texto, sin repetir, en el orden en que aparecen."""
+def _cites(t, k=None):
+    """Citas autor-año de un texto, sin repetir, en el orden en que aparecen (todas, o las k primeras)."""
     out = []
     for m in _CITE.finditer(t):
         if t[max(0, m.start() - 2):m.start()] == ", ":
@@ -832,22 +852,125 @@ def _cites(t, k=4):
         c = re.sub(r" ((?:19|20)\d\d[a-z]?)$", r" (\1)", c)
         if c not in out:
             out.append(c)
-    return out[:k]
+    return out if k is None else out[:k]
 
+
+def _base_src(t):
+    """Fuente sin las frases de contraste o de notas de trabajo (_CUT_SRC)."""
+    return " ".join(x for x in _SENT.split(t) if not _CUT_SRC.match(x.lstrip(" (")))
+
+
+def _lead_cited(t):
+    """True si alguna frase anterior a la primera frase de contraste (_CUT_SRC) trae una cita."""
+    for x in _SENT.split(t):
+        if _CUT_SRC.match(x.lstrip(" (")):
+            return False
+        if _cites(x):
+            return True
+    return False
 
 def _source_cell(text):
-    """Columna «Source» de las tablas: solo las citas en que se basa el valor (sin contrastes ni notas de trabajo)."""
+    """Columna «Source» de las tablas: todas las citas en que se basa el valor (sin contrastes ni notas de trabajo).
+    Las bases de datos sin cita autor-año (USLCI, AP-42...) se nombran con su cita (_DB_SRC), junto a las demás."""
     t = _clean_src(str(text))
     if t in (USER, ASSUMED, DEFAULT_SETTING, DEFAULT_RANGE) or t.startswith(("ISO 14040", "Estimated with")):
         return t
     for key, lab in _SPECIAL_SRC:
         if key in t:
-            return lab
-    base = _CUT_SRC.split(t)[0]
-    c = _cites(base) or _cites(t, 2)
+            return "; ".join([lab] + _cites(_base_src(t)))    # el supuesto y las referencias en que se apoya
+    base = _base_src(t)
+    # sin ninguna cita ni base de datos antes de la primera frase de contraste, el valor se apoya en las referencias
+    # que cita la fuente
+    own = _lead_cited(t) or any(key in base for key, _ in _DB_SRC)
+    c = _cites(base) if own else _cites(t)
+    for key, lab in _DB_SRC:
+        if key in base:
+            c += [x for x in lab.split("; ") if x not in c]
     if c:
         return "; ".join(c)
+    m = _INSTITUTION.match(t)
+    if m:                                        # autor institucional: «Entidad S.A. (año). Título…»
+        return f"{m.group(1)} ({m.group(2)})"
     return "This study"
+
+
+# Fuente de cada categoría de la red eléctrica. La fuente del catálogo describe la red entera (GWP oficial y, para las
+# demás categorías, el método con que se calcularon); cada fila de las tablas cita solo el origen de su categoría. En
+# Ecuador continental, AP, EP, smog y PM se calculan con los factores de las centrales ecuatorianas de Ramirez et al.
+# (2019, 2020) y la producción de 2025 por tecnología; ODP y ecotoxicidad, con los factores por tecnología de USLCI
+# ponderados con esa misma producción. En Galápagos, AP, EP, smog y ODP vienen de los motores de Ramirez et al. (2019)
+# y la ecotoxicidad de USLCI; PM es un valor escalado sin fuente.
+_MAATE = "Ministerio de Ambiente y Energía et al. (2026)"
+_NREL = "National Renewable Energy Laboratory (2026)"
+_GAL_CELLS = {"GWP": _MAATE, "AP": "Ramirez et al. (2019)", "EP": "Ramirez et al. (2019)",
+              "SMOG": "Ramirez et al. (2019)", "ODP": "Ramirez et al. (2019)", "ECOTOX": _NREL, "PM": "This study"}
+GRID_SOURCE_CELLS = {
+    "EC": {"GWP": _MAATE, "AP": "Ramirez et al. (2019); Ramirez et al. (2020)",
+           "EP": "Ramirez et al. (2019); Ramirez et al. (2020)", "SMOG": "Ramirez et al. (2019); Ramirez et al. (2020)",
+           "PM": "Ramirez et al. (2019); Ramirez et al. (2020)", "ODP": _NREL, "ECOTOX": _NREL},
+    **{g: _GAL_CELLS for g in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA")}}
+# GWP oficial de las demás redes con autor institucional (la fuente del catálogo no lo cita como autor-año)
+GRID_GWP_CELLS = {"CL": "Ministerio de Energía (2026)", "CO": "UPME (2026)", "MX": "SEMARNAT (2025)",
+                  "PE": "MINAM (2024), as cited by Compañía de Minas Buenaventura (2025)"}
+_GRID_REST = re.compile(r"\.\s+(?:AP, EP|AP:|Demás categorías)")
+
+
+def grid_source_cells(R):
+    """{categoría: celda «Source»} de la red de la corrida: la procedencia del caso si existe; si no, la fuente propia
+    de cada categoría (GRID_SOURCE_CELLS) o, en las demás redes, la parte de la fuente del catálogo que corresponde al
+    GWP y la que corresponde al resto de categorías."""
+    gid = R["cfg"]["lca"]["grid"]
+    g = catalog.get_grid(gid)
+    src = catalog.source_en(g["source"])
+    m = _GRID_REST.search(src)
+    gwp_part, rest = (src[:m.start() + 1], src[m.start() + 1:]) if m else (src, src)
+    out = {}
+    for prop, cat in catalog.GRID_PROP_TO_CAT.items():
+        if _prov(R).get(f"lca.grid_overrides.{prop}"):
+            out[cat] = _source_cell(_src(R, f"lca.grid_overrides.{prop}", src))
+        elif gid in GRID_SOURCE_CELLS:
+            out[cat] = GRID_SOURCE_CELLS[gid][cat]
+        else:
+            out[cat] = (GRID_GWP_CELLS[gid] if cat == "GWP" and gid in GRID_GWP_CELLS
+                        else _source_cell(gwp_part if cat == "GWP" else rest))
+    return out
+
+
+def grid_source_cell(R):
+    """Celda «Source» de la fila de la red de la Tabla 1: las fuentes de todas sus categorías, sin repetir."""
+    if _prov(R).get("lca.grid"):
+        return _source_cell(_src(R, "lca.grid", R["grid"]["source"]))
+    out = []
+    for c in grid_source_cells(R).values():
+        out += [x for x in c.split("; ") if x not in out and x != "This study"]
+    return "; ".join(out) or "This study"
+
+
+def external_heat_FU(X, p):
+    """Calor externo (MJ por unidad funcional) de cada diseño X, con el mismo balance que usa diagnostics.py."""
+    from . import diagnostics
+    Rv = diagnostics._ev(np.asarray(X, float), p)
+    return [float(q) / float(f) for q, f in zip(Rv["Q_ext_MJ_h"], Rv["fu_per_h"])]
+
+
+def _ext_heat_txt(q):
+    from . import diagnostics
+    return "0" if q <= diagnostics.Q_TOL else n(q)
+
+
+def _topsis_heat_note(R, qext):
+    """Nota de la tabla de sensibilidad de TOPSIS: calor externo y umbral de autosuficiencia térmica en ε."""
+    fu = _fu(R)
+    thr = [v for v in ((R.get("diagnostics") or {}).get("thermal_threshold") or {}).get("variables", [])
+           if v["variable"] == "heat_recovery"]
+    t = (f"External heat: heat that the plant's own steam does not cover, supplied by the external source (MJ/{fu}); "
+         "0 means a thermally self-sufficient design.")
+    if thr:
+        t += (f" At the base-case compromise, the design stays self-sufficient down to ε = {n(thr[0]['threshold'], 3)} "
+              "(other variables fixed); below this threshold it is no longer self-sufficient and needs external heat.")
+    if any(q > 0 and _ext_heat_txt(q) != "0" for q in qext):
+        t += " Rows with external heat > 0 are not self-sufficient."
+    return t
 
 
 def make_tables(R):
@@ -912,7 +1035,8 @@ def make_tables(R):
     ]
     T["table1_feedstock_process"] = {"title": "Table ⟦T:feed⟧. Feedstock characterization and process parameters",
                                      "columns": ["Parameter", "Value", "Unit", "Source"],
-                                     "rows": [r[:3] + [_source_cell(r[3])] for r in rows],
+                                     "rows": [r[:3] + [grid_source_cell(R) if r[0] == "Electricity grid"
+                                                       else _source_cell(r[3])] for r in rows],
                                      "sources_full": [r[3] for r in rows],
                                      "note": "Full references are listed in the References section. The data basis and "
                                              "Monte Carlo range of the other parameters are given in Table "
@@ -942,10 +1066,11 @@ def make_tables(R):
     g = catalog.get_grid(gid)
     gv = catalog.GRID_VERIFIED_PROPS.get(gid, [])
     gc = catalog.GRID_CALCULATED_PROPS.get(gid, [])
+    gcells = grid_source_cells(R)
     for prop, cat in catalog.GRID_PROP_TO_CAT.items():
         ci = catalog.CATEGORY_INFO[cat]
         rows.append([f"Grid ({g['name']}): {ci['label_en']}", n(p[f"grid_{cat}"]), f"{ci['unit']}/kWh",
-                     _source_cell(_src(R, f"lca.grid_overrides.{prop}", catalog.source_en(g["source"]))),
+                     gcells[cat],
                      _gmark(prop in gv or g.get("verified", False), prop in gc)] + _NO_MC)
         full_s1.append(_src(R, f"lca.grid_overrides.{prop}", catalog.source_en(g["source"])))
     for cat in catalog.CATEGORIES:
@@ -1179,15 +1304,18 @@ def make_tables(R):
     # ---------------- sensibilidad del compromiso a TOPSIS (material suplementario)
     ts = R.get("topsis_sens")
     if ts and len(R["front"]["F"]) > 1:
+        qext = external_heat_FU([r["x"] for r in ts["rows"]], p)
         labn = {"vector": "Vector", "minmax": "Min-max"}
         T["table_topsis_sensitivity"] = {
             "title": "Table ⟦S:topsis⟧. TOPSIS compromise with vector and min-max normalization and three weight sets "
                      "(points of the same Pareto front, not re-optimized)",
             "columns": ["Normalization", "Weights (LCC/" + R["obj2"] + ")", f"LCC (USD/{fu})",
-                        f"{R['obj2']} ({_obj2(R)['unit']}/{fu})", "T (°C)", "t (min)", "Water ratio", "ε", "r", "η_tr"],
+                        f"{R['obj2']} ({_obj2(R)['unit']}/{fu})", "T (°C)", "t (min)", "Water ratio", "ε", "r", "η_tr",
+                        f"External heat (MJ/{fu})"],
             "rows": [[labn[r["normalization"]] + (" (base case)" if r["base"] else ""),
                       f"{nv(r['weights'][0])}/{nv(r['weights'][1])}", n(r["f1"]), n(r["f2"])]
-                     + [f"{v:.3g}" for v in r["x"]] for r in ts["rows"]]}
+                     + [f"{v:.3g}" for v in r["x"]] + [_ext_heat_txt(q)] for r, q in zip(ts["rows"], qext)],
+            "note": _topsis_heat_note(R, qext)}
     # ---------------- Table 5: comparación con el estudio publicado (solo con caso de validación)
     val = R.get("validation")
     if val:
@@ -1504,6 +1632,34 @@ def _press_txt(R, short=False):
     return t + "Los umbrales son deterministas y dependen además del η_tr aplicado al líquido prensado."
 
 
+def _cite_es(c):
+    """Cita de una celda «Source» (inglés) en el texto en español: «Autor (año)» → «Autor, año»."""
+    return re.sub(r" \(((?:19|20)\d\d[a-z]?)\)$", r", \1", c.replace(" and ", " y "))
+
+
+def _grid_methods_es(R):
+    """Frase de 2.7 sobre la electricidad de la red: factor de GWP con su fuente y origen de las demás categorías."""
+    cells = grid_source_cells(R)
+    gwp = n(R["p"]["grid_GWP"], 4)
+    cg = "; ".join(_cite_es(c) for c in cells["GWP"].split("; "))
+    t = f"la electricidad de la red ({gwp} kg CO₂-eq/kWh; {cg})"
+    gid = R["cfg"]["lca"]["grid"]
+    if _prov(R):
+        return t
+    if gid == "EC":
+        t += (" tiene además acidificación, eutrofización, smog y material particulado calculados con los factores de "
+              "emisión de las centrales ecuatorianas por tecnología (Ramirez et al., 2019, 2020), y agotamiento del "
+              "ozono y ecotoxicidad calculados con los factores de ciclo de vida por tecnología de la U.S. Life Cycle "
+              "Inventory Database (National Renewable Energy Laboratory, 2026); en ambos casos los factores se "
+              "ponderan con la producción bruta de 2025 del S.N.I. por tecnología")
+    elif gid in ("EC_GAL_SCZ", "EC_GAL_SCR", "EC_GAL_ISA"):
+        t += (" tiene además acidificación, eutrofización, smog y agotamiento del ozono escalados al GWP con los "
+              "factores de los motores de combustión interna ecuatorianos (Ramirez et al., 2019), y ecotoxicidad "
+              "escalada con la razón ecotoxicidad/GWP de la generación con petróleo de la U.S. Life Cycle Inventory "
+              "Database (National Renewable Energy Laboratory, 2026)")
+    return t
+
+
 def _methods(R):
     p, cfg = R["p"], R["cfg"]
     fs = R["feedstock"]
@@ -1622,7 +1778,7 @@ def _methods(R):
         f"respiratorios (PM2.5), formación de smog y ecotoxicidad de agua dulce. Los factores de GWP, AP, smog, PM y ecotoxicidad son de TRACI 2.2, idénticos a los de 2.1 para estas sustancias; el de eutrofización es de TRACI 2.1, porque TRACI 2.2 lo sustituye por factores espaciales separados para agua dulce y agua marina (Henderson et al., 2021). Las emisiones de primer plano, "
         f"que son combustión, efluente y cenizas, se caracterizan con los factores de la Tabla ⟦S:params⟧ del material suplementario; el segundo plano, "
         f"que incluye electricidad de la red «{g['name']}», camión, gas natural y disposición de cenizas, usa factores por "
-        f"unidad; el camión ({n(catalog.BACKGROUND['truck']['factors']['GWP'], 3)} kg CO₂-eq/t·km) se calcula con la "
+        f"unidad; {_grid_methods_es(R)}; el camión ({n(catalog.BACKGROUND['truck']['factors']['GWP'], 3)} kg CO₂-eq/t·km) se calcula con la "
         f"U.S. Life Cycle Inventory Database (National Renewable Energy Laboratory, 2026) y TRACI 2.1; el gas natural se calcula con AP-42 §1.4 (U.S. Environmental Protection Agency, 1998) para la combustión y con "
         f"Khutal et al. (2024) para el GWP de la cadena de suministro ({n(catalog.BACKGROUND['natural_gas']['factors']['GWP'], 3)} kg CO₂-eq/MJ en PCS), "
         f"y la disposición de cenizas en relleno ({n(catalog.BACKGROUND['ash_disposal']['factors']['GWP'], 3)} kg CO₂-eq/t, "
