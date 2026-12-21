@@ -640,8 +640,23 @@ def _mc_cols(R, k):
     v, f = float(R["p"][k]), float(pm[k])
     lo, hi = sorted((v - abs(v) * f, v + abs(v) * f))
     rng = "fixed" if f == 0 or v == 0 else f"{n(lo)} – {n(hi)} (±{100 * f:.3g} %)"
-    rho = (lambda c: f"{float(sens.loc[k, c]):.2f}".replace("-0.00", "0.00") if sens is not None and k in sens.index and c in sens.columns else "–")
+    rho = (lambda c: rho_txt(sens.loc[k, c]) if sens is not None and k in sens.index and c in sens.columns else "–")
     return [rng, rho("LCC"), rho(R["obj2"])]
+
+
+def rho_txt(v):
+    """ρ de Spearman para las tablas: dos decimales si |ρ| ≥ 0.1 y dos cifras significativas si es menor (−0.0017,
+    0.015), para no confundir un efecto pequeño con signo con uno nulo; «0» solo si es exactamente cero."""
+    v = float(v)
+    if v == 0 or not math.isfinite(v):
+        return "0" if v == 0 else "–"
+    if abs(v) >= 0.1:
+        return f"{v:.2f}"
+    d = 1 - math.floor(math.log10(abs(v)))
+    t = f"{v:.{d}f}"
+    if abs(float(t)) >= 0.1:          # el redondeo llevó a 0.10
+        return f"{v:.2f}"
+    return t
 
 
 _CITE = re.compile(r"((?:(?:GAD Municipal|Concejo Metropolitano) de [A-ZÁÉÍÓÚ][\w'’-]+(?: [A-ZÁÉÍÓÚ][\w'’-]+)*|"

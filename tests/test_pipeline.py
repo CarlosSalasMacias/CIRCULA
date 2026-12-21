@@ -648,7 +648,7 @@ def test_tabla_s1_con_rango_monte_carlo_y_rho(sess):
             v = float(R["p"][k])
             lo, hi = sorted((v * (1 - pm[k]), v * (1 + pm[k])))
             assert rng.startswith(f"{report.n(lo)} – {report.n(hi)}"), (k, rng)
-            assert rl == f"{float(R['sens'].loc[k, 'LCC']):.2f}".replace("-0.00", "0.00")
+            assert rl == report.rho_txt(R['sens'].loc[k, 'LCC'])
         elif k not in pm:
             assert rng == "fixed" and rl == "–"
     assert any(r[0].startswith("Gasifier equivalence ratio") for r in T["rows"])   # ER varía: está en la S1
@@ -865,3 +865,11 @@ def test_fuentes_de_la_red_y_referencias_completas():
     assert "Mielcarek et al. (2025)" in src("e_tr_kWh_kgCOD")
     assert "Taskhiri" not in report._source_cell(catalog.source_en(catalog.BACKGROUND["truck"]["source"]))  # contraste
 
+
+def test_rho_sin_ceros_falsos():
+    from circula import report
+    assert report.rho_txt(-0.0017) == "-0.0017"
+    assert report.rho_txt(0.015) == "0.015"
+    assert report.rho_txt(0.0996) == "0.10"
+    assert report.rho_txt(0.456) == "0.46"
+    assert report.rho_txt(0.0) == "0"
