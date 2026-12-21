@@ -846,3 +846,22 @@ def test_redes_cl_co_pe_calculadas_con_metodo_hibrido():
     for loc in ("CL", "CO", "PE"):
         pend = {k for t, k, _, _ in pipeline.unverified_items(pipeline.merge_config({"location": loc})) if t == "red"}
         assert pend == ({"PE.GWP_kgCO2eq_kWh"} if loc == "PE" else set()), (loc, pend)
+
+
+def test_fuentes_de_la_red_y_referencias_completas():
+    """Cada categoría de la red cita su propio origen; las tablas conservan todas las referencias del valor."""
+    from circula import catalog, report
+    R = {"cfg": {"lca": {"grid": "EC"}, "case_id": None}, "grid": {"source": catalog.GRIDS["EC"]["source"]}}
+    c = report.grid_source_cells(R)
+    assert c["GWP"] == "Ministerio de Ambiente y Energía et al. (2026)"
+    assert all("Ramirez et al. (2019)" in c[k] and "National" not in c[k] for k in ("AP", "EP", "SMOG", "PM"))
+    assert c["ODP"] == c["ECOTOX"] == "National Renewable Energy Laboratory (2026)"
+    assert report.grid_source_cell(R).startswith("Ministerio de Ambiente y Energía et al. (2026)")
+    for gid in catalog.GRIDS:           # ningún GWP oficial atribuido a USLCI
+        Rg = {"cfg": {"lca": {"grid": gid}, "case_id": None}, "grid": {"source": catalog.GRIDS[gid]["source"]}}
+        assert "National Renewable" not in report.grid_source_cells(Rg)["GWP"], gid
+    src = lambda k: report._source_cell(catalog.source_en(catalog.PARAMS[k]["source"]))
+    assert "Mendecka et al. (2020)" in src("f_phenolics") and "Mendecka et al. (2020)" in src("f_furans")
+    assert "Mielcarek et al. (2025)" in src("e_tr_kWh_kgCOD")
+    assert "Taskhiri" not in report._source_cell(catalog.source_en(catalog.BACKGROUND["truck"]["source"]))  # contraste
+
