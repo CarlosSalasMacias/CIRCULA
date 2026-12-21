@@ -438,8 +438,6 @@ def _num(R, text):
     return _TOKEN.sub(rep, str(text))
 
 
-
-
 def _dominant(R, cat):
     st = R["comp"]["stage_FU"][cat]
     tot = sum(max(v, 0.0) for v in st.values())
@@ -809,20 +807,27 @@ def _smark(status):
     return _basis(status)
 
 
-# Partes de una fuente del catálogo que son contrastes con otros estudios o notas de trabajo: no son la base del valor
-# y van al registro interno de verificación, no a la columna de fuente.
-_CUT_SRC = re.compile(r"\.?\s*(?:Contraste|Contrast|Cota inferior de referencia|Limitación|Limitation|Coinciden con|"
-                      r"Coherente con|Otras plantas|Antes \d)\b")
-_SPECIAL_SRC = (("USLCI", "National Renewable Energy Laboratory (2026)"),
-                ("U.S. Life Cycle Inventory", "National Renewable Energy Laboratory (2026)"),
-                ("AP-42, sección 1.4", "U.S. Environmental Protection Agency (1998); Khutal et al. (2024)"),
-                ("Costo mínimo legal por trabajador", "Statutory employer cost, 2026 (labour code and social-security rates)"),
+# Frases de una fuente del catálogo que son contrastes con otros estudios o notas de trabajo: no son la base del valor
+# y van al registro interno de verificación, no a la columna de fuente. Se quita solo la frase que empieza con la marca;
+# las frases siguientes de la misma fuente (otras referencias en que se basa el valor) se conservan.
+_CUT_SRC = re.compile(r"^(?:Contraste|Contrast|Limitación|Limitation|Coinciden con|Coherente con|Otras plantas|"
+                      r"Antes \d)\b")
+_SENT = re.compile(r"(?<=[.;])\s+(?=[A-ZÁÉÍÓÚ])")
+# Bases de datos sin cita autor-año en la fuente del catálogo: se citan así, junto a las demás citas del valor
+_DB_SRC = (("USLCI", "National Renewable Energy Laboratory (2026)"),
+           ("U.S. Life Cycle Inventory", "National Renewable Energy Laboratory (2026)"),
+           ("U.S. Electricity Baseline", "National Renewable Energy Laboratory (2026)"),
+           ("AP-42, sección 1.4", "U.S. Environmental Protection Agency (1998); Khutal et al. (2024)"),
+           ("AP-42 §1.6 (2003)", "U.S. Environmental Protection Agency (2003)"))
+_INSTITUTION = re.compile(r"^([A-ZÁÉÍÓÚ][^.()]*?(?: S\.A\.(?: E\.S\.P\.)?)?(?:, [A-ZÁÉÍÓÚ][\w ]+)?) \(((?:19|20)\d\d[a-z]?)\)\.")
+# Fuentes sin cita: se resumen con esta etiqueta
+_SPECIAL_SRC = (("Costo mínimo legal por trabajador", "Statutory employer cost, 2026 (labour code and social-security rates)"),
                 ("Case-study assumption", "This study (case-study assumption)"),
                 ("Grid uncertainty", "This study"), ("Background uncertainty", "This study"))
 
 
-def _cites(t, k=4):
-    """Citas autor-año de un texto, sin repetir, en el orden en que aparecen."""
+def _cites(t, k=None):
+    """Citas autor-año de un texto, sin repetir, en el orden en que aparecen (todas, o las k primeras)."""
     out = []
     for m in _CITE.finditer(t):
         if t[max(0, m.start() - 2):m.start()] == ", ":
@@ -832,21 +837,45 @@ def _cites(t, k=4):
         c = re.sub(r" ((?:19|20)\d\d[a-z]?)$", r" (\1)", c)
         if c not in out:
             out.append(c)
-    return out[:k]
+    return out if k is None else out[:k]
 
+
+def _base_src(t):
+    """Fuente sin las frases de contraste o de notas de trabajo (_CUT_SRC)."""
+    return " ".join(x for x in _SENT.split(t) if not _CUT_SRC.match(x.lstrip(" (")))
+
+
+def _lead_cited(t):
+    """True si alguna frase anterior a la primera frase de contraste (_CUT_SRC) trae una cita."""
+    for x in _SENT.split(t):
+        if _CUT_SRC.match(x.lstrip(" (")):
+            return False
+        if _cites(x):
+            return True
+    return False
 
 def _source_cell(text):
-    """Columna «Source» de las tablas: solo las citas en que se basa el valor (sin contrastes ni notas de trabajo)."""
+    """Columna «Source» de las tablas: todas las citas en que se basa el valor (sin contrastes ni notas de trabajo).
+    Las bases de datos sin cita autor-año (USLCI, AP-42...) se nombran con su cita (_DB_SRC), junto a las demás."""
     t = _clean_src(str(text))
     if t in (USER, ASSUMED, DEFAULT_SETTING, DEFAULT_RANGE) or t.startswith(("ISO 14040", "Estimated with")):
         return t
     for key, lab in _SPECIAL_SRC:
         if key in t:
-            return lab
-    base = _CUT_SRC.split(t)[0]
-    c = _cites(base) or _cites(t, 2)
+            return "; ".join([lab] + _cites(_base_src(t)))    # el supuesto y las referencias en que se apoya
+    base = _base_src(t)
+    # sin ninguna cita ni base de datos antes de la primera frase de contraste, el valor se apoya en las referencias
+    # que cita la fuente
+    own = _lead_cited(t) or any(key in base for key, _ in _DB_SRC)
+    c = _cites(base) if own else _cites(t)
+    for key, lab in _DB_SRC:
+        if key in base:
+            c += [x for x in lab.split("; ") if x not in c]
     if c:
         return "; ".join(c)
+    m = _INSTITUTION.match(t)
+    if m:                                        # autor institucional: «Entidad S.A. (año). Título…»
+        return f"{m.group(1)} ({m.group(2)})"
     return "This study"
 
 

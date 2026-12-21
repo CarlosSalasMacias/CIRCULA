@@ -713,7 +713,7 @@ def test_formato_borrador_citas_leyendas_y_parrafos(sess):
     from circula import report
     T = report.make_tables(sess.R)
     t1 = T["table1_feedstock_process"]
-    assert all("doi" not in r[3].lower() and len(r[3]) <= 120 for r in t1["rows"])
+    assert all("doi" not in r[3].lower() and all(len(c) <= 120 for c in r[3].split("; ")) for r in t1["rows"])
     d = Document(io.BytesIO(sess.report_docx()))
     ps = [p for p in d.paragraphs]
     for p in ps:
